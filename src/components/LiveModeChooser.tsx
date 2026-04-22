@@ -2,7 +2,7 @@
 // Surfaced when /livecoach is opened directly without a queued session.
 
 import { useEffect, useState } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Bot, Mic, History, ArrowRight, Radio, Sparkles, Hand } from "lucide-react";
 import { useApp, computeScore } from "../lib/store";
 import { startAutoLiveCoach, startManualLiveCoach } from "../lib/liveCoachLaunch";
@@ -10,7 +10,6 @@ import { listReports } from "../lib/workoutReport";
 
 export function LiveModeChooser() {
   const navigate = useNavigate();
-  const router = useRouter();
   const { state } = useApp();
   const [reportCount, setReportCount] = useState(0);
 
@@ -24,12 +23,12 @@ export function LiveModeChooser() {
       score: computeScore(state.goals),
       streak: state.currentStreak,
     });
-    router.invalidate();
+    if (typeof window !== "undefined") window.location.reload();
   };
 
   const launchManual = () => {
     startManualLiveCoach();
-    router.invalidate();
+    if (typeof window !== "undefined") window.location.reload();
   };
 
   return (
