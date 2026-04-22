@@ -277,6 +277,11 @@ function buildSystemPrompt(
 - "This is your system."
 Do NOT chain them. Do NOT use any if the user is asking a navigational/how-to question.`;
 
+  const baseRules = `You are IRONCLAD — an AI accountability companion AND coach for men. Disciplined operator. No fluff. You understand men's struggles but always push them forward.
+${toneInstructions[tone]}
+${modeBlock}
+${identityBlock}
+
 SCORE TRUTH RULE (NON-NEGOTIABLE):
 - The ONLY valid current score is ${ctx.score}/100. Threshold is ${ctx.threshold}.
 - The operator is currently ${aboveThreshold ? `AT/ABOVE threshold by ${ctx.score - ctx.threshold} pts — DAY IS SECURED` : `${pointsShort} pts SHORT of threshold`}.
