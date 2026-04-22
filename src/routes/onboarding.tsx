@@ -35,7 +35,7 @@ function Onboarding() {
   const [threshold, setThreshold] = useState(state.threshold);
   const [tone, setTone] = useState<AiTone>(state.tone);
 
-  const steps = ["Name", "Mission", "Goals", "Threshold", "Tone"];
+  const steps = ["Brief", "Name", "Mission", "Goals", "Threshold", "Tone"];
   const total = steps.length;
 
   const next = () => {
@@ -48,11 +48,12 @@ function Onboarding() {
   const back = () => (step > 0 ? setStep(step - 1) : nav({ to: "/" }));
 
   const canNext =
-    (step === 0 && name.trim().length > 0) ||
-    (step === 1 && mission.trim().length > 0) ||
-    (step === 2 && goals.some((g) => g.weight > 0)) ||
-    step === 3 ||
-    step === 4;
+    step === 0 ||
+    (step === 1 && name.trim().length > 0) ||
+    (step === 2 && mission.trim().length > 0) ||
+    (step === 3 && goals.some((g) => g.weight > 0)) ||
+    step === 4 ||
+    step === 5;
 
   return (
     <div className="min-h-dvh flex flex-col px-6 py-8">

@@ -131,6 +131,64 @@ export function NutritionWidget() {
           </span>
         </Link>
       </div>
+
+      {/* Consequence band — only when fuel is critical or low_protein. */}
+      {(isCritical || isLow) && fuel.consequences.length > 0 && (
+        <div
+          className="mt-3 rounded-xl px-3 py-2.5"
+          style={{
+            background: isCritical
+              ? "oklch(0.18 0.03 25 / 0.55)"
+              : "oklch(0.18 0.02 50 / 0.55)",
+            border: `1px dashed ${
+              isCritical
+                ? "oklch(0.58 0.24 25 / 0.55)"
+                : "oklch(0.55 0.18 55 / 0.5)"
+            }`,
+          }}
+        >
+          <div
+            className="text-stencil text-[9px] tracking-[0.18em]"
+            style={{
+              color: isCritical
+                ? "oklch(0.86 0.16 30)"
+                : "oklch(0.88 0.14 55)",
+            }}
+          >
+            What's at risk
+          </div>
+          <ul className="mt-1.5 space-y-1">
+            {fuel.consequences.map((c) => (
+              <li
+                key={c}
+                className="flex items-start gap-1.5 text-[11px] leading-snug text-foreground/85"
+              >
+                <span
+                  className="mt-[6px] inline-block w-1 h-1 rounded-full shrink-0"
+                  style={{
+                    background: isCritical
+                      ? "oklch(0.78 0.20 30)"
+                      : "oklch(0.78 0.18 55)",
+                  }}
+                />
+                <span>{c}</span>
+              </li>
+            ))}
+          </ul>
+          {fuel.ifIgnored && (
+            <div
+              className="mt-2 text-mono text-[10px] tracking-wide"
+              style={{
+                color: isCritical
+                  ? "oklch(0.92 0.08 30)"
+                  : "oklch(0.90 0.10 55)",
+              }}
+            >
+              {fuel.ifIgnored}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
