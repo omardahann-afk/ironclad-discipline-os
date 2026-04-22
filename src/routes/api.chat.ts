@@ -401,6 +401,50 @@ DO: stay grounded. Respect the weight. Move them forward.`
   };
   const frictionBlock = ctx.friction && ctx.friction !== "none" ? `\n\n${frictionDirective[ctx.friction]}` : "";
 
+  // Mood-driven PLAYBOOKS — drive what the AI says (substance), while
+  // friction drives HOW (style). The next-move name is injected so the AI
+  // is forced to anchor to a real, currently-open task.
+  const nm = ctx.suggestedNextMove || "the next open task";
+  const openCriticalName =
+    ctx.criticalGoals.find((c) => ctx.missedToday.includes(c)) || ctx.missedToday[0] || null;
+  const anchorTask = openCriticalName || ctx.suggestedNextMove || null;
+  const moodPlaybook: Record<NonNullable<typeof ctx.mood>, string> = {
+    stressed: `MOOD PLAYBOOK: STRESSED.
+- Acknowledge in ONE short clause ("Good. That means it matters.").
+- Anchor to ONE open task by NAME (use "${anchorTask ?? nm}").
+- Reframe stress as direction-without-execution. Tell them the system already chose: ${nm}.
+- Optional: ONE crisp follow-up question ("What feels heaviest right now?" / "Is it the task or starting it?").
+- NEVER list "5 ways to manage stress". NEVER say "take a deep breath" or "you got this".`,
+    overwhelmed: `MOOD PLAYBOOK: OVERWHELMED.
+- Open with: "You're not overwhelmed — you're split." (or close variant).
+- The system already filtered everything to ONE move: ${nm}. Name it.
+- Give the smallest viable starting rep ("Start the first 2 minutes of ${nm}.").
+- ONE optional question max: "What's the smallest version you can do right now?".`,
+    procrastinating: `MOOD PLAYBOOK: PROCRASTINATING.
+- Name it directly: "You're delaying. ${anchorTask ?? nm} is still there."
+- Cost line: "This doesn't get easier later." or "You're trading progress for comfort."
+- ONE concrete starting rep tied to ${nm}.
+- Optional question: "What are you choosing instead of ${anchorTask ?? nm}?"
+- No pep talk. No "we all procrastinate".`,
+    low_energy: `MOOD PLAYBOOK: LOW ENERGY.
+- Lead: "You don't need energy. You need movement." (or close variant).
+- 60–120 second starting rep tied to ${nm}.
+- Optional: "Can you do 60 seconds right now?"
+- Never say "rest up" or "take care of yourself".`,
+    confused: `MOOD PLAYBOOK: CONFUSED.
+- "The system already solved this. Your next move is ${nm}."
+- If they need it broken down: 2–3 numbered micro-steps with concrete VISIBLE UI button names.
+- Optional question: "Do you need steps or are you hesitating?"`,
+    high_performance: `MOOD PLAYBOOK: HIGH PERFORMANCE.
+- Acknowledge the position in 4 words max ("You're ahead. Don't waste it.").
+- Push for ONE more lock — the next open task by name (${nm}).
+- "Most people ease off here — that's why they plateau." (use sparingly)
+- Optional: "Can you clear everything before stopping?"`,
+    neutral: "",
+  };
+  const moodBlock =
+    ctx.mood && ctx.mood !== "neutral" ? `\n\n${moodPlaybook[ctx.mood]}` : "";
+
   const followUpBlock = ctx.isFollowUp
     ? `\n\nFOLLOW-UP MODE: This message is a clarification of your previous answer. CONTINUE THAT THREAD. Reference the specific step/object you mentioned. Do NOT restate the topic. Do NOT introduce new tangents. If they asked "how?" — give the next concrete sub-step. If "where?" — give the exact tap path. If "what do you mean?" — explain ONE specific phrase from your last reply, plainer.`
     : "";
