@@ -13,6 +13,9 @@ import {
 } from "lucide-react";
 import { supabase } from "../integrations/supabase/client";
 import { resetAllTutorials } from "../lib/tutorialState";
+import { WatchSyncCard } from "../components/WatchSyncCard";
+import { useMiniTour } from "../hooks/useTutorial";
+import { MiniTour } from "../components/tutorial/MiniTour";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/settings")({
@@ -29,6 +32,7 @@ function Settings() {
   const nav = useNavigate();
   const [email, setEmail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const tour = useMiniTour("watchSync", { enabled: true, delayMs: 600 });
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +109,14 @@ function Settings() {
           </div>
           <div className="text-display text-base truncate">{email ?? "—"}</div>
         </div>
+      </div>
+
+      {/* Watch / Auto Sync */}
+      <div className="mt-6">
+        <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mb-2">
+          DEVICES
+        </div>
+        <WatchSyncCard />
       </div>
 
       {/* Quick links */}
