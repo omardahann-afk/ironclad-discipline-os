@@ -143,6 +143,13 @@ function Home() {
       return { ...s, goals };
     });
 
+  const completeNextMove = (id: string) => {
+    toggle(id);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("ironclad:tutorial-next-move-complete"));
+    }
+  };
+
   const greeting = (() => {
     const h = new Date().getHours();
     if (h < 12) return "Morning";
@@ -369,7 +376,7 @@ function Home() {
 
             <button
               data-tutorial="home-next-move-action"
-              onClick={() => toggle(next.id)}
+              onClick={() => completeNextMove(next.id)}
               className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl py-3 active:scale-[0.99] transition"
               style={{
                 background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
