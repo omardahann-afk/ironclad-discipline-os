@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { useApp, computeScore, totalPossible, streakHeld } from "../lib/store";
+import { useApp, computeScore, totalPossible, streakHeld, todayStr } from "../lib/store";
 import { ScoreRing } from "../components/ScoreRing";
 import { Flame, Trophy, ArrowRight, MessageSquare, Check } from "lucide-react";
 import * as Lucide from "lucide-react";
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/home")({
 function Home() {
   const { state, setState } = useApp();
   if (!state.onboarded) return <Navigate to="/" />;
+  if (state.lastLockInDate !== todayStr()) return <Navigate to="/lockin" />;
 
   const score = computeScore(state.goals);
   const possible = totalPossible(state.goals);
