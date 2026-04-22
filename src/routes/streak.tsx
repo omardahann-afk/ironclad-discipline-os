@@ -1,6 +1,9 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
 import { useApp, computeScore, streakHeld } from "../lib/store";
-import { Flame, Trophy, Lock, Check } from "lucide-react";
+import { shareStreakCard } from "../lib/shareCard";
+import { Flame, Trophy, Lock, Check, Share2, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/streak")({
   head: () => ({
