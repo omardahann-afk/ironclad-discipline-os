@@ -1,7 +1,8 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore, totalPossible } from "../lib/store";
-import { Check, Edit3 } from "lucide-react";
+import { Check, Edit3, AlertTriangle, ShieldCheck, Lock } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import * as Lucide from "lucide-react";
 
 export const Route = createFileRoute("/goals")({
@@ -51,7 +52,49 @@ function Goals() {
         </button>
       </div>
 
-      {/* mission */}
+      {/* critical-tasks header */}
+      {(() => {
+        const criticals = state.goals.filter((g) => g.critical);
+        const criticalsLeft = criticals.filter((g) => !g.completed).length;
+        const allDone = criticals.length > 0 && criticalsLeft === 0;
+        return (
+          <div
+            className="mt-5 rounded-2xl p-4"
+            style={{
+              background: allDone
+                ? "linear-gradient(135deg, oklch(0.22 0.10 150 / 0.35), oklch(0.15 0.008 270))"
+                : "linear-gradient(135deg, oklch(0.30 0.18 25 / 0.45), oklch(0.15 0.008 270))",
+              border: `1px solid ${allDone ? "oklch(0.50 0.16 150 / 0.55)" : "oklch(0.58 0.24 25 / 0.55)"}`,
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{
+                  background: allDone
+                    ? "oklch(0.50 0.16 150 / 0.22)"
+                    : "oklch(0.58 0.24 25 / 0.22)",
+                  color: allDone ? "oklch(0.78 0.16 150)" : "oklch(0.85 0.18 30)",
+                }}
+              >
+                {allDone ? <ShieldCheck size={20} /> : <AlertTriangle size={20} />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div
+                  className="text-stencil text-[10px]"
+                  style={{ color: allDone ? "oklch(0.78 0.16 150)" : "oklch(0.85 0.18 30)" }}
+                >
+                  {allDone ? "Criticals Cleared" : `${criticalsLeft} CRITICAL TASK${criticalsLeft === 1 ? "" : "S"} LEFT`}
+                </div>
+                <div className="text-display text-base mt-0.5 leading-tight">
+                  {allDone ? "Streak armored. Push the rest." : "Fail day if not completed."}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       <div
         className="mt-5 rounded-2xl p-5 relative overflow-hidden"
         style={{
@@ -172,6 +215,46 @@ function Goals() {
           );
         })}
       </div>
+
+      {/* SECURE STREAK button — locked until criticals are done */}
+      {(() => {
+        const criticals = state.goals.filter((g) => g.critical);
+        const criticalsLeft = criticals.filter((g) => !g.completed).length;
+        const locked = criticalsLeft > 0;
+        return (
+          <button
+            disabled={locked}
+            onClick={() => {
+              if (locked) return;
+              toast("Streak armored.", {
+                description: `Criticals locked at ${score}/${possible}.`,
+                icon: <ShieldCheck size={16} color="oklch(0.74 0.16 150)" />,
+              });
+            }}
+            className="mt-6 mb-2 w-full flex items-center justify-between rounded-2xl px-6 py-5 transition active:scale-[0.99] disabled:active:scale-100"
+            style={
+              locked
+                ? {
+                    background: "oklch(0.18 0.008 270)",
+                    border: "1px solid oklch(0.30 0.01 270)",
+                    color: "oklch(0.55 0.02 270)",
+                    cursor: "not-allowed",
+                  }
+                : {
+                    background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                    color: "oklch(0.13 0.005 270)",
+                    boxShadow: "0 0 24px -6px oklch(0.72 0.20 55 / 0.6)",
+                  }
+            }
+          >
+            <span className="text-stencil text-sm tracking-[0.2em] flex items-center gap-2">
+              {locked ? <Lock size={16} /> : <ShieldCheck size={18} strokeWidth={2.5} />}
+              {locked ? `${criticalsLeft} CRITICAL LEFT` : "SECURE STREAK"}
+            </span>
+            {!locked && <ShieldCheck size={20} strokeWidth={2.5} />}
+          </button>
+        );
+      })()}
     </div>
   );
 }

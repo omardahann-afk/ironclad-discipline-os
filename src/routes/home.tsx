@@ -26,19 +26,23 @@ function Home() {
   const next = nextMove(state.goals);
   const missedCriticals = state.goals.filter((g) => g.critical && !g.completed);
 
-  // Status: OFF TRACK if any critical missed and score well below threshold,
-  // AT RISK if criticals open OR score below threshold, ON TRACK otherwise.
-  const status: "OFF TRACK" | "AT RISK" | "ON TRACK" = (() => {
-    if (missedCriticals.length > 0 && score < state.threshold * 0.6) return "OFF TRACK";
+  // Status: FAILING when score is far below threshold AND a critical is open.
+  // OFF TRACK when criticals open or below threshold (less severe).
+  // AT RISK when slightly below threshold. ON TRACK otherwise.
+  const status: "FAILING" | "OFF TRACK" | "AT RISK" | "ON TRACK" = (() => {
+    if (missedCriticals.length > 0 && score < state.threshold * 0.4) return "FAILING";
+    if (missedCriticals.length > 0 && score < state.threshold * 0.75) return "OFF TRACK";
     if (missedCriticals.length > 0 || score < state.threshold) return "AT RISK";
     return "ON TRACK";
   })();
   const statusColor =
-    status === "OFF TRACK"
-      ? "oklch(0.62 0.22 25)" // red
-      : status === "AT RISK"
-        ? "oklch(0.72 0.20 55)" // ember
-        : "oklch(0.74 0.16 150)"; // success green
+    status === "FAILING"
+      ? "oklch(0.58 0.24 25)" // deep red
+      : status === "OFF TRACK"
+        ? "oklch(0.65 0.22 35)" // red-orange
+        : status === "AT RISK"
+          ? "oklch(0.72 0.20 55)" // ember
+          : "oklch(0.74 0.16 150)"; // success green
 
   const toggle = (id: string) =>
     setState((s) => ({
@@ -72,7 +76,33 @@ function Home() {
         </Link>
       </div>
 
-      {/* ring */}
+      {/* warning banner — shown when streak is in real danger */}
+      {(status === "FAILING" || status === "OFF TRACK") && (
+        <div
+          className="mt-5 rounded-2xl p-4 flex items-center gap-3 animate-fade-in"
+          style={{
+            background:
+              "linear-gradient(135deg, oklch(0.32 0.18 25 / 0.55) 0%, oklch(0.18 0.02 25 / 0.85) 100%)",
+            border: "1px solid oklch(0.58 0.24 25 / 0.6)",
+            boxShadow: "0 0 24px -8px oklch(0.58 0.24 25 / 0.6)",
+          }}
+        >
+          <div
+            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 pulse"
+            style={{ background: "oklch(0.58 0.24 25 / 0.25)", color: "oklch(0.85 0.18 30)" }}
+          >
+            <AlertTriangle size={20} strokeWidth={2.5} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-stencil text-[10px]" style={{ color: "oklch(0.85 0.18 30)" }}>
+              {status === "FAILING" ? "Streak Failing" : "Streak Exposed"}
+            </div>
+            <div className="text-display text-base mt-0.5 leading-tight">
+              You are about to lose your streak.
+            </div>
+          </div>
+        </div>
+      )}
       <div className="mt-6 card-iron p-6 flex flex-col items-center">
         <ScoreRing score={score} threshold={state.threshold} />
         {/* live status pill */}

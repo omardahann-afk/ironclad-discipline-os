@@ -1,6 +1,9 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
 import { useApp, computeScore, streakHeld } from "../lib/store";
-import { Flame, Trophy, Lock, Check } from "lucide-react";
+import { shareStreakCard } from "../lib/shareCard";
+import { Flame, Trophy, Lock, Check, Share2, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/streak")({
   head: () => ({
@@ -13,7 +16,29 @@ const milestones = [3, 7, 14, 30, 60, 100];
 
 function Streak() {
   const { state } = useApp();
+  const [sharing, setSharing] = useState(false);
   if (!state.onboarded) return <Navigate to="/" />;
+
+  const onShare = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const result = await shareStreakCard({
+        streak: state.currentStreak,
+        bestStreak: state.bestStreak,
+        mission: state.mission,
+        name: state.name,
+      });
+      toast(result === "shared" ? "Shared." : "Card downloaded.", {
+        icon: <Share2 size={16} color="var(--color-ember)" />,
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error("Share failed. Try again.");
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const score = computeScore(state.goals);
   const holds = streakHeld(state.goals, state.threshold);
@@ -79,34 +104,84 @@ function Streak() {
         </div>
       </div>
 
-      {/* status */}
+      {/* status — stronger language at risk */}
       <div
         className="mt-5 rounded-2xl p-5"
         style={{
           background: holds
             ? "linear-gradient(180deg, oklch(0.25 0.08 150 / 0.4), oklch(0.17 0.006 270))"
-            : "linear-gradient(180deg, oklch(0.30 0.15 25 / 0.35), oklch(0.17 0.006 270))",
-          border: `1px solid ${holds ? "oklch(0.45 0.12 150 / 0.5)" : "oklch(0.55 0.20 25 / 0.5)"}`,
+            : "linear-gradient(180deg, oklch(0.30 0.15 25 / 0.45), oklch(0.17 0.006 270))",
+          border: `1px solid ${holds ? "oklch(0.45 0.12 150 / 0.5)" : "oklch(0.58 0.24 25 / 0.6)"}`,
+          boxShadow: holds ? undefined : "0 0 24px -10px oklch(0.58 0.24 25 / 0.55)",
         }}
       >
-        <div
-          className="text-stencil text-[10px]"
-          style={{ color: holds ? "var(--color-success)" : "oklch(0.78 0.2 30)" }}
-        >
-          {holds ? "Streak Holds" : "At Risk"}
+        <div className="flex items-center gap-2">
+          {!holds && <AlertTriangle size={14} style={{ color: "oklch(0.85 0.18 30)" }} />}
+          <div
+            className="text-stencil text-[10px]"
+            style={{ color: holds ? "var(--color-success)" : "oklch(0.85 0.18 30)" }}
+          >
+            {holds ? "Streak Secured" : "Your Streak Is About To Break"}
+          </div>
         </div>
-        <div className="text-display text-lg mt-1 leading-snug">
+        <div className="text-display text-lg mt-1.5 leading-snug">
           {holds
-            ? "You cleared the line today. Don't let it slip tomorrow."
-            : `You're ${pointsShort > 0 ? `${pointsShort} points short` : "on points"}${
-                missingCriticals.length ? ` · ${missingCriticals.length} critical task${missingCriticals.length > 1 ? "s" : ""} open` : ""
-              }.`}
+            ? "Streak secured. Maintain the standard."
+            : `${pointsShort > 0 ? `${pointsShort} points short` : "On points"}${
+                missingCriticals.length
+                  ? ` · ${missingCriticals.length} critical task${missingCriticals.length > 1 ? "s" : ""} open`
+                  : ""
+              }. One more miss and it's gone.`}
         </div>
         {!holds && (
           <div className="mt-3 text-xs text-muted-foreground">
             To maintain: score ≥ <span className="text-foreground">{state.threshold}</span> AND complete all critical goals.
           </div>
         )}
+      </div>
+
+      {/* viral share card */}
+      <div
+        className="mt-5 rounded-2xl p-5 text-center relative overflow-hidden"
+        style={{
+          background:
+            "linear-gradient(160deg, oklch(0.13 0.008 270) 0%, oklch(0.09 0.005 270) 100%)",
+          border: "1px solid oklch(0.30 0.05 50)",
+        }}
+      >
+        <div
+          className="absolute -top-12 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full opacity-25 pointer-events-none"
+          style={{ background: "radial-gradient(circle, oklch(0.72 0.20 55), transparent 70%)" }}
+        />
+        <div className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
+          IRONCLAD · Operator Report
+        </div>
+        <div className="text-display text-6xl tabular-nums mt-3 leading-none">
+          {state.currentStreak}
+        </div>
+        <div className="text-stencil text-[10px] text-muted-foreground mt-1">DAYS · NO EXCUSES</div>
+        <div
+          className="mx-auto mt-3 h-px w-16"
+          style={{ background: "oklch(0.72 0.20 55 / 0.6)" }}
+        />
+        <div className="mt-3 text-base italic text-foreground/80 leading-snug px-2">
+          "{(state.mission || "No one's coming. It was always you.").slice(0, 90)}"
+        </div>
+        <button
+          onClick={onShare}
+          disabled={sharing}
+          className="mt-5 w-full flex items-center justify-center gap-2 rounded-xl py-3 active:scale-[0.99] transition disabled:opacity-60"
+          style={{
+            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+            color: "oklch(0.13 0.005 270)",
+            boxShadow: "0 0 24px -8px oklch(0.72 0.20 55 / 0.7)",
+          }}
+        >
+          <Share2 size={18} strokeWidth={2.75} />
+          <span className="text-stencil text-sm tracking-[0.18em]">
+            {sharing ? "PREPARING…" : holds ? "SHARE MY STREAK" : "PROTECT THE STREAK"}
+          </span>
+        </button>
       </div>
 
       {/* milestone badges */}
