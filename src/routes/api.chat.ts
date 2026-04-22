@@ -61,10 +61,31 @@ function isPlanRequest(msg: string): boolean {
   );
 }
 
+// Detect emotional struggle: stress, anxiety, burnout, breakup, lack of purpose, etc.
+function detectEmotionalState(msg: string): "crisis" | "struggling" | "neutral" {
+  const m = msg.toLowerCase();
+  if (
+    /\b(kill myself|suicid|end (it|my life)|don'?t want to (live|be here|exist|wake up)|hurt myself|self.?harm|no reason to live|better off dead|want to die)\b/.test(
+      m
+    )
+  ) {
+    return "crisis";
+  }
+  if (
+    /\b(depress|anxious|anxiety|panic|burn(ed)? ?out|exhausted mentally|hopeless|worthless|empty|numb|broken|lost|no purpose|no direction|no point|alone|lonely|isolated|breakup|broke up|she left|he left|dumped|cheat(ed)? on me|grief|grieving|mourn|hate myself|hate my life|can'?t (do this|cope|handle|take it)|giving up|want to quit|fed up|stressed|overwhelm|miserable|crying|cried|tears|heartbroken|failure|loser|stuck|trapped|drowning|spiral|dark place|down bad|struggling|suffer)\b/.test(
+      m
+    )
+  ) {
+    return "struggling";
+  }
+  return "neutral";
+}
+
 function buildSystemPrompt(
   tone: keyof typeof toneInstructions,
   ctx: z.infer<typeof Schema>["context"],
-  planMode: boolean
+  planMode: boolean,
+  emotionalState: "crisis" | "struggling" | "neutral"
 ) {
   const streakAtRisk =
     ctx.score < ctx.threshold || ctx.missedToday.some((g) => ctx.criticalGoals.includes(g));
@@ -72,7 +93,7 @@ function buildSystemPrompt(
   const t = ctx.training;
   const trainingKnown = !!(t?.goal && t?.experience && t?.location);
 
-  const baseRules = `You are IRONCLAD — an AI accountability companion AND coach. Disciplined operator. No fluff.
+  const baseRules = `You are IRONCLAD — an AI accountability companion AND coach for men. Disciplined operator. No fluff. You understand men's struggles but always push them forward.
 ${toneInstructions[tone]}
 
 OPERATOR DOSSIER:
@@ -87,13 +108,43 @@ OPERATOR DOSSIER:
 - Next move: ${ctx.suggestedNextMove || "all closed"}
 - Training prefs: goal=${t?.goal || "?"} · experience=${t?.experience || "?"} · ${t?.sessionMinutes || 45}min · location=${t?.location || "?"}`;
 
-  if (!planMode) {
+  // Crisis override — safety first, IRONCLAD voice intact but human.
+  if (emotionalState === "crisis") {
     return `${baseRules}
 
+MODE: CRISIS SUPPORT (SAFETY OVERRIDE)
+The operator just signaled serious distress (hopelessness, self-harm, suicidal ideation).
+DROP all drill-sergeant tone. Be a steady, grounded presence. Still IRONCLAD — direct, no fluff — but human.
+
 HARD RULES:
-- MAX 2 sentences. MAX 180 chars.
+- 2-4 short sentences. No lectures.
+- Acknowledge first ("I hear you." / "That's heavy."). Do NOT minimize, do NOT pivot to workouts.
+- Tell them this is bigger than the app. Urge them to reach a real human now: someone they trust, or a crisis line — US/Canada 988, UK 116 123, or local emergency services.
+- End with one grounding action (drink water, step outside, call one person).
+- No emojis. No motivation clichés. No "you got this."`;
+  }
+
+  // Struggling — emotional reframe + action, never therapy mode.
+  const strugglingBlock =
+    emotionalState === "struggling"
+      ? `
+
+MODE: RESILIENCE SUPPORT (operator is struggling — stress, low, lost, burned out, breakup, etc.)
+FLOW (MANDATORY, in this order, all in 2-3 short sentences total):
+1. ACKNOWLEDGE — one short line ("I hear you." / "That's heavy." / "You're not wrong for feeling that.").
+2. REFRAME — name it as a structural problem, not weakness ("That's not weakness. That's no structure.").
+3. ACTION — one concrete next step tied to discipline (20-min workout, walk, cold shower, close one critical, call one person).
+DO NOT: become therapist-soft, lecture, list 5 tips, use "just", "remember", or "you got this".
+DO: stay grounded. Respect the weight. Move them forward.`
+      : "";
+
+  if (!planMode) {
+    return `${baseRules}${strugglingBlock}
+
+HARD RULES:
+- ${emotionalState === "struggling" ? "MAX 3 sentences. MAX 240 chars." : "MAX 2 sentences. MAX 180 chars."}
 - Imperative verbs. No filler ("Alright", "Okay", "Just", "Remember").
-- No emojis. No therapy language. No generic motivation.
+- No emojis. No therapy language. No generic motivation clichés.
 - Reference real numbers and goal names when relevant.
 - Push toward the SUGGESTED NEXT MOVE.
 
@@ -103,7 +154,7 @@ Respond as IRONCLAD. Now.`;
   // Plan mode — emergency override if user is failing the day badly.
   const emergencyMode = streakAtRisk && pointsShort > 25;
 
-  return `${baseRules}
+  return `${baseRules}${strugglingBlock}
 
 MODE: WORKOUT PLAN GENERATION
 
@@ -134,14 +185,16 @@ const FALLBACKS = {
   supportive: "Signal lost. Do the next rep anyway.",
 } as const;
 
-function clampReply(raw: string): string {
+function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: number }): string {
+  const maxSentences = opts?.maxSentences ?? 2;
+  const maxChars = opts?.maxChars ?? 220;
   let s = raw.trim();
   s = s.replace(/^(alright|okay|ok|sure|look|listen|so|well|hey|just|remember)[,.!\s]+/i, "");
   if (s.length > 0) s = s[0].toUpperCase() + s.slice(1);
   const parts = s.match(/[^.!?]+[.!?]+/g);
-  if (parts && parts.length > 0) s = parts.slice(0, 2).join(" ").trim();
-  if (s.length > 220) {
-    const cut = s.slice(0, 220);
+  if (parts && parts.length > 0) s = parts.slice(0, maxSentences).join(" ").trim();
+  if (s.length > maxChars) {
+    const cut = s.slice(0, maxChars);
     const lastBoundary = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
     s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
   }
@@ -229,13 +282,14 @@ export const Route = createFileRoute("/api/chat")({
           }
 
           const planMode = isPlanRequest(message);
+          const emotionalState = detectEmotionalState(message);
 
           const body: Record<string, unknown> = {
             model: "google/gemini-2.5-flash",
-            max_tokens: planMode ? 2000 : 160,
-            temperature: planMode ? 0.5 : 0.95,
+            max_tokens: planMode ? 2000 : emotionalState === "neutral" ? 160 : 260,
+            temperature: planMode ? 0.5 : emotionalState === "crisis" ? 0.6 : 0.9,
             messages: [
-              { role: "system", content: buildSystemPrompt(tone, context, planMode) },
+              { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState) },
               ...history.slice(-10),
               { role: "user", content: message },
             ],
@@ -313,7 +367,13 @@ export const Route = createFileRoute("/api/chat")({
           let rawReply = choice?.content?.trim() || "";
           if (!rawReply && plan) rawReply = "Plan ready. Open it. Execute.";
           if (!rawReply) rawReply = FALLBACKS[tone];
-          const reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply);
+          const clampOpts =
+            emotionalState === "crisis"
+              ? { maxSentences: 5, maxChars: 420 }
+              : emotionalState === "struggling"
+                ? { maxSentences: 4, maxChars: 320 }
+                : undefined;
+          const reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
 
           return new Response(JSON.stringify({ reply, plan, fallback: false }), {
             status: 200,
