@@ -25,6 +25,7 @@ import {
   unlockAudio,
 } from "../lib/speech";
 import { pickCue } from "../lib/liveCoach";
+import { recordAction } from "../lib/actionLog";
 import {
   cameraSetupFor,
   detectExerciseType,
@@ -180,6 +181,13 @@ export function ManualLiveCoach() {
     const plannedSets = clampInt(targetSets, 1, 20) ?? undefined;
     const repsTarget = targetReps.trim() || undefined;
     reportRef.current.startExercise(name, type, plannedSets, repsTarget);
+    recordAction({
+      type: isFirst ? "started_session" : "switched_exercise",
+      label: isFirst ? `Started manual session — ${name}` : `Switched to ${name}`,
+      success: true,
+      route: "/livecoach",
+      details: { exercise: name, exerciseType: type },
+    });
     setTimeout(() => {
       if (isFirst) {
         sayRef.current(`Live coach engaged. ${name}. Lock in.`, true);
@@ -218,9 +226,23 @@ export function ManualLiveCoach() {
     });
     if (report.exercises.length > 0) {
       saveReport(report);
+      recordAction({
+        type: "ended_session",
+        label: `Ended manual session · ${report.exercises.length} exercise(s)`,
+        success: true,
+        route: "/livecoach",
+        details: { reportId: report.id, exercises: report.exercises.length },
+      });
       navigate({ to: "/livecoach/report/$id", params: { id: report.id } });
       return;
     }
+    recordAction({
+      type: "ended_session",
+      label: "Ended manual session (no exercises logged)",
+      success: false,
+      error: "no exercises were started",
+      route: "/livecoach",
+    });
     navigate({ to: "/home" });
   };
 
@@ -241,11 +263,20 @@ export function ManualLiveCoach() {
 
   const handleLogSet = () => {
     if (!active) return;
+    const setNum = completedSets + 1;
+    const reps = lastVisionRepsRef.current || undefined;
     setCompletedSets((c) => c + 1);
-    reportRef.current.logSet(lastVisionRepsRef.current || undefined);
+    reportRef.current.logSet(reps);
     setLiveReps(0);
     lastVisionRepsRef.current = 0;
     sayRef.current(pickCue("setEnd"), true);
+    recordAction({
+      type: "logged_set",
+      label: `Logged set ${setNum} · ${active.name}${reps ? ` · ${reps} reps` : ""}`,
+      success: true,
+      route: "/livecoach",
+      details: { exercise: active.name, set: setNum, reps: reps ?? null },
+    });
     if (restNum) {
       setTimeout(() => {
         sayRef.current(`Rest. ${restNum} seconds. Breathe.`);

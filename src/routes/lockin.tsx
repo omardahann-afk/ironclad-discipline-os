@@ -1,8 +1,9 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useApp, computeScore, streakHeld, todayStr, dayCount } from "../lib/store";
 import { useEffect, useState, useMemo } from "react";
 import { Flame, ArrowRight } from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
+import { recordAction } from "../lib/actionLog";
 
 export const Route = createFileRoute("/lockin")({
   head: () => ({
@@ -73,14 +74,27 @@ function LockIn() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!state.onboarded) return <Navigate to="/" />;
-  if (state.lastLockInDate === todayStr()) return <Navigate to="/home" />;
+  const navigate = useNavigate();
+  const onboarded = state.onboarded;
+  const alreadyLocked = state.lastLockInDate === todayStr();
+
+  // Imperative redirect — rendering <Navigate> on every render triggers a
+  // router commit loop ("Maximum update depth exceeded").
+  useEffect(() => {
+    if (!onboarded) navigate({ to: "/", replace: true });
+    else if (alreadyLocked) navigate({ to: "/home", replace: true });
+  }, [onboarded, alreadyLocked, navigate]);
+
+  if (!onboarded || alreadyLocked) return null;
 
   const lockIn = () => {
-    // Just stamp today's date — the <Navigate to="/home" /> guard above
-    // handles the actual redirect on the next render. Calling navigate()
-    // here in addition to setState causes a router commit race / update loop.
     setState((s) => ({ ...s, lastLockInDate: todayStr() }));
+    recordAction({
+      type: "secured_day",
+      label: "Day secured (lock-in)",
+      success: true,
+      route: "/lockin",
+    });
   };
 
   return (

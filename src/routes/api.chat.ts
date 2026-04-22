@@ -59,6 +59,43 @@ const Schema = z.object({
     friction: z.enum(["confused", "frustrated", "low_energy", "repeating", "none"]).optional(),
     isFollowUp: z.boolean().optional(),
     previousAssistantSnippet: z.string().max(260).nullable().optional(),
+    // Screen-action awareness — what the operator is looking at + what
+    // just happened in the app. Derived client-side; safe to be optional.
+    uiContext: z
+      .object({
+        route: z.string().max(80),
+        screenName: z.string().max(60),
+        visibleActions: z.array(z.string().max(40)).max(12),
+        selectedTab: z.string().max(40).nullable(),
+        isReportView: z.boolean(),
+        reportId: z.string().max(40).nullable(),
+        sessionState: z.enum(["live", "paused", "ended", "none"]),
+      })
+      .optional(),
+    lastAction: z
+      .object({
+        type: z.string().max(40),
+        success: z.boolean(),
+        label: z.string().max(80),
+        route: z.string().max(60),
+        ageSeconds: z.number().int().min(0).max(86_400),
+        error: z.string().max(120).nullable(),
+      })
+      .nullable()
+      .optional(),
+    recentActions: z
+      .array(
+        z.object({
+          type: z.string().max(40),
+          success: z.boolean(),
+          label: z.string().max(80),
+          route: z.string().max(60),
+          ageSeconds: z.number().int().min(0).max(86_400),
+          error: z.string().max(120).nullable(),
+        })
+      )
+      .max(5)
+      .optional(),
   }),
   history: z
     .array(
@@ -245,7 +282,39 @@ CONVERSATION MEMORY:
   Treat this as the operator's current objective across the LAST FEW TURNS. Stay aligned to it. Don't restart explanations from zero unless the goal clearly changed.
 - Friction signal: ${ctx.friction || "none"}
 - Previous assistant turn (verbatim, for continuity): ${ctx.previousAssistantSnippet ? `"${ctx.previousAssistantSnippet}"` : "none"}
-- Follow-up: ${ctx.isFollowUp ? "YES — this message is a clarification/continuation of the previous answer. Build on it. Do NOT restart the topic." : "no"}`;
+- Follow-up: ${ctx.isFollowUp ? "YES — this message is a clarification/continuation of the previous answer. Build on it. Do NOT restart the topic." : "no"}
+
+VISIBLE UI (what the operator can see RIGHT NOW — never invent buttons that aren't in this list):
+- Route: ${ctx.uiContext?.route || "/chat"}
+- Screen: ${ctx.uiContext?.screenName || "AI Chat"}
+- Visible buttons / actions: ${ctx.uiContext?.visibleActions?.length ? ctx.uiContext.visibleActions.map((a) => `"${a}"`).join(", ") : "(none registered)"}
+- Selected tab: ${ctx.uiContext?.selectedTab || "—"}
+- Live session phase: ${ctx.uiContext?.sessionState || "none"}
+- On report view: ${ctx.uiContext?.isReportView ? `YES (report ${ctx.uiContext.reportId ?? "?"})` : "no"}
+
+LAST ACTION RESULT (most recent meaningful in-app event — use to acknowledge progress or recover from failure):
+${
+  ctx.lastAction
+    ? `- ${ctx.lastAction.success ? "✓" : "✗"} ${ctx.lastAction.label} (type=${ctx.lastAction.type}, on ${ctx.lastAction.route}, ${ctx.lastAction.ageSeconds}s ago${ctx.lastAction.error ? `, error="${ctx.lastAction.error}"` : ""})`
+    : "- (none recorded recently)"
+}
+${
+  ctx.recentActions && ctx.recentActions.length > 1
+    ? `RECENT ACTIONS (newest first):\n${ctx.recentActions
+        .slice(0, 5)
+        .map((a) => `- ${a.success ? "✓" : "✗"} ${a.label} (${a.type}, ${a.ageSeconds}s ago)`)
+        .join("\n")}`
+    : ""
+}
+
+COMPLETION-AWARE COACHING (apply silently — never narrate the rule):
+- If your previous turn told the operator to do step X and the LAST ACTION shows a matching ✓ event, briefly acknowledge ("Done. Now…") and move to the next step. NEVER repeat the same instruction they just completed.
+- If the LAST ACTION shows ✗ (failure), explain in one short clause what likely went wrong, then give the exact corrective tap — name the visible button. Stay calm. No blame.
+- If no action followed your last instruction and the operator is asking again or asking "how?" / "where?", be more concrete: cite the EXACT visible button label from VISIBLE UI.
+
+BUTTON-PRECISE NAVIGATION:
+- For "where do I tap" / "how do I open" questions, reference ONLY labels listed in VISIBLE UI for the current screen, or screen names from the APP MAP. Do NOT invent menus, settings panels, or tabs that aren't in those lists.
+- If the requested target lives on a different screen, give the path: "Tap **<button>** here → it opens <screen>".`;
 
   // Crisis override — safety first, IRONCLAD voice intact but human.
   if (emotionalState === "crisis") {
@@ -311,6 +380,8 @@ RESPONSE CONTRACT (NON-NEGOTIABLE):
 7. Do NOT quote score/streak unless the user asked or it's directly relevant to the answer.
 8. Do NOT ask the user to repeat info already in the OPERATOR DOSSIER or earlier in HISTORY.
 9. No emojis. No clichés ("you got this", "stay strong", "remember why").
+10. Use VISIBLE UI button labels verbatim when answering navigation/how-to. NEVER invent buttons. If the answer requires a button that isn't on the current screen, name the screen they need to open first.
+11. Honor the LAST ACTION RESULT: acknowledge ✓ completions briefly and advance; on ✗ failures, give the corrective tap, no blame.
 
 Respond as IRONCLAD. Answer the question now.`;
   }
