@@ -41,8 +41,20 @@ function Home() {
   const nav = useNavigate();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showLiveHint, setShowLiveHint] = useState(false);
+  const [showWalk, setShowWalk] = useState(false);
+  const [showFirstAction, setShowFirstAction] = useState(false);
+
   useEffect(() => {
     if (!hasSeenHint()) setShowLiveHint(true);
+    // Defer walkthrough decision until uid is primed so it's per-user.
+    primeUid().then(() => {
+      if (!hasSeenWalkthrough()) {
+        // Slight delay so the page has settled before we measure targets.
+        setTimeout(() => setShowWalk(true), 350);
+      } else if (!hasSeenFirstAction()) {
+        setShowFirstAction(true);
+      }
+    });
   }, []);
   // Render-time <Navigate> components re-trigger router commits on every
   // render, which crashes with "Maximum update depth exceeded". Use an
