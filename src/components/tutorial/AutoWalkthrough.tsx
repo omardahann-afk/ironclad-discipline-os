@@ -20,6 +20,7 @@ export function AutoWalkthrough({ onFinish }: { onFinish: () => void }) {
     whatToDoNext: s.whatToDoNext,
     cta: s.cta,
     requireTap: s.requireTap,
+    advanceOnEvent: s.target === "home-next-move-action" ? "ironclad:tutorial-next-move-complete" : undefined,
     prefer: s.prefer,
   }));
 
