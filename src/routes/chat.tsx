@@ -10,6 +10,7 @@ import { supabase } from "../integrations/supabase/client";
 import { WorkoutPlanCard } from "../components/WorkoutPlanCard";
 import { TrainingPrefsSheet } from "../components/TrainingPrefsSheet";
 import type { WorkoutPlan } from "../lib/workoutPlan";
+import { listReports, formatRelativeDate, formatDuration } from "../lib/workoutReport";
 
 const PLAN_TAG = "<<IRONCLAD_PLAN>>";
 
