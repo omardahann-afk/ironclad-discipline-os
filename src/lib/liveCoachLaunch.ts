@@ -1,9 +1,12 @@
 // Helpers for launching the Live Coach from anywhere in the app.
-// Generates a sensible default workout when the user hasn't built a plan yet,
-// so Live Coach can be entered standalone — not gated by chat or plans.
+// Two distinct entry modes:
+//   1) startLiveCoach(plan)        — explicit plan-based session (chat-built plans)
+//   2) startAutoLiveCoach(ctx)     — IRONCLAD generates a tailored session
+//   3) startManualLiveCoach()      — free-flow, user-driven session
 
 import type { WorkoutPlan, WorkoutDay } from "./workoutPlan";
 import type { TrainingPrefs } from "./store";
+import { buildAutoWorkout } from "./autoWorkoutBuilder";
 
 const STORAGE_KEY = "ironclad:livecoach:session";
 const MANUAL_KEY = "ironclad:livecoach:manual";
@@ -52,6 +55,22 @@ export function hasSeenHint(): boolean {
   } catch {
     return true;
   }
+}
+
+// Launch the IRONCLAD-tailored auto session. This is the premium
+// "Train Live with IRONCLAD" path.
+export function startAutoLiveCoach(ctx: {
+  training?: Partial<TrainingPrefs>;
+  score?: number;
+  streak?: number;
+}) {
+  const plan = buildAutoWorkout({
+    training: ctx.training ?? {},
+    score: typeof ctx.score === "number" ? ctx.score : 0,
+    streak: typeof ctx.streak === "number" ? ctx.streak : 0,
+  });
+  startLiveCoach(plan, 0);
+  return plan;
 }
 
 // Build a context-aware default session so users can fire Live Coach
