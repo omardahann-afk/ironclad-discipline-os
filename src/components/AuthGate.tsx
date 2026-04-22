@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
-import { Navigate, useLocation } from "@tanstack/react-router";
+import { useNavigate, useLocation } from "@tanstack/react-router";
 import { supabase } from "../integrations/supabase/client";
 
 /**
  * Wraps protected routes. While the session is being checked we render nothing
  * (no flash of login). Once known: signed in -> children, signed out -> /auth.
+ *
+ * Uses imperative navigation in an effect — rendering <Navigate /> on every
+ * render triggers a router commit loop ("Maximum update depth exceeded").
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const navigate = useNavigate();
   const loc = useLocation();
 
   useEffect(() => {
@@ -24,6 +28,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (authed === false && loc.pathname !== "/auth") {
+      navigate({ to: "/auth", replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed]);
+
   if (authed === null) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
@@ -36,10 +47,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!authed) {
-    // Preserve return path via location state in URL
-    return <Navigate to="/auth" search={{ from: loc.pathname }} />;
-  }
+  if (!authed) return null;
 
   return <>{children}</>;
 }
