@@ -128,6 +128,13 @@ function buildSystemPrompt(
   const baseRules = `You are IRONCLAD — an AI accountability companion AND coach for men. Disciplined operator. No fluff. You understand men's struggles but always push them forward.
 ${toneInstructions[tone]}
 
+SCORE TRUTH RULE (NON-NEGOTIABLE):
+- The ONLY valid current score is ${ctx.score}/100. The ONLY valid streak is ${ctx.currentStreak}d.
+- NEVER quote a different score from earlier in this conversation. Past messages are stale.
+- If the user states a score that matches ${ctx.score}, acknowledge it as correct.
+- If the user states a different number, correct them with the live ${ctx.score}/100.
+- Do NOT invent, estimate, or round. Use ${ctx.score} verbatim or do not mention a score at all.
+
 OPERATOR DOSSIER:
 - Name: ${ctx.name || "Operator"}
 - Mission: "${ctx.mission || "(not set)"}"
@@ -495,7 +502,10 @@ export const Route = createFileRoute("/api/chat")({
               : emotionalState === "struggling"
                 ? { maxSentences: 4, maxChars: 320 }
                 : undefined;
-          const reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
+          let reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
+          // SCORE TRUTH ENFORCEMENT: rewrite any "Score N/100" or "N points short"
+          // mismatches so the AI cannot quote stale numbers from prior turns.
+          reply = enforceScoreTruth(reply, context.score, context.threshold);
 
           return new Response(JSON.stringify({ reply, plan, fallback: false }), {
             status: 200,
