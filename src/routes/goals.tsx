@@ -65,6 +65,11 @@ function Goals() {
         </div>
       </div>
 
+      {/* Live Coach quick-launch */}
+      <div className="mt-4">
+        <LiveCoachCard variant="compact" />
+      </div>
+
       {/* critical-tasks header */}
       {(() => {
         const criticals = state.goals.filter((g) => g.critical);
