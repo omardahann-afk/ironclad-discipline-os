@@ -280,7 +280,28 @@ function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: numb
     const cut = s.slice(0, maxChars);
     const lastBoundary = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
     s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
-  }
+}
+
+// Post-process: rewrite any score/threshold-shortfall numbers that don't
+// match the live app state. This guarantees the AI never quotes a stale
+// score from older turns. Live score is the single source of truth.
+function enforceScoreTruth(reply: string, liveScore: number, threshold: number): string {
+  let out = reply;
+  // "Score 55/100", "score: 55/100", "scoring 55/100"
+  out = out.replace(/\b(score[:\s]*)(\d{1,3})\s*\/\s*100\b/gi, (_m, p1) => `${p1}${liveScore}/100`);
+  // bare "55/100" (only when followed/preceded by score-ish context already handled, this catches loose form)
+  out = out.replace(/(^|\s)(\d{1,3})\s*\/\s*100\b/g, (m, lead, n) => {
+    const v = parseInt(n, 10);
+    if (v === liveScore || v < 0 || v > 100) return m;
+    return `${lead}${liveScore}/100`;
+  });
+  // "20 points short" / "20 pts short" — recompute against live score.
+  const shortfall = Math.max(0, threshold - liveScore);
+  out = out.replace(/\b(\d{1,3})\s*(points?|pts?)\s*(short|away|below|under|from)\b/gi, (_m, _n, unit, tail) => {
+    return `${shortfall} ${unit} ${tail}`;
+  });
+  return out;
+}
   return s;
 }
 
