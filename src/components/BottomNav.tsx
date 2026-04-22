@@ -44,6 +44,7 @@ export function BottomNav() {
           <button
             onClick={launchLive}
             aria-label="Start Live Coach"
+            data-tour="live"
             className="flex-1 flex flex-col items-center justify-center -mt-6"
           >
             <div
@@ -89,9 +90,12 @@ function NavItem({
   Icon: React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>;
   active: boolean;
 }) {
+  // Map nav routes to walkthrough hooks for the spotlight overlay.
+  const tour = to === "/nutrition" ? "fuel" : to === "/chat" ? "ai" : undefined;
   return (
     <Link
       to={to}
+      data-tour={tour}
       className="flex-1 flex flex-col items-center gap-1 py-2 rounded-xl transition-colors"
       style={{
         background: active ? "oklch(0.24 0.01 270)" : "transparent",
