@@ -68,6 +68,81 @@ export type Database = {
         }
         Relationships: []
       }
+      exercise_weights: {
+        Row: {
+          created_at: string
+          exercise: string
+          id: string
+          notes: string
+          performed_on: string
+          reps: number
+          sets: number
+          updated_at: string
+          user_id: string
+          weight_kg: number
+        }
+        Insert: {
+          created_at?: string
+          exercise: string
+          id?: string
+          notes?: string
+          performed_on?: string
+          reps?: number
+          sets?: number
+          updated_at?: string
+          user_id: string
+          weight_kg?: number
+        }
+        Update: {
+          created_at?: string
+          exercise?: string
+          id?: string
+          notes?: string
+          performed_on?: string
+          reps?: number
+          sets?: number
+          updated_at?: string
+          user_id?: string
+          weight_kg?: number
+        }
+        Relationships: []
+      }
+      food_entries: {
+        Row: {
+          calories: number | null
+          created_at: string
+          eaten_on: string
+          id: string
+          meal_time: string
+          name: string
+          notes: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          calories?: number | null
+          created_at?: string
+          eaten_on?: string
+          id?: string
+          meal_time?: string
+          name?: string
+          notes?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          calories?: number | null
+          created_at?: string
+          eaten_on?: string
+          id?: string
+          meal_time?: string
+          name?: string
+          notes?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       meals: {
         Row: {
           calories: number
@@ -194,6 +269,39 @@ export type Database = {
           training_location?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      schedule_days: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          scheduled_date: string
+          updated_at: string
+          user_id: string
+          workout_notes: string
+          workout_title: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          scheduled_date: string
+          updated_at?: string
+          user_id: string
+          workout_notes?: string
+          workout_title?: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          scheduled_date?: string
+          updated_at?: string
+          user_id?: string
+          workout_notes?: string
+          workout_title?: string
         }
         Relationships: []
       }
