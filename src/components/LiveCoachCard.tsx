@@ -44,7 +44,6 @@ export function LiveCoachCard({ variant = "hero" }: { variant?: Variant }) {
         <div className="space-y-2">
           <button
             onClick={onAuto}
-            data-tutorial="home-coach"
             className="w-full flex items-center gap-3 rounded-xl px-4 py-3 active:scale-[0.99] transition"
             style={{
               background: "oklch(0.18 0.012 60)",
@@ -109,7 +108,6 @@ export function LiveCoachCard({ variant = "hero" }: { variant?: Variant }) {
         {/* PRIMARY: Auto-tailored */}
         <button
           onClick={onAuto}
-          data-tutorial="home-coach"
           className="block w-full text-left rounded-2xl p-5 relative overflow-hidden active:scale-[0.995] transition"
           style={{
             background:
