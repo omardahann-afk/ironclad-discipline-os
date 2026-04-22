@@ -16,7 +16,29 @@ const milestones = [3, 7, 14, 30, 60, 100];
 
 function Streak() {
   const { state } = useApp();
+  const [sharing, setSharing] = useState(false);
   if (!state.onboarded) return <Navigate to="/" />;
+
+  const onShare = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const result = await shareStreakCard({
+        streak: state.currentStreak,
+        bestStreak: state.bestStreak,
+        mission: state.mission,
+        name: state.name,
+      });
+      toast(result === "shared" ? "Shared." : "Card downloaded.", {
+        icon: <Share2 size={16} color="var(--color-ember)" />,
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error("Share failed. Try again.");
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const score = computeScore(state.goals);
   const holds = streakHeld(state.goals, state.threshold);
