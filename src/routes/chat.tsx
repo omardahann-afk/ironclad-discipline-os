@@ -1,15 +1,42 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore, nextMove, type ChatMessage } from "../lib/store";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Send, ArrowLeft, AlertCircle, Zap } from "lucide-react";
+import { Send, ArrowLeft, AlertCircle, Zap, Sliders } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
 import { AuthGate } from "../components/AuthGate";
 import { supabase } from "../integrations/supabase/client";
+import { WorkoutPlanCard } from "../components/WorkoutPlanCard";
+import { TrainingPrefsSheet } from "../components/TrainingPrefsSheet";
+import type { WorkoutPlan } from "../lib/workoutPlan";
+
+const PLAN_TAG = "<<IRONCLAD_PLAN>>";
+
+// Pack/unpack plan into the persisted message content (DB column is plain text).
+function packMessage(content: string, plan: unknown): string {
+  if (!plan) return content;
+  return `${content}\n${PLAN_TAG}${JSON.stringify(plan)}${PLAN_TAG}`;
+}
+function unpackMessage(raw: string): { content: string; plan: WorkoutPlan | null } {
+  const idx = raw.indexOf(PLAN_TAG);
+  if (idx === -1) return { content: raw, plan: null };
+  const end = raw.indexOf(PLAN_TAG, idx + PLAN_TAG.length);
+  if (end === -1) return { content: raw, plan: null };
+  const json = raw.slice(idx + PLAN_TAG.length, end);
+  try {
+    const plan = JSON.parse(json) as WorkoutPlan;
+    return { content: raw.slice(0, idx).trim(), plan };
+  } catch {
+    return { content: raw, plan: null };
+  }
+}
 
 export const Route = createFileRoute("/chat")({
   head: () => ({
-    meta: [{ title: "AI Companion — IRONCLAD" }, { name: "description", content: "Talk to your accountability companion." }],
+    meta: [
+      { title: "AI Companion — IRONCLAD" },
+      { name: "description", content: "Talk to your accountability companion." },
+    ],
   }),
   component: () => (
     <AuthGate>
@@ -23,6 +50,7 @@ function Chat() {
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const [warn, setWarn] = useState<string | null>(null);
+  const [prefsOpen, setPrefsOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,15 +65,12 @@ function Chat() {
   const streakAtRisk =
     score < state.threshold || state.goals.some((g) => g.critical && !g.completed);
 
-  // Build quick replies based on the LAST AI message + live state.
   const lastAi = [...state.messages].reverse().find((m) => m.role === "ai");
   const quickReplies = useMemo<string[]>(() => {
     if (!lastAi || typing) return [];
     const t = lastAi.content.toLowerCase();
     const chips: string[] = [];
-    // Always offer the next-move ask if there's still open work
     if (suggested) chips.push("What should I do next?");
-    // If AI mentioned missed/open work or it's actually missed
     if (
       state.goals.some((g) => !g.completed) &&
       (t.includes("missed") || t.includes("open") || t.includes("close") || chips.length === 1)
@@ -55,7 +80,7 @@ function Chat() {
     if (streakAtRisk) chips.push("Protect my streak");
     if (suggested) chips.push("I finished it");
     if (allCriticalsDone) chips.push("Give me the next move");
-    // Dedupe + cap
+    chips.push("Build me a workout plan");
     return Array.from(new Set(chips)).slice(0, 4);
   }, [lastAi, typing, suggested, streakAtRisk, allCriticalsDone, state.goals]);
 
@@ -65,14 +90,21 @@ function Chat() {
     const { data: sess } = await supabase.auth.getSession();
     const uid = sess.session?.user?.id;
     if (!uid) return;
-    await supabase.from("ai_messages").insert({ user_id: uid, role: m.role, content: m.content });
+    await supabase
+      .from("ai_messages")
+      .insert({ user_id: uid, role: m.role, content: packMessage(m.content, m.plan) });
   };
 
   const send = async (override?: string) => {
     const txt = (override ?? draft).trim();
     if (!txt || typing) return;
 
-    const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: txt, timestamp: Date.now() };
+    const userMsg: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: txt,
+      timestamp: Date.now(),
+    };
     setState((s) => ({ ...s, messages: [...s.messages, userMsg] }));
     persistMessage(userMsg);
     if (!override) setDraft("");
@@ -93,6 +125,7 @@ function Chat() {
     }));
 
     let replyText = "";
+    let plan: WorkoutPlan | null = null;
     let fallback = false;
     let warnMsg: string | null = null;
     try {
@@ -114,6 +147,7 @@ function Chat() {
             completedToday,
             missedToday,
             suggestedNextMove,
+            training: state.training,
           },
           history: history.slice(0, -1),
         }),
@@ -121,6 +155,7 @@ function Chat() {
       const data = await res.json().catch(() => null);
       if (data?.reply) {
         replyText = data.reply as string;
+        plan = (data.plan as WorkoutPlan) || null;
         fallback = !!data.fallback;
         if (data.rateLimited) warnMsg = "Rate limited — slow your fire.";
         else if (data.paymentRequired) warnMsg = "AI credits exhausted — top up workspace usage.";
@@ -142,6 +177,7 @@ function Chat() {
       role: "ai",
       content: replyText,
       timestamp: Date.now(),
+      plan: plan ?? undefined,
     };
     setState((s) => ({ ...s, messages: [...s.messages, aiMsg] }));
     persistMessage(aiMsg);
@@ -157,13 +193,17 @@ function Chat() {
         className="sticky top-0 z-30 px-4 py-3 flex items-center gap-3 backdrop-blur-xl border-b"
         style={{ background: "oklch(0.13 0.005 270 / 0.85)", borderColor: "var(--color-border)" }}
       >
-        <Link to="/home" className="p-1 -ml-1"><ArrowLeft size={20} /></Link>
+        <Link to="/home" className="p-1 -ml-1">
+          <ArrowLeft size={20} />
+        </Link>
         <div className="flex-1 flex items-center gap-2.5">
           <div
             className="w-9 h-9 rounded-full flex items-center justify-center"
             style={{ background: "linear-gradient(135deg, oklch(0.78 0.18 55), oklch(0.50 0.22 30))" }}
           >
-            <span className="text-display text-sm" style={{ color: "oklch(0.13 0.005 270)" }}>IC</span>
+            <span className="text-display text-sm" style={{ color: "oklch(0.13 0.005 270)" }}>
+              IC
+            </span>
           </div>
           <div>
             <div className="text-display text-sm leading-tight">IRONCLAD</div>
@@ -172,6 +212,14 @@ function Chat() {
             </div>
           </div>
         </div>
+        <button
+          onClick={() => setPrefsOpen(true)}
+          aria-label="Training preferences"
+          className="p-1.5 rounded-md transition active:scale-95"
+          style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.28 0.01 270)" }}
+        >
+          <Sliders size={15} style={{ color: "var(--color-iron)" }} />
+        </button>
         <BrandMark size={20} />
       </div>
 
@@ -200,7 +248,8 @@ function Chat() {
               Next Move {suggested.critical && "· Critical"}
             </div>
             <div className="text-display text-sm leading-tight truncate">
-              {suggested.title} <span className="text-muted-foreground font-normal">— {suggested.target}</span>
+              {suggested.title}{" "}
+              <span className="text-muted-foreground font-normal">— {suggested.target}</span>
             </div>
           </div>
           <div
@@ -223,40 +272,53 @@ function Chat() {
         </div>
       )}
 
-      {/* messages — bottom padding clears chips + input + nav */}
+      {/* messages */}
       <div
         ref={scrollRef}
         className="flex-1 overflow-y-auto px-4 py-6 space-y-4"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 220px)" }}
       >
-        {state.messages.map((m) => (
-          <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"} slide-up`}>
-            <div className="max-w-[80%]">
-              <div
-                className="px-4 py-3 rounded-2xl text-[15px] leading-relaxed"
-                style={
-                  m.role === "user"
-                    ? {
-                        background: "oklch(0.30 0.012 270)",
-                        borderTopRightRadius: 6,
-                      }
-                    : {
-                        background: "linear-gradient(180deg, oklch(0.21 0.008 270), oklch(0.17 0.006 270))",
-                        border: "1px solid oklch(0.30 0.01 270)",
-                        borderTopLeftRadius: 6,
-                      }
-                }
-              >
-                {m.content}
-              </div>
-              <div
-                className={`mt-1 text-mono text-[10px] text-muted-foreground ${m.role === "user" ? "text-right" : "text-left"}`}
-              >
-                {fmt(m.timestamp)}
+        {state.messages.map((m) => {
+          // For persisted messages, the plan may be embedded in content.
+          const { content: cleanContent, plan: parsedPlan } = unpackMessage(m.content);
+          const plan = (m.plan as WorkoutPlan | undefined) ?? parsedPlan ?? null;
+          const text = (m.plan ? m.content : cleanContent).trim();
+          return (
+            <div
+              key={m.id}
+              className={`flex ${m.role === "user" ? "justify-end" : "justify-start"} slide-up`}
+            >
+              <div className={`${plan ? "max-w-[92%]" : "max-w-[80%]"} space-y-2`}>
+                {text && (
+                  <div
+                    className="px-4 py-3 rounded-2xl text-[15px] leading-relaxed"
+                    style={
+                      m.role === "user"
+                        ? {
+                            background: "oklch(0.30 0.012 270)",
+                            borderTopRightRadius: 6,
+                          }
+                        : {
+                            background:
+                              "linear-gradient(180deg, oklch(0.21 0.008 270), oklch(0.17 0.006 270))",
+                            border: "1px solid oklch(0.30 0.01 270)",
+                            borderTopLeftRadius: 6,
+                          }
+                    }
+                  >
+                    {text}
+                  </div>
+                )}
+                {plan && <WorkoutPlanCard plan={plan} />}
+                <div
+                  className={`text-mono text-[10px] text-muted-foreground ${m.role === "user" ? "text-right" : "text-left"}`}
+                >
+                  {fmt(m.timestamp)}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
         {typing && (
           <div className="flex justify-start">
             <div
@@ -267,15 +329,24 @@ function Chat() {
                 borderTopLeftRadius: 6,
               }}
             >
-              <span className="w-1.5 h-1.5 rounded-full pulse-dot" style={{ background: "var(--color-ember)" }} />
-              <span className="w-1.5 h-1.5 rounded-full pulse-dot" style={{ background: "var(--color-ember)", animationDelay: "0.15s" }} />
-              <span className="w-1.5 h-1.5 rounded-full pulse-dot" style={{ background: "var(--color-ember)", animationDelay: "0.3s" }} />
+              <span
+                className="w-1.5 h-1.5 rounded-full pulse-dot"
+                style={{ background: "var(--color-ember)" }}
+              />
+              <span
+                className="w-1.5 h-1.5 rounded-full pulse-dot"
+                style={{ background: "var(--color-ember)", animationDelay: "0.15s" }}
+              />
+              <span
+                className="w-1.5 h-1.5 rounded-full pulse-dot"
+                style={{ background: "var(--color-ember)", animationDelay: "0.3s" }}
+              />
             </div>
           </div>
         )}
       </div>
 
-      {/* input dock — sits above the bottom nav (nav is ~92px tall incl. safe area) */}
+      {/* input dock */}
       <div
         className="fixed inset-x-0 z-30 px-4 pt-3 pb-3 backdrop-blur-xl border-t"
         style={{
@@ -285,7 +356,6 @@ function Chat() {
         }}
       >
         <div className="mx-auto max-w-md space-y-2">
-          {/* quick reply chips above the input */}
           {!typing && quickReplies.length > 0 && (
             <div className="flex flex-wrap gap-2 slide-up">
               {quickReplies.map((q) => (
@@ -348,6 +418,8 @@ function Chat() {
           </div>
         </div>
       </div>
+
+      <TrainingPrefsSheet open={prefsOpen} onOpenChange={setPrefsOpen} />
     </div>
   );
 }
