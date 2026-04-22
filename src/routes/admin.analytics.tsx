@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   Eye,
   Target as TargetIcon,
+  Flame,
+  Repeat,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -77,19 +79,20 @@ function Analytics() {
       setLoading(true);
       setError(null);
       const since30 = daysAgo(30).toISOString();
-      const checkinSince = isoDay(daysAgo(7));
 
       const [pRes, cRes, vRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("user_id, created_at, plan_status")
           .order("created_at", { ascending: false })
-          .limit(1000),
+          .limit(2000),
+        // Pull all-time check-ins (user + date only) so we can compute
+        // activation and retention without extra round-trips. Bounded for safety.
         supabase
           .from("daily_checkins")
           .select("user_id, date")
-          .gte("date", checkinSince)
-          .limit(5000),
+          .order("date", { ascending: false })
+          .limit(20_000),
         supabase
           .from("page_views")
           .select("session_token, created_at")
@@ -114,6 +117,8 @@ function Analytics() {
     const now = Date.now();
     const cutoff7 = now - 7 * 86_400_000;
     const cutoff30 = now - 30 * 86_400_000;
+    const today = isoDay(new Date());
+    const sevenDaysAgoISO = isoDay(daysAgo(7));
 
     const totalUsers = profiles.length;
     const newLast7 = profiles.filter((p) => new Date(p.created_at).getTime() >= cutoff7).length;
@@ -122,9 +127,38 @@ function Analytics() {
     const proUsers = profiles.filter((p) => p.plan_status === "pro").length;
     const freeUsers = totalUsers - proUsers;
 
+    // Build a per-user check-in date map ONCE — reused for active, activation,
+    // and retention. Using Set for O(1) lookups and unique day counts.
+    const userCheckinDays = new Map<string, Set<string>>();
+    for (const c of checkins) {
+      const set = userCheckinDays.get(c.user_id) ?? new Set<string>();
+      set.add(c.date);
+      userCheckinDays.set(c.user_id, set);
+    }
+
     // Active = has any daily check-in in the last 7 days.
-    const activeUserIds = new Set(checkins.map((c) => c.user_id));
-    const active7 = activeUserIds.size;
+    let active7 = 0;
+    for (const [, days] of userCheckinDays) {
+      for (const d of days) {
+        if (d >= sevenDaysAgoISO) {
+          active7++;
+          break;
+        }
+      }
+    }
+
+    // Activation: % of registered users who have completed at least 1 check-in
+    // ever. The honest "did this product actually start working for them?" rate.
+    const activatedUsers = userCheckinDays.size;
+    const activationRate = totalUsers > 0 ? (activatedUsers / totalUsers) * 100 : 0;
+
+    // Retention: of activated users, % who have at least 2 distinct check-in
+    // days (i.e. they came back at least once after their first session).
+    let returnedUsers = 0;
+    for (const [, days] of userCheckinDays) {
+      if (days.size >= 2) returnedUsers++;
+    }
+    const retentionRate = activatedUsers > 0 ? (returnedUsers / activatedUsers) * 100 : 0;
 
     // Distinct visitor sessions in last 30 days (proxy for visitors).
     const visitorTokens = new Set(pageViews.map((v) => v.session_token));
@@ -150,6 +184,11 @@ function Analytics() {
       label: date.slice(5), // MM-DD
     }));
 
+    // Today's signups vs yesterday's — for the small trend pill.
+    const todayCount = signupsByDay.get(today) ?? 0;
+    const yesterdayCount = signupsByDay.get(isoDay(daysAgo(1))) ?? 0;
+    const dayDelta = todayCount - yesterdayCount;
+
     return {
       totalUsers,
       newLast7,
@@ -160,6 +199,11 @@ function Analytics() {
       visitors30,
       conversion,
       trend,
+      activatedUsers,
+      activationRate,
+      returnedUsers,
+      retentionRate,
+      dayDelta,
     };
   }, [profiles, checkins, pageViews]);
 
@@ -268,7 +312,30 @@ function Analytics() {
             />
           </div>
 
-          {/* Trend chart */}
+          {/* Activation + Retention */}
+          <section className="card-iron px-5 py-5 mb-4">
+            <div className="flex items-center gap-2 text-stencil text-[10px] text-muted-foreground mb-4">
+              <Flame size={12} /> Product engagement
+            </div>
+            <div className="grid grid-cols-2 gap-5">
+              <EngagementMetric
+                icon={Flame}
+                label="Activation"
+                value={`${metrics.activationRate.toFixed(0)}%`}
+                detail={`${metrics.activatedUsers} of ${metrics.totalUsers} ran a check-in`}
+                pct={metrics.activationRate}
+                accent="oklch(0.72 0.20 55)"
+              />
+              <EngagementMetric
+                icon={Repeat}
+                label="Retention"
+                value={`${metrics.retentionRate.toFixed(0)}%`}
+                detail={`${metrics.returnedUsers} returned for day 2+`}
+                pct={metrics.retentionRate}
+                accent="oklch(0.70 0.16 200)"
+              />
+            </div>
+          </section>
           <section className="card-iron px-4 py-5 mb-4">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2 text-stencil text-[10px] text-muted-foreground">
@@ -398,6 +465,45 @@ function PlanBar({ free, pro }: { free: number; pro: number }) {
           background: "linear-gradient(90deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
         }}
       />
+    </div>
+  );
+}
+
+function EngagementMetric({
+  icon: Icon,
+  label,
+  value,
+  detail,
+  pct,
+  accent,
+}: {
+  icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
+  label: string;
+  value: string;
+  detail: string;
+  pct: number;
+  accent: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 text-stencil text-[10px] text-muted-foreground mb-2">
+        <Icon size={11} style={{ color: accent }} />
+        {label}
+      </div>
+      <div className="text-display text-3xl leading-none" style={{ color: accent }}>
+        {value}
+      </div>
+      <div
+        className="mt-3 h-1.5 rounded-full overflow-hidden"
+        style={{ background: "oklch(0.22 0.01 270)" }}
+      >
+        <div
+          className="h-full transition-all"
+          style={{ width: `${clamped}%`, background: accent }}
+        />
+      </div>
+      <div className="mt-2 text-mono text-[10px] text-muted-foreground">{detail}</div>
     </div>
   );
 }

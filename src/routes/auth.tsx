@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Navigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { supabase } from "../integrations/supabase/client";
 import { BrandMark } from "../components/Brand";
@@ -33,7 +33,15 @@ function Auth() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (hasSession) return <Navigate to="/home" />;
+  // Imperatively redirect once a session is confirmed — rendering
+  // <Navigate> on every render triggers a router update loop.
+  useEffect(() => {
+    if (hasSession) {
+      nav({ to: "/home", replace: true });
+    }
+  }, [hasSession, nav]);
+
+  if (hasSession) return null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
