@@ -33,7 +33,8 @@ export type MiniTourKey =
   | "weights"
   | "progress"
   | "train"
-  | "chat";
+  | "chat"
+  | "watchSync";
 
 export type TutorialState = {
   hasCompletedAutoWalkthrough: boolean;
@@ -82,6 +83,7 @@ const DEFAULT: TutorialState = {
     progress: false,
     train: false,
     chat: false,
+    watchSync: false,
   },
 };
 
