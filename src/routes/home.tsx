@@ -310,11 +310,14 @@ function Home() {
                   </span>
                 )}
               </div>
-              <div
-                className="text-mono text-[11px] px-2 py-0.5 rounded shrink-0"
-                style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
-              >
-                +{next.weight} pts
+              <div className="flex items-center gap-1.5 shrink-0">
+                <EscalationBadge taskId={next.id} size="xs" />
+                <div
+                  className="text-mono text-[11px] px-2 py-0.5 rounded"
+                  style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
+                >
+                  +{next.weight} pts
+                </div>
               </div>
             </div>
 
