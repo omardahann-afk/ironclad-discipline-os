@@ -386,6 +386,17 @@ function LiveCoachPage() {
           <>
             <PhasePill phase={session.phase} paused={paused} />
 
+            {/* Camera (toggle + live preview) */}
+            <CameraView
+              active={cameraOn}
+              setupHint={
+                currentExercise
+                  ? cameraSetupFor(detectExerciseType(currentExercise.name))
+                  : undefined
+              }
+              onToggle={() => setCameraOn((c) => !c)}
+            />
+
             {/* Exercise display */}
             {currentExercise && session.phase !== "done" && (
               <div
