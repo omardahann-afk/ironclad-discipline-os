@@ -82,10 +82,27 @@ function Home() {
           : "oklch(0.74 0.16 150)"; // success green
 
   const toggle = (id: string) =>
-    setState((s) => ({
-      ...s,
-      goals: s.goals.map((g) => (g.id === id ? { ...g, completed: !g.completed } : g)),
-    }));
+    setState((s) => {
+      const target = s.goals.find((g) => g.id === id);
+      const wasCompleted = !!target?.completed;
+      const goals = s.goals.map((g) => (g.id === id ? { ...g, completed: !g.completed } : g));
+      // Reward spike — only when going from open → completed.
+      if (target && !wasCompleted) {
+        const line = REWARD_LINES[Math.floor(Math.random() * REWARD_LINES.length)];
+        toast.success(line, {
+          description: `+${target.weight} pts · ${target.title} secured`,
+          duration: 2600,
+        });
+        recordAction({
+          type: "goal_completed",
+          label: `Closed ${target.title} (+${target.weight})`,
+          success: true,
+          details: { goalId: target.id, weight: target.weight, critical: target.critical },
+        });
+        clearEscalation();
+      }
+      return { ...s, goals };
+    });
 
   const greeting = (() => {
     const h = new Date().getHours();
