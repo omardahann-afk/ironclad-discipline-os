@@ -468,3 +468,42 @@ function PlanBar({ free, pro }: { free: number; pro: number }) {
     </div>
   );
 }
+
+function EngagementMetric({
+  icon: Icon,
+  label,
+  value,
+  detail,
+  pct,
+  accent,
+}: {
+  icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
+  label: string;
+  value: string;
+  detail: string;
+  pct: number;
+  accent: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 text-stencil text-[10px] text-muted-foreground mb-2">
+        <Icon size={11} style={{ color: accent }} />
+        {label}
+      </div>
+      <div className="text-display text-3xl leading-none" style={{ color: accent }}>
+        {value}
+      </div>
+      <div
+        className="mt-3 h-1.5 rounded-full overflow-hidden"
+        style={{ background: "oklch(0.22 0.01 270)" }}
+      >
+        <div
+          className="h-full transition-all"
+          style={{ width: `${clamped}%`, background: accent }}
+        />
+      </div>
+      <div className="mt-2 text-mono text-[10px] text-muted-foreground">{detail}</div>
+    </div>
+  );
+}
