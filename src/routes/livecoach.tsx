@@ -38,6 +38,9 @@ import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 import { isSupportedForVision } from "../lib/formAnalysis";
 import { isManualSessionPending } from "../lib/liveCoachLaunch";
 import { ManualLiveCoach } from "../components/ManualLiveCoach";
+import { LiveModeChooser } from "../components/LiveModeChooser";
+import { createReportBuilder, saveReport, type ReportBuilder } from "../lib/workoutReport";
+import { detectExerciseType as detectType2 } from "../lib/exerciseAwareness";
 
 export const Route = createFileRoute("/livecoach")({
   head: () => ({
@@ -131,6 +134,11 @@ function PlanLiveCoachPage() {
   const [cameraOn, setCameraOn] = useState(false);
   const [liveReps, setLiveReps] = useState(0);
 
+  // Report builder lives across the whole session.
+  const reportRef = useRef<ReportBuilder>(createReportBuilder());
+  const lastTrackedExerciseRef = useRef<string>("");
+  const lastVisionRepsRef = useRef(0);
+
   // Load session from storage
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -199,12 +207,29 @@ function PlanLiveCoachPage() {
   // Reset live rep count whenever the active set changes.
   useEffect(() => {
     setLiveReps(0);
+    lastVisionRepsRef.current = 0;
   }, [session.exerciseIndex, session.setIndex, session.phase]);
+
+  // Track when a new exercise becomes active so the report builder can capture it.
+  useEffect(() => {
+    if (!currentExercise) return;
+    const key = `${session.exerciseIndex}|${currentExercise.name}`;
+    if (lastTrackedExerciseRef.current === key) return;
+    lastTrackedExerciseRef.current = key;
+    reportRef.current.startExercise(
+      currentExercise.name,
+      detectType2(currentExercise.name),
+      effectiveTotalSets,
+      currentExercise.reps,
+    );
+  }, [currentExercise, session.exerciseIndex, effectiveTotalSets]);
 
   // Vision-driven coaching: rep callouts + form corrections.
   const handleVisionEvent = (e: VisionEvent) => {
+    if (e.qualityOk) reportRef.current.markVisionUsed();
     if (e.newRep) {
       setLiveReps(e.reps);
+      lastVisionRepsRef.current = e.reps;
       const target = currentExercise ? parseRepTarget(currentExercise.reps) : null;
       if (target?.kind === "count" && target.value > 0) {
         const left = target.value - e.reps;
@@ -215,6 +240,7 @@ function PlanLiveCoachPage() {
     }
     if (e.issue && session.phase === "active" && !paused && !muted) {
       sayRef.current(e.issue.message);
+      reportRef.current.logIssue(e.issue.code, e.issue.message);
     }
   };
 
@@ -311,12 +337,24 @@ function PlanLiveCoachPage() {
 
   const handleEnd = () => {
     stopSpeaking();
+    // Finalize and save report before navigating away.
+    const report = reportRef.current.finalize({
+      title: stored?.plan.title || "Live Session",
+      mode: "auto",
+    });
+    if (report.exercises.length > 0) {
+      saveReport(report);
+      if (typeof window !== "undefined") sessionStorage.removeItem(STORAGE_KEY);
+      navigate({ to: "/livecoach/report/$id", params: { id: report.id } });
+      return;
+    }
     if (typeof window !== "undefined") sessionStorage.removeItem(STORAGE_KEY);
-    navigate({ to: "/chat" });
+    navigate({ to: "/home" });
   };
 
   const handleFinishSet = () => {
     sayRef.current(pickCue("setEnd"), true);
+    reportRef.current.logSet(lastVisionRepsRef.current || undefined);
     setTimeout(() => dispatch({ type: "FINISH_SET" }), 800);
   };
 
