@@ -79,6 +79,30 @@ export const escalationCopy: Record<1 | 2 | 3 | 4, string> = {
   4: "You're breaking your system.",
 };
 
+/** Short visual labels for the escalation badge on Home / task cards. */
+export const escalationLabel: Record<1 | 2 | 3 | 4, string> = {
+  1: "OPEN",
+  2: "DELAYING",
+  3: "RESISTING",
+  4: "BREAKING SYSTEM",
+};
+
+/**
+ * Soften escalation when the operator meaningfully started progress on the
+ * surfaced task (e.g. logged first set, saved a meal, opened the next-move
+ * flow). Pushes the firstSeenAt timestamp forward by `minutes` so the level
+ * relaxes — but never fully clears (that's reserved for completion).
+ *
+ * Capped at "now - 1 min" so we don't accidentally jump into the future.
+ */
+export function softenEscalation(minutes = 30): void {
+  const cur = read();
+  if (!cur) return;
+  const pushed = cur.firstSeenAt + minutes * 60_000;
+  const max = Date.now() - 60_000;
+  write({ id: cur.id, firstSeenAt: Math.min(pushed, max) });
+}
+
 /** Clear the tracker — call when a task is completed or all goals close. */
 export function clearEscalation(): void {
   write(null);

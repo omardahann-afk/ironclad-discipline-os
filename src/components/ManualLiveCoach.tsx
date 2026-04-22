@@ -26,6 +26,9 @@ import {
 } from "../lib/speech";
 import { pickCue } from "../lib/liveCoach";
 import { recordAction } from "../lib/actionLog";
+import { softenEscalation } from "../lib/escalation";
+import { rewardForCategory } from "../lib/rewards";
+import { toast } from "sonner";
 import {
   cameraSetupFor,
   detectExerciseType,
@@ -188,6 +191,8 @@ export function ManualLiveCoach() {
       route: "/livecoach",
       details: { exercise: name, exerciseType: type },
     });
+    // Progress signal — beginning the session counts as engagement.
+    if (isFirst) softenEscalation(20);
     setTimeout(() => {
       if (isFirst) {
         sayRef.current(`Live coach engaged. ${name}. Lock in.`, true);
@@ -277,6 +282,12 @@ export function ManualLiveCoach() {
       route: "/livecoach",
       details: { exercise: active.name, set: setNum, reps: reps ?? null },
     });
+    // Progress signal — first logged set softens any standing
+    // escalation and spikes a contextual reward.
+    if (setNum === 1) {
+      softenEscalation(45);
+      toast.success(rewardForCategory("training"), { duration: 2200 });
+    }
     if (restNum) {
       setTimeout(() => {
         sayRef.current(`Rest. ${restNum} seconds. Breathe.`);

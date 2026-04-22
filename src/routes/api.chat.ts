@@ -240,7 +240,8 @@ function buildSystemPrompt(
   ctx: z.infer<typeof Schema>["context"],
   planMode: boolean,
   emotionalState: "crisis" | "struggling" | "neutral",
-  intent: Intent
+  intent: Intent,
+  userMessage: string
 ) {
   const streakAtRisk =
     ctx.score < ctx.threshold || ctx.missedToday.some((g) => ctx.criticalGoals.includes(g));
@@ -465,6 +466,11 @@ DO: stay grounded. Respect the weight. Move them forward.`
     // or open-ended musings. It must end with one direct command OR a forced
     // binary decision. Escalation level steers tone severity by how long the
     // task has been sitting open.
+    //
+    // EXPLANATION CARVE-OUT: if the user explicitly asks why/how/what does
+    // X mean / explain / walk me through, allow a short explanation FIRST
+    // and THEN still close with the command. Do not delete the lock — just
+    // delay it until after the answer.
     const lvl = (ctx.escalationLevel ?? 1) as 1 | 2 | 3 | 4;
     const escalationLine: Record<1 | 2 | 3 | 4, string> = {
       1: "Task is open.",
@@ -472,10 +478,16 @@ DO: stay grounded. Respect the weight. Move them forward.`
       3: "You're choosing not to do it.",
       4: "You're breaking your system.",
     };
+    const wantsExplanation = /\b(why|how come|explain|what (do you|does that) mean|walk me through|break (it |this )down|clarify|what's the (reason|point)|tell me more)\b/i.test(userMessage);
     const decisionLockBlock = ctx.suggestedNextMove
       ? `\n\nDECISION LOCK (HARDEST RULE — overrides style):
 - A real next move exists: "${ctx.suggestedNextMove}".
 - Present EXACTLY ONE action. NO multiple options. NO "you could also". NO open-ended brainstorming.
+- ${
+          wantsExplanation
+            ? `EXPLANATION MODE: the operator asked for reasoning. Give a tight 1–3 sentence explanation FIRST, then close with the command. Never skip the close.`
+            : `Lead with the action context, no preamble.`
+        }
 - END the reply with EITHER (a) a direct imperative command naming the task ("Start ${ctx.suggestedNextMove} now.") OR (b) a forced binary decision ("Do it now or confirm you're skipping it.").
 - Do NOT offer a menu of choices. The system already chose.
 - Task age: ${ctx.nextMoveAgeMinutes ?? 0} min open · Escalation level ${lvl} ("${escalationLine[lvl]}").
@@ -776,7 +788,7 @@ export const Route = createFileRoute("/api/chat")({
                     ? 0.55
                     : 0.7,
             messages: [
-              { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState, intent) },
+              { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState, intent, message) },
               // Up to 14 prior turns of short-term memory (server caps at 20 via Zod).
               ...history.slice(-14),
               { role: "user", content: message },

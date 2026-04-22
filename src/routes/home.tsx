@@ -11,18 +11,12 @@ import { NutritionWidget } from "../components/NutritionWidget";
 import { LiveCoachCard } from "../components/LiveCoachCard";
 import { ShareTriggerBanner } from "../components/ShareTriggerBanner";
 import { InterruptionEngine } from "../components/InterruptionEngine";
+import { EscalationBadge } from "../components/EscalationBadge";
 import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
 import { intensityLine, dailySeed } from "../lib/ironcladVoice";
 import { recordAction } from "../lib/actionLog";
 import { clearEscalation } from "../lib/escalation";
-
-const REWARD_LINES = [
-  "Good. That's control.",
-  "That's how it's built.",
-  "You execute. Remember that.",
-  "Locked. Move to the next.",
-  "Clean rep. Stack another.",
-];
+import { rewardForGoalCompletion } from "../lib/rewards";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -88,7 +82,21 @@ function Home() {
       const goals = s.goals.map((g) => (g.id === id ? { ...g, completed: !g.completed } : g));
       // Reward spike — only when going from open → completed.
       if (target && !wasCompleted) {
-        const line = REWARD_LINES[Math.floor(Math.random() * REWARD_LINES.length)];
+        // Detect state-shift bonuses: did this completion clear the
+        // threshold or save the streak?
+        const prevScore = computeScore(s.goals);
+        const newScore = computeScore(goals);
+        const thresholdJustCleared = prevScore < s.threshold && newScore >= s.threshold;
+        const prevHeld = streakHeld(s.goals, s.threshold);
+        const newHeld = streakHeld(goals, s.threshold);
+        const streakJustSaved = !prevHeld && newHeld;
+
+        const line = rewardForGoalCompletion({
+          title: target.title,
+          critical: target.critical,
+          thresholdJustCleared,
+          streakJustSaved,
+        });
         toast.success(line, {
           description: `+${target.weight} pts · ${target.title} secured`,
           duration: 2600,
@@ -302,11 +310,14 @@ function Home() {
                   </span>
                 )}
               </div>
-              <div
-                className="text-mono text-[11px] px-2 py-0.5 rounded shrink-0"
-                style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
-              >
-                +{next.weight} pts
+              <div className="flex items-center gap-1.5 shrink-0">
+                <EscalationBadge taskId={next.id} size="xs" />
+                <div
+                  className="text-mono text-[11px] px-2 py-0.5 rounded"
+                  style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
+                >
+                  +{next.weight} pts
+                </div>
               </div>
             </div>
 
@@ -404,6 +415,9 @@ function Home() {
                     >
                       Crit
                     </span>
+                  )}
+                  {!g.completed && next?.id === g.id && (
+                    <EscalationBadge taskId={g.id} size="xs" />
                   )}
                 </div>
                 <div className="text-xs text-muted-foreground">{g.target} · {g.weight} pts</div>

@@ -93,6 +93,20 @@ function Nutrition() {
     setDraft(null);
     setPreviewUrl(null);
     toast.success(`Logged: ${meal.name}`);
+    // Progress signal — the operator started fueling. Soften any
+    // escalation timer so the AI doesn't keep berating them mid-action.
+    try {
+      const { softenEscalation } = await import("../lib/escalation");
+      softenEscalation(45);
+      const { recordAction } = await import("../lib/actionLog");
+      recordAction({
+        type: "saved_meal",
+        label: `Logged meal · ${meal.name}`,
+        success: true,
+      });
+    } catch {
+      /* non-critical */
+    }
     // Persist
     const { data: sess } = await supabase.auth.getSession();
     const uid = sess.session?.user?.id;
