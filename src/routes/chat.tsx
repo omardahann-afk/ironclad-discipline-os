@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { useApp, computeScore, aiReply, type ChatMessage } from "../lib/store";
+import { useApp, computeScore, type ChatMessage } from "../lib/store";
 import { useState, useRef, useEffect } from "react";
-import { Send, ArrowLeft } from "lucide-react";
+import { Send, ArrowLeft, AlertCircle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
 
@@ -16,6 +16,7 @@ function Chat() {
   const { state, setState } = useApp();
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
+  const [warn, setWarn] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -24,21 +25,79 @@ function Chat() {
 
   if (!state.onboarded) return <Navigate to="/" />;
 
-  const send = () => {
+  const send = async () => {
     const txt = draft.trim();
-    if (!txt) return;
+    if (!txt || typing) return;
+
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: txt, timestamp: Date.now() };
     setState((s) => ({ ...s, messages: [...s.messages, userMsg] }));
     setDraft("");
     setTyping(true);
-    setTimeout(() => {
-      const score = computeScore(state.goals);
-      const missed = state.goals.filter((g) => !g.completed).map((g) => g.title);
-      const reply = aiReply(state.tone, txt, score, state.currentStreak, missed);
-      const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "ai", content: reply, timestamp: Date.now() };
-      setState((s) => ({ ...s, messages: [...s.messages, aiMsg] }));
-      setTyping(false);
-    }, 1200);
+    setWarn(null);
+
+    const score = computeScore(state.goals);
+    const activeGoals = state.goals.map((g) => g.title);
+    const criticalGoals = state.goals.filter((g) => g.critical).map((g) => g.title);
+    const completedToday = state.goals.filter((g) => g.completed).map((g) => g.title);
+    const missedToday = state.goals.filter((g) => !g.completed).map((g) => g.title);
+
+    const history = [...state.messages, userMsg].slice(-10).map((m) => ({
+      role: (m.role === "ai" ? "assistant" : "user") as "assistant" | "user",
+      content: m.content,
+    }));
+
+    let replyText = "";
+    let fallback = false;
+    let warnMsg: string | null = null;
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: txt,
+          tone: state.tone,
+          context: {
+            name: state.name,
+            mission: state.mission,
+            threshold: state.threshold,
+            currentStreak: state.currentStreak,
+            bestStreak: state.bestStreak,
+            score,
+            activeGoals,
+            criticalGoals,
+            completedToday,
+            missedToday,
+          },
+          history: history.slice(0, -1),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (data?.reply) {
+        replyText = data.reply as string;
+        fallback = !!data.fallback;
+        if (data.rateLimited) warnMsg = "Rate limited — slow your fire.";
+        else if (data.paymentRequired) warnMsg = "AI credits exhausted — top up workspace usage.";
+        else if (fallback) warnMsg = "Offline reply — AI gateway unreachable.";
+      } else {
+        replyText = "Comms failed. Don't wait — execute the next task.";
+        fallback = true;
+        warnMsg = "Network error.";
+      }
+    } catch {
+      replyText = "Comms failed. Don't wait — execute the next task.";
+      fallback = true;
+      warnMsg = "Network error.";
+    }
+
+    setWarn(warnMsg);
+    const aiMsg: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: "ai",
+      content: replyText,
+      timestamp: Date.now(),
+    };
+    setState((s) => ({ ...s, messages: [...s.messages, aiMsg] }));
+    setTyping(false);
   };
 
   const fmt = (ts: number) => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -121,25 +180,41 @@ function Chat() {
         className="fixed bottom-0 inset-x-0 z-30 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-xl border-t"
         style={{ background: "oklch(0.13 0.005 270 / 0.9)", borderColor: "var(--color-border)" }}
       >
-        <div className="mx-auto max-w-md flex items-center gap-2">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && send()}
-            placeholder="Report in…"
-            className="flex-1 card-iron px-4 py-3 outline-none focus:ember-glow text-[15px]"
-          />
-          <button
-            onClick={send}
-            disabled={!draft.trim()}
-            className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40 transition"
-            style={{
-              background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-              color: "oklch(0.13 0.005 270)",
-            }}
-          >
-            <Send size={18} strokeWidth={2.5} />
-          </button>
+        <div className="mx-auto max-w-md">
+          {warn && (
+            <div
+              className="mb-2 flex items-center gap-2 text-[11px] text-mono px-3 py-1.5 rounded-lg"
+              style={{
+                background: "oklch(0.30 0.15 25 / 0.18)",
+                color: "oklch(0.85 0.15 30)",
+                border: "1px solid oklch(0.55 0.20 25 / 0.4)",
+              }}
+            >
+              <AlertCircle size={12} /> {warn}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && send()}
+              maxLength={500}
+              disabled={typing}
+              placeholder={typing ? "IRONCLAD is responding…" : "Report in…"}
+              className="flex-1 card-iron px-4 py-3 outline-none focus:ember-glow text-[15px] disabled:opacity-60"
+            />
+            <button
+              onClick={send}
+              disabled={!draft.trim() || typing}
+              className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40 transition"
+              style={{
+                background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                color: "oklch(0.13 0.005 270)",
+              }}
+            >
+              <Send size={18} strokeWidth={2.5} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
