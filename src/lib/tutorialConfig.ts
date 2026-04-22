@@ -1,11 +1,21 @@
 // Central content config for the tutorial system.
-import type { FeatureTipKey } from "./tutorialState";
+//
+// All tutorial copy follows the same structure:
+//   • whatItIs       — one short line, no jargon
+//   • whyItMatters   — one short line, the operator value
+//   • whatToDoNext   — one short line, action-led
+//
+// Keep each line under ~70 chars. No paragraphs. No filler.
+
+import type { FeatureTipKey, MiniTourKey } from "./tutorialState";
 
 export type WalkthroughStep = {
   /** Stable selector matching a `data-tutorial="..."` attribute on the target. */
   target: string;
   title: string;
-  description: string;
+  whatItIs: string;
+  whyItMatters: string;
+  whatToDoNext: string;
   cta: string;
   requireTap?: boolean;
   prefer?: "top" | "bottom";
@@ -15,14 +25,18 @@ export const AUTO_WALKTHROUGH_STEPS: WalkthroughStep[] = [
   {
     target: "home-control-center",
     title: "Your Control Center",
-    description: "You don't need to learn everything. Start with one action.",
-    cta: "Show Me What To Do",
+    whatItIs: "Your main dashboard for the day.",
+    whyItMatters: "It surfaces what matters most right now.",
+    whatToDoNext: "Start with your Next Move.",
+    cta: "Show Me",
     prefer: "bottom",
   },
   {
     target: "home-next-move-action",
     title: "Your Next Move",
-    description: "Tap this to move your day forward.",
+    whatItIs: "Your most important action right now.",
+    whyItMatters: "Completing it moves your day forward.",
+    whatToDoNext: "Tap it to continue.",
     cta: "Tap the button",
     requireTap: true,
     prefer: "top",
@@ -30,21 +44,27 @@ export const AUTO_WALKTHROUGH_STEPS: WalkthroughStep[] = [
   {
     target: "nav-train",
     title: "Train",
-    description: "Tap here anytime to start a Live coaching session.",
+    whatItIs: "Where you start workouts.",
+    whyItMatters: "Live coaches you. Manual logs fast.",
+    whatToDoNext: "Tap here when you're ready to train.",
     cta: "Got It",
     prefer: "top",
   },
   {
     target: "nav-track",
     title: "Track",
-    description: "Log meals and weights here. Fast input, no friction.",
+    whatItIs: "Where you log food and lifts.",
+    whyItMatters: "Daily inputs power your progress.",
+    whatToDoNext: "Open it to add an entry.",
     cta: "Continue",
     prefer: "top",
   },
   {
     target: "nav-progress",
     title: "Progress",
-    description: "Streaks, weekly goals, and your strength curve live here.",
+    whatItIs: "Your momentum over time.",
+    whyItMatters: "Streaks and trends keep you honest.",
+    whatToDoNext: "Open it to review your week.",
     cta: "Done",
     prefer: "top",
   },
@@ -53,7 +73,9 @@ export const AUTO_WALKTHROUGH_STEPS: WalkthroughStep[] = [
 export type FeatureTip = {
   key: FeatureTipKey;
   title: string;
-  description: string;
+  whatItIs: string;
+  whyItMatters: string;
+  whatToDoNext: string;
   cta: string;
   icon?:
     | "history"
@@ -66,87 +88,325 @@ export type FeatureTip = {
     | "utensils"
     | "chart"
     | "dumbbell"
-    | "logout";
+    | "logout"
+    | "user"
+    | "upload"
+    | "watch"
+    | "trend"
+    | "flame"
+    | "list"
+    | "grid";
 };
 
 export const FEATURE_TIPS: Record<FeatureTipKey, FeatureTip> = {
   pastSessions: {
     key: "pastSessions",
     title: "Past Sessions",
-    description:
-      "Your workouts are saved here. Open one to see what to improve next time.",
+    whatItIs: "Every workout you've completed.",
+    whyItMatters: "Reviewing them shows what to push next.",
+    whatToDoNext: "Open one to see your last performance.",
     cta: "Open a Session",
     icon: "history",
   },
   manualMode: {
     key: "manualMode",
     title: "Manual Mode",
-    description: "Log your sets while you train. Start by picking an exercise.",
+    whatItIs: "Fast logging while you train.",
+    whyItMatters: "You still get a full report at the end.",
+    whatToDoNext: "Pick an exercise to begin.",
     cta: "Pick Exercise",
     icon: "hand",
   },
   trainLive: {
     key: "trainLive",
-    title: "Train Live",
-    description: "Get real-time guidance while training. Log as you go.",
+    title: "Live Coaching",
+    whatItIs: "Real-time guidance while you train.",
+    whyItMatters: "Use it when you want feedback in the rep.",
+    whatToDoNext: "Start a live session.",
     cta: "Start Session",
     icon: "mic",
   },
   aiCoach: {
     key: "aiCoach",
     title: "AI Coach",
-    description: "Use this when you're stuck. It guides based on your behavior.",
+    whatItIs: "Direction, accountability, answers.",
+    whyItMatters: "It's here to help you act, not just chat.",
+    whatToDoNext: "Ask it something when you feel stuck.",
     cta: "Open Coach",
     icon: "chat",
   },
   score: {
     key: "score",
     title: "Your Score",
-    description:
-      "This reflects your execution. Raise it by completing your next move.",
+    whatItIs: "Today's discipline rating out of 100.",
+    whyItMatters: "It reflects what you executed.",
+    whatToDoNext: "Raise it by completing your next move.",
     cta: "Got It",
     icon: "ring",
   },
   reports: {
     key: "reports",
-    title: "Reports",
-    description: "See what worked and what to improve after each session.",
+    title: "Workout Reports",
+    whatItIs: "A breakdown after each session.",
+    whyItMatters: "Shows what worked and what to fix.",
+    whatToDoNext: "Open one to review your last workout.",
     cta: "View Report",
     icon: "report",
   },
   schedule: {
     key: "schedule",
     title: "Training Schedule",
-    description: "Plan your workouts for the next days and stay consistent.",
+    whatItIs: "Your next 14 days of planned workouts.",
+    whyItMatters: "Plans beat motivation. Lock the week.",
+    whatToDoNext: "Tap a day to set the workout.",
     cta: "Edit Schedule",
     icon: "calendar",
   },
   food: {
     key: "food",
     title: "Food Diary",
-    description: "Log what you eat or use it as a simple daily journal.",
+    whatItIs: "Log meals, snacks, or notes.",
+    whyItMatters: "Awareness is the first lever for fuel.",
+    whatToDoNext: "Add your first entry now.",
     cta: "Add Entry",
     icon: "utensils",
   },
   analytics: {
     key: "analytics",
     title: "Progress",
-    description: "Track your consistency and improvement over time.",
+    whatItIs: "Your training trend over time.",
+    whyItMatters: "Spot momentum or drop-off fast.",
+    whatToDoNext: "Open the dashboard to review.",
     cta: "View Progress",
     icon: "chart",
   },
   weights: {
     key: "weights",
-    title: "Strength Progress",
-    description: "Track the weights you use to see how you improve.",
+    title: "Weight Tracking",
+    whatItIs: "The load you lift, per exercise.",
+    whyItMatters: "Numbers prove you're getting stronger.",
+    whatToDoNext: "Log your latest set to begin.",
     cta: "Log Weights",
     icon: "dumbbell",
   },
   logout: {
     key: "logout",
     title: "Account",
-    description: "Manage your account and log out safely here.",
+    whatItIs: "Manage your account and tutorials.",
+    whyItMatters: "Sign out, replay tours, change settings.",
+    whatToDoNext: "Open settings when you need them.",
     cta: "Open Settings",
     icon: "logout",
+  },
+  // Pass A additions
+  track: {
+    key: "track",
+    title: "Track",
+    whatItIs: "Where you log daily inputs.",
+    whyItMatters: "Food + lifts feed every chart you'll see.",
+    whatToDoNext: "Choose what you want to track.",
+    cta: "Choose",
+    icon: "grid",
+  },
+  weeklySummary: {
+    key: "weeklySummary",
+    title: "Weekly Summary",
+    whatItIs: "How much you trained this week.",
+    whyItMatters: "Quick check on consistency.",
+    whatToDoNext: "Review your sessions and streak.",
+    cta: "Got It",
+    icon: "chart",
+  },
+  activityTrend: {
+    key: "activityTrend",
+    title: "Activity Trend",
+    whatItIs: "Your workout momentum over time.",
+    whyItMatters: "Spot rising progress or quiet drop-off.",
+    whatToDoNext: "Check whether the bars are climbing.",
+    cta: "Got It",
+    icon: "trend",
+  },
+  streaks: {
+    key: "streaks",
+    title: "Streaks",
+    whatItIs: "Your active days at a glance.",
+    whyItMatters: "Streaks protect consistency.",
+    whatToDoNext: "Train today to keep it alive.",
+    cta: "Got It",
+    icon: "flame",
+  },
+  recentActivity: {
+    key: "recentActivity",
+    title: "Recent Activity",
+    whatItIs: "Your latest logged sessions.",
+    whyItMatters: "Use it to look back and learn.",
+    whatToDoNext: "Open a session to review.",
+    cta: "Got It",
+    icon: "list",
+  },
+  profile: {
+    key: "profile",
+    title: "Profile",
+    whatItIs: "Your account home.",
+    whyItMatters: "Settings, logout, and tutorial controls.",
+    whatToDoNext: "Open it whenever you need to adjust.",
+    cta: "Got It",
+    icon: "user",
+  },
+  trainerMaterial: {
+    key: "trainerMaterial",
+    title: "Trainer Material",
+    whatItIs: "Plans you upload or AI builds for you.",
+    whyItMatters: "AI uses them to guide your live workout.",
+    whatToDoNext: "Upload or ask AI to build one.",
+    cta: "Upload Material",
+    icon: "upload",
+  },
+  autoSync: {
+    key: "autoSync",
+    title: "Auto Sync",
+    whatItIs: "Connect a watch to import workouts.",
+    whyItMatters: "Less manual logging, more training.",
+    whatToDoNext: "Connect a device to start syncing.",
+    cta: "Connect Device",
+    icon: "watch",
+  },
+};
+
+// ============= Mini Tours =============
+//
+// 2–3 step in-page tours that teach users HOW to use a major feature
+// once they land on it for the first time. Each step targets a real
+// `data-tutorial` selector. If the selector is missing on the current
+// viewport the step is skipped safely.
+
+export type MiniTourStep = {
+  target: string;
+  title: string;
+  whatItIs: string;
+  whyItMatters: string;
+  whatToDoNext: string;
+  requireTap?: boolean;
+  prefer?: "top" | "bottom";
+};
+
+export type MiniTour = {
+  key: MiniTourKey;
+  steps: MiniTourStep[];
+};
+
+export const MINI_TOURS: Record<MiniTourKey, MiniTour> = {
+  food: {
+    key: "food",
+    steps: [
+      {
+        target: "food-input",
+        title: "Add Food",
+        whatItIs: "Type a meal, snack, or note.",
+        whyItMatters: "Capture it in seconds — no friction.",
+        whatToDoNext: "Tap the field to start typing.",
+        prefer: "bottom",
+      },
+      {
+        target: "food-list",
+        title: "Build Your Log",
+        whatItIs: "Today's entries land here.",
+        whyItMatters: "A simple journal you can review later.",
+        whatToDoNext: "Add an entry and watch it appear.",
+        prefer: "top",
+      },
+    ],
+  },
+  weights: {
+    key: "weights",
+    steps: [
+      {
+        target: "weights-input",
+        title: "Log a Lift",
+        whatItIs: "Enter exercise + weight + reps.",
+        whyItMatters: "Each set is a data point for progress.",
+        whatToDoNext: "Fill the form to log your first set.",
+        prefer: "bottom",
+      },
+      {
+        target: "weights-history",
+        title: "Watch Progress",
+        whatItIs: "Your recent lifts and PRs.",
+        whyItMatters: "Numbers prove you're getting stronger.",
+        whatToDoNext: "Check back after a few sessions.",
+        prefer: "top",
+      },
+    ],
+  },
+  progress: {
+    key: "progress",
+    steps: [
+      {
+        target: "progress-weekly",
+        title: "Weekly Progress",
+        whatItIs: "This week's training at a glance.",
+        whyItMatters: "Quick check on consistency.",
+        whatToDoNext: "Aim to hit your weekly goal.",
+        prefer: "bottom",
+      },
+      {
+        target: "progress-trend",
+        title: "Activity Trend",
+        whatItIs: "14 days of workout volume.",
+        whyItMatters: "Spot momentum or drop-off fast.",
+        whatToDoNext: "Watch the bars climb week over week.",
+        prefer: "top",
+      },
+      {
+        target: "progress-calendar",
+        title: "Consistency",
+        whatItIs: "Your active days for 28 days.",
+        whyItMatters: "Streaks beat motivation.",
+        whatToDoNext: "Keep the cells lit.",
+        prefer: "top",
+      },
+    ],
+  },
+  train: {
+    key: "train",
+    steps: [
+      {
+        target: "nav-train",
+        title: "Choose a Mode",
+        whatItIs: "Live coaches you. Manual logs fast.",
+        whyItMatters: "Pick the right mode for the moment.",
+        whatToDoNext: "Tap Train to launch a session.",
+        prefer: "top",
+      },
+    ],
+  },
+  chat: {
+    key: "chat",
+    steps: [
+      {
+        target: "chat-input",
+        title: "Ask for Help",
+        whatItIs: "Direct line to your AI coach.",
+        whyItMatters: "Use it when you need direction.",
+        whatToDoNext: "Type a question to start.",
+        prefer: "top",
+      },
+      {
+        target: "chat-upload",
+        title: "Upload or Create a Plan",
+        whatItIs: "Attach a trainer plan or ask AI to build one.",
+        whyItMatters: "Plans become guided live workouts.",
+        whatToDoNext: "Tap upload or ask AI for a plan.",
+        prefer: "top",
+      },
+      {
+        target: "chat-begin-live",
+        title: "Start Guided Training",
+        whatItIs: "Launch a live workout from the plan.",
+        whyItMatters: "AI guides you rep by rep.",
+        whatToDoNext: "Tap Begin Live Workout.",
+        prefer: "top",
+      },
+    ],
   },
 };

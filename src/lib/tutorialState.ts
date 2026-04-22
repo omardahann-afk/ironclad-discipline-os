@@ -1,5 +1,5 @@
-// Per-user tutorial state. Tracks the auto walkthrough completion and
-// first-tap "feature intro" status for each guided feature.
+// Per-user tutorial state. Tracks the auto walkthrough completion,
+// first-tap "feature intro" status, and per-feature mini-tour status.
 //
 // Storage is localStorage, namespaced by the authenticated user id so
 // multiple accounts on one device don't share tutorial progress.
@@ -17,14 +17,31 @@ export type FeatureTipKey =
   | "food"
   | "analytics"
   | "weights"
-  | "logout";
+  | "logout"
+  // Pass A additions — match the structured rewrite.
+  | "track"
+  | "weeklySummary"
+  | "activityTrend"
+  | "streaks"
+  | "recentActivity"
+  | "profile"
+  | "trainerMaterial"
+  | "autoSync";
+
+export type MiniTourKey =
+  | "food"
+  | "weights"
+  | "progress"
+  | "train"
+  | "chat";
 
 export type TutorialState = {
   hasCompletedAutoWalkthrough: boolean;
   seenFeatureTips: Record<FeatureTipKey, boolean>;
+  seenMiniTours: Record<MiniTourKey, boolean>;
 };
 
-const KEY_BASE = "ironclad:tutorial:v2";
+const KEY_BASE = "ironclad:tutorial:v3";
 
 let cachedUid: string | null = null;
 let primed = false;
@@ -50,15 +67,30 @@ const DEFAULT: TutorialState = {
     analytics: false,
     weights: false,
     logout: false,
+    track: false,
+    weeklySummary: false,
+    activityTrend: false,
+    streaks: false,
+    recentActivity: false,
+    profile: false,
+    trainerMaterial: false,
+    autoSync: false,
+  },
+  seenMiniTours: {
+    food: false,
+    weights: false,
+    progress: false,
+    train: false,
+    chat: false,
   },
 };
 
 function read(): TutorialState {
   if (typeof window === "undefined")
-    return { ...DEFAULT, seenFeatureTips: { ...DEFAULT.seenFeatureTips } };
+    return clone(DEFAULT);
   try {
     const raw = localStorage.getItem(storageKey());
-    if (!raw) return { ...DEFAULT, seenFeatureTips: { ...DEFAULT.seenFeatureTips } };
+    if (!raw) return clone(DEFAULT);
     const parsed = JSON.parse(raw) as Partial<TutorialState>;
     return {
       hasCompletedAutoWalkthrough: !!parsed.hasCompletedAutoWalkthrough,
@@ -66,10 +98,22 @@ function read(): TutorialState {
         ...DEFAULT.seenFeatureTips,
         ...(parsed.seenFeatureTips || {}),
       },
+      seenMiniTours: {
+        ...DEFAULT.seenMiniTours,
+        ...(parsed.seenMiniTours || {}),
+      },
     };
   } catch {
-    return { ...DEFAULT, seenFeatureTips: { ...DEFAULT.seenFeatureTips } };
+    return clone(DEFAULT);
   }
+}
+
+function clone(s: TutorialState): TutorialState {
+  return {
+    hasCompletedAutoWalkthrough: s.hasCompletedAutoWalkthrough,
+    seenFeatureTips: { ...s.seenFeatureTips },
+    seenMiniTours: { ...s.seenMiniTours },
+  };
 }
 
 function write(s: TutorialState): void {
@@ -115,6 +159,15 @@ export function hasSeenFeatureTip(key: FeatureTipKey): boolean {
 export function markFeatureTipSeen(key: FeatureTipKey): void {
   const s = read();
   s.seenFeatureTips[key] = true;
+  write(s);
+}
+
+export function hasSeenMiniTour(key: MiniTourKey): boolean {
+  return !!read().seenMiniTours[key];
+}
+export function markMiniTourSeen(key: MiniTourKey): void {
+  const s = read();
+  s.seenMiniTours[key] = true;
   write(s);
 }
 
