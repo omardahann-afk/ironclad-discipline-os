@@ -17,6 +17,7 @@ import {
   replayLast,
   speak,
   stopSpeaking,
+  unlockAudio,
 } from "../lib/speech";
 import {
   buildInitialSession,
@@ -27,6 +28,12 @@ import {
   pickCue,
   type SessionState,
 } from "../lib/liveCoach";
+import {
+  cameraSetupFor,
+  detectExerciseType,
+  pickFormCue,
+} from "../lib/exerciseAwareness";
+import { CameraView } from "../components/CameraView";
 import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 
 export const Route = createFileRoute("/livecoach")({
