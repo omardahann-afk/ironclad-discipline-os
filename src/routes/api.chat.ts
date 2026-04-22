@@ -659,9 +659,11 @@ export const Route = createFileRoute("/api/chat")({
               ? { maxSentences: 5, maxChars: 420 }
               : emotionalState === "struggling"
                 ? { maxSentences: 4, maxChars: 320 }
-                : intent === "howto" || intent === "progress"
+                : context.friction === "confused"
                   ? { maxSentences: 5, maxChars: 360 }
-                  : undefined;
+                  : intent === "howto" || intent === "progress"
+                    ? { maxSentences: 5, maxChars: 360 }
+                    : undefined;
           let reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
           // SCORE TRUTH ENFORCEMENT: rewrite any "Score N/100" or "N points short"
           // mismatches so the AI cannot quote stale numbers from prior turns.
