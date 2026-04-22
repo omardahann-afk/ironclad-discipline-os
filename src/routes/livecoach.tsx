@@ -38,6 +38,9 @@ import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 import { isSupportedForVision } from "../lib/formAnalysis";
 import { isManualSessionPending } from "../lib/liveCoachLaunch";
 import { ManualLiveCoach } from "../components/ManualLiveCoach";
+import { LiveModeChooser } from "../components/LiveModeChooser";
+import { createReportBuilder, saveReport, type ReportBuilder } from "../lib/workoutReport";
+import { detectExerciseType as detectType2 } from "../lib/exerciseAwareness";
 
 export const Route = createFileRoute("/livecoach")({
   head: () => ({
@@ -130,6 +133,11 @@ function PlanLiveCoachPage() {
 
   const [cameraOn, setCameraOn] = useState(false);
   const [liveReps, setLiveReps] = useState(0);
+
+  // Report builder lives across the whole session.
+  const reportRef = useRef<ReportBuilder>(createReportBuilder());
+  const lastTrackedExerciseRef = useRef<string>("");
+  const lastVisionRepsRef = useRef(0);
 
   // Load session from storage
   useEffect(() => {
