@@ -1,13 +1,15 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp, computeScore, totalPossible, streakHeld, todayStr, nextMove } from "../lib/store";
 import { ScoreRing } from "../components/ScoreRing";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/sheet";
-import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap, ShieldCheck, AlertTriangle, X as XIcon, Mic } from "lucide-react";
 import * as Lucide from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
 import { NutritionWidget } from "../components/NutritionWidget";
+import { LiveCoachCard } from "../components/LiveCoachCard";
+import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
