@@ -86,6 +86,58 @@ function Onboarding() {
       <div className="mt-8 flex-1">
         {step === 0 && (
           <div className="slide-up">
+            <div
+              className="text-stencil text-[11px] tracking-[0.3em]"
+              style={{ color: "var(--color-ember)" }}
+            >
+              OPERATOR BRIEF
+            </div>
+            <h2 className="text-display text-4xl mt-2 leading-[1.05]">
+              This is not<br />a tracker.
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+              IRONCLAD is a discipline operating system. You set the standard.
+              The system enforces it.
+            </p>
+
+            <div className="mt-7 space-y-3">
+              <BriefRow
+                index="01"
+                title="Score drives the day"
+                body="Every goal has weight. Hit threshold or you broke."
+              />
+              <BriefRow
+                index="02"
+                title="Next Move kills overthinking"
+                body="The app surfaces the single highest-leverage task. You execute. Repeat."
+              />
+              <BriefRow
+                index="03"
+                title="Lock in. Hold the line."
+                body="One daily lock-in. Streaks are identity. No streak = no operator."
+              />
+            </div>
+
+            <div
+              className="mt-7 rounded-xl px-4 py-3"
+              style={{
+                background: "oklch(0.18 0.03 50 / 0.5)",
+                border: "1px dashed oklch(0.55 0.18 55 / 0.5)",
+              }}
+            >
+              <div className="text-mono text-[11px] leading-snug text-foreground/85">
+                You are about to operate as IRONCLAD.
+                <br />
+                <span style={{ color: "var(--color-ember)" }}>
+                  Operators execute. Civilians hesitate.
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="slide-up">
             <h2 className="text-display text-3xl">What do we call you?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Your name will appear when the system speaks to you. Use what you'd want shouted at you.
@@ -101,9 +153,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 1 && (
-          <div className="slide-up">
-            <h2 className="text-display text-3xl">Why are you here?</h2>
+        {step === 2 && (
             <p className="mt-2 text-sm text-muted-foreground">
               One sentence. The reason you'll come back when it gets hard.
             </p>
@@ -118,9 +168,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 2 && (
-          <div className="slide-up">
-            <h2 className="text-display text-3xl">Pick your battles.</h2>
+        {step === 3 && (
             <p className="mt-2 text-sm text-muted-foreground">
               Toggle goals on or off. Total weight must be 100. Critical goals are required for the streak.
             </p>
@@ -175,9 +223,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 3 && (
-          <div className="slide-up">
-            <h2 className="text-display text-3xl">Where's the line?</h2>
+        {step === 4 && (
             <p className="mt-2 text-sm text-muted-foreground">
               Minimum daily score to keep your streak alive. Below this — you broke.
             </p>
@@ -204,9 +250,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 4 && (
-          <div className="slide-up">
-            <h2 className="text-display text-3xl">Pick the voice.</h2>
+        {step === 5 && (
             <p className="mt-2 text-sm text-muted-foreground">
               How should the system speak to you when you're winning — and when you're not.
             </p>
