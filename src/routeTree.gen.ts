@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WeightsRouteImport } from './routes/weights'
 import { Route as StreakRouteImport } from './routes/streak'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ScoreRouteImport } from './routes/score'
 import { Route as ScheduleRouteImport } from './routes/schedule'
+import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as NutritionRouteImport } from './routes/nutrition'
 import { Route as LockinRouteImport } from './routes/lockin'
@@ -42,6 +44,11 @@ const StreakRoute = StreakRouteImport.update({
   path: '/streak',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScoreRoute = ScoreRouteImport.update({
   id: '/score',
   path: '/score',
@@ -50,6 +57,11 @@ const ScoreRoute = ScoreRouteImport.update({
 const ScheduleRoute = ScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgressRoute = ProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -154,8 +166,10 @@ export interface FileRoutesByFullPath {
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
+  '/progress': typeof ProgressRoute
   '/schedule': typeof ScheduleRoute
   '/score': typeof ScoreRoute
+  '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
   '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
@@ -178,8 +192,10 @@ export interface FileRoutesByTo {
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
+  '/progress': typeof ProgressRoute
   '/schedule': typeof ScheduleRoute
   '/score': typeof ScoreRoute
+  '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
   '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
@@ -203,8 +219,10 @@ export interface FileRoutesById {
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
+  '/progress': typeof ProgressRoute
   '/schedule': typeof ScheduleRoute
   '/score': typeof ScoreRoute
+  '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
   '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
@@ -229,8 +247,10 @@ export interface FileRouteTypes {
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
+    | '/progress'
     | '/schedule'
     | '/score'
+    | '/settings'
     | '/streak'
     | '/weights'
     | '/admin/analytics'
@@ -253,8 +273,10 @@ export interface FileRouteTypes {
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
+    | '/progress'
     | '/schedule'
     | '/score'
+    | '/settings'
     | '/streak'
     | '/weights'
     | '/admin/analytics'
@@ -277,8 +299,10 @@ export interface FileRouteTypes {
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
+    | '/progress'
     | '/schedule'
     | '/score'
+    | '/settings'
     | '/streak'
     | '/weights'
     | '/admin/analytics'
@@ -302,8 +326,10 @@ export interface RootRouteChildren {
   LockinRoute: typeof LockinRoute
   NutritionRoute: typeof NutritionRoute
   OnboardingRoute: typeof OnboardingRoute
+  ProgressRoute: typeof ProgressRoute
   ScheduleRoute: typeof ScheduleRoute
   ScoreRoute: typeof ScoreRoute
+  SettingsRoute: typeof SettingsRoute
   StreakRoute: typeof StreakRoute
   WeightsRoute: typeof WeightsRoute
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
@@ -330,6 +356,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StreakRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/score': {
       id: '/score'
       path: '/score'
@@ -342,6 +375,13 @@ declare module '@tanstack/react-router' {
       path: '/schedule'
       fullPath: '/schedule'
       preLoaderRoute: typeof ScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/progress': {
+      id: '/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof ProgressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -498,8 +538,10 @@ const rootRouteChildren: RootRouteChildren = {
   LockinRoute: LockinRoute,
   NutritionRoute: NutritionRoute,
   OnboardingRoute: OnboardingRoute,
+  ProgressRoute: ProgressRoute,
   ScheduleRoute: ScheduleRoute,
   ScoreRoute: ScoreRoute,
+  SettingsRoute: SettingsRoute,
   StreakRoute: StreakRoute,
   WeightsRoute: WeightsRoute,
   AdminAnalyticsRoute: AdminAnalyticsRoute,
