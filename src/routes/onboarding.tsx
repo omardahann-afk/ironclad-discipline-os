@@ -228,6 +228,8 @@ function Onboarding() {
         )}
 
         {step === 4 && (
+          <div className="slide-up">
+            <h2 className="text-display text-3xl">Where's the line?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Minimum daily score to keep your streak alive. Below this — you broke.
             </p>
@@ -255,6 +257,8 @@ function Onboarding() {
         )}
 
         {step === 5 && (
+          <div className="slide-up">
+            <h2 className="text-display text-3xl">Pick the voice.</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               How should the system speak to you when you're winning — and when you're not.
             </p>
