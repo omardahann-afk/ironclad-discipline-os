@@ -72,12 +72,23 @@ export function useSupabaseSync() {
         last7.push({ day: label, score: found?.score ?? 0 });
       }
 
-      const messages: ChatMessage[] = messageRows.map((m: any) => ({
-        id: m.id,
-        role: m.role as "user" | "ai",
-        content: m.content,
-        timestamp: new Date(m.created_at).getTime(),
-      }));
+      // Filter out stale transient error messages from prior sessions so they
+      // don't haunt the chat history after a network blip.
+      const STALE_ERROR_PATTERNS = [
+        /comms failed/i,
+        /signal dropped/i,
+        /brief signal drop/i,
+      ];
+      const messages: ChatMessage[] = messageRows
+        .filter((m: any) =>
+          m.role !== "ai" || !STALE_ERROR_PATTERNS.some((rx) => rx.test(m.content))
+        )
+        .map((m: any) => ({
+          id: m.id,
+          role: m.role as "user" | "ai",
+          content: m.content,
+          timestamp: new Date(m.created_at).getTime(),
+        }));
 
       const next: AppState = {
         onboarded: !!profile?.onboarded,

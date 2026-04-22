@@ -1,0 +1,1 @@
+DELETE FROM public.ai_messages WHERE role='ai' AND (content LIKE '%Comms failed%' OR content LIKE '%Signal dropped%' OR content LIKE '%signal drop%' OR content LIKE '%Brief signal drop%');
