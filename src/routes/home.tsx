@@ -182,9 +182,17 @@ function Home() {
             AI Companion
           </div>
           <div className="text-display text-lg mt-1.5 leading-snug">
+            {intensityLine({
+              score,
+              threshold: state.threshold,
+              missedCriticals: missedCriticals.length,
+              seed: dailySeed(),
+            })}
+          </div>
+          <div className="text-mono text-[11px] text-muted-foreground mt-1">
             {holds
-              ? `You're at ${score}. Threshold cleared. Don't coast — finish.`
-              : `${state.threshold - score} points to hold the line. Move now.`}
+              ? `Score ${score}/100 · operating as IRONCLAD`
+              : `${state.threshold - score} pts to threshold · operate, don't hesitate`}
           </div>
           <div className="mt-3 flex items-center gap-2 text-stencil text-[10px] text-muted-foreground">
             Tap to talk <ArrowRight size={12} />
