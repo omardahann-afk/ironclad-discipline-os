@@ -19,6 +19,7 @@ import { Route as ChatRouteImport } from './routes/chat'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiLockinRouteImport } from './routes/api.lockin'
+import { Route as ApiExerciseImageRouteImport } from './routes/api.exercise-image'
 import { Route as ApiChatRouteImport } from './routes/api.chat'
 
 const StreakRoute = StreakRouteImport.update({
@@ -71,6 +72,11 @@ const ApiLockinRoute = ApiLockinRouteImport.update({
   path: '/api/lockin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExerciseImageRoute = ApiExerciseImageRouteImport.update({
+  id: '/api/exercise-image',
+  path: '/api/exercise-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/exercise-image': typeof ApiExerciseImageRoute
   '/api/lockin': typeof ApiLockinRoute
 }
 export interface FileRoutesByTo {
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/exercise-image': typeof ApiExerciseImageRoute
   '/api/lockin': typeof ApiLockinRoute
 }
 export interface FileRoutesById {
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/exercise-image': typeof ApiExerciseImageRoute
   '/api/lockin': typeof ApiLockinRoute
 }
 export interface FileRouteTypes {
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/score'
     | '/streak'
     | '/api/chat'
+    | '/api/exercise-image'
     | '/api/lockin'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/score'
     | '/streak'
     | '/api/chat'
+    | '/api/exercise-image'
     | '/api/lockin'
   id:
     | '__root__'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/score'
     | '/streak'
     | '/api/chat'
+    | '/api/exercise-image'
     | '/api/lockin'
   fileRoutesById: FileRoutesById
 }
@@ -170,6 +182,7 @@ export interface RootRouteChildren {
   ScoreRoute: typeof ScoreRoute
   StreakRoute: typeof StreakRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiExerciseImageRoute: typeof ApiExerciseImageRoute
   ApiLockinRoute: typeof ApiLockinRoute
 }
 
@@ -245,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLockinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/exercise-image': {
+      id: '/api/exercise-image'
+      path: '/api/exercise-image'
+      fullPath: '/api/exercise-image'
+      preLoaderRoute: typeof ApiExerciseImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/chat': {
       id: '/api/chat'
       path: '/api/chat'
@@ -266,8 +286,18 @@ const rootRouteChildren: RootRouteChildren = {
   ScoreRoute: ScoreRoute,
   StreakRoute: StreakRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiExerciseImageRoute: ApiExerciseImageRoute,
   ApiLockinRoute: ApiLockinRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
