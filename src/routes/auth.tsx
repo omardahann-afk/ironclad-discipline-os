@@ -33,7 +33,15 @@ function Auth() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (hasSession) return <Navigate to="/home" />;
+  // Imperatively redirect once a session is confirmed — rendering
+  // <Navigate> on every render triggers a router update loop.
+  useEffect(() => {
+    if (hasSession) {
+      nav({ to: "/home", replace: true });
+    }
+  }, [hasSession, nav]);
+
+  if (hasSession) return null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
