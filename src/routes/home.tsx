@@ -134,55 +134,83 @@ function Home() {
         </div>
       </Link>
 
-      {/* Next Move — live, single recommended action */}
-      {next ? (
-        <button
-          onClick={() => toggle(next.id)}
-          className="mt-3 w-full text-left rounded-2xl p-4 flex items-center gap-3 active:scale-[0.99] transition"
-          style={{
-            background:
-              "linear-gradient(135deg, oklch(0.19 0.012 270) 0%, oklch(0.15 0.008 270) 100%)",
-            border: `1px solid ${next.critical ? "oklch(0.55 0.18 30 / 0.5)" : "oklch(0.30 0.01 270)"}`,
-          }}
-        >
+      {/* Next Move — sticky, dominant. Sits under score/AI, hovers above goals. */}
+      <div className="sticky top-2 z-30 mt-4 -mx-1 px-1">
+        {next ? (
           <div
-            className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+            className="rounded-2xl p-4 backdrop-blur-md shadow-2xl"
             style={{
-              background: next.critical
-                ? "oklch(0.62 0.22 25 / 0.18)"
-                : "oklch(0.72 0.20 55 / 0.18)",
-              color: next.critical ? "oklch(0.78 0.20 30)" : "var(--color-ember)",
+              background:
+                "linear-gradient(135deg, oklch(0.20 0.018 270 / 0.96) 0%, oklch(0.14 0.008 270 / 0.96) 100%)",
+              border: `1px solid ${next.critical ? "oklch(0.62 0.22 25 / 0.6)" : "oklch(0.72 0.20 55 / 0.45)"}`,
+              boxShadow: next.critical
+                ? "0 10px 30px -10px oklch(0.62 0.22 25 / 0.45)"
+                : "0 10px 30px -10px oklch(0.72 0.20 55 / 0.35)",
             }}
           >
-            <Zap size={20} strokeWidth={2.5} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
-              Next Move {next.critical && "· Critical"}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Zap size={14} style={{ color: "var(--color-ember)" }} strokeWidth={2.5} />
+                <span className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
+                  Next Move
+                </span>
+                {next.critical && (
+                  <span
+                    className="text-stencil text-[9px] px-1.5 py-0.5 rounded"
+                    style={{ background: "oklch(0.62 0.22 25 / 0.22)", color: "oklch(0.82 0.18 30)" }}
+                  >
+                    Critical
+                  </span>
+                )}
+              </div>
+              <div
+                className="text-mono text-[11px] px-2 py-0.5 rounded shrink-0"
+                style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
+              >
+                +{next.weight} pts
+              </div>
             </div>
-            <div className="text-display text-base mt-0.5 truncate">
-              {next.title} <span className="text-muted-foreground font-normal">— {next.target}</span>
+
+            <div className="mt-2 text-display text-xl leading-tight truncate">{next.title}</div>
+            <div className="text-xs text-muted-foreground mt-0.5 truncate">{next.target}</div>
+
+            <button
+              onClick={() => toggle(next.id)}
+              className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl py-3 active:scale-[0.99] transition"
+              style={{
+                background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                color: "oklch(0.13 0.005 270)",
+              }}
+            >
+              <span className="text-stencil text-sm tracking-[0.18em]">EXECUTE NOW</span>
+              <ArrowRight size={18} strokeWidth={2.75} />
+            </button>
+
+            <div
+              className="mt-2 text-stencil text-[10px] text-center"
+              style={{
+                color: status === "ON TRACK" ? "var(--color-success)" : "var(--color-ember)",
+              }}
+            >
+              {status === "ON TRACK" ? "Advance the score" : "Protect the streak"}
             </div>
           </div>
+        ) : (
           <div
-            className="text-stencil text-[10px] px-2 py-1 rounded shrink-0"
-            style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
+            className="rounded-2xl p-4 text-center backdrop-blur-md"
+            style={{
+              background: "oklch(0.17 0.006 270 / 0.96)",
+              border: "1px solid oklch(0.27 0.008 270)",
+              color: "var(--color-success)",
+            }}
           >
-            +{next.weight}
+            <div className="text-display text-base">All goals closed.</div>
+            <div className="text-stencil text-[10px] mt-1 text-muted-foreground">
+              Hold the standard
+            </div>
           </div>
-        </button>
-      ) : (
-        <div
-          className="mt-3 rounded-2xl p-4 text-display text-sm"
-          style={{
-            background: "oklch(0.17 0.006 270)",
-            border: "1px solid oklch(0.27 0.008 270)",
-            color: "var(--color-success)",
-          }}
-        >
-          All goals closed. Hold the standard.
-        </div>
-      )}
+        )}
+      </div>
 
       {/* goals */}
       <div className="mt-6 flex items-center justify-between">
