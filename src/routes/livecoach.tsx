@@ -114,6 +114,8 @@ function LiveCoachPage() {
   const [voiceReady, setVoiceReady] = useState(false);
   const [started, setStarted] = useState(false);
 
+  const [cameraOn, setCameraOn] = useState(false);
+
   // Load session from storage
   useEffect(() => {
     if (typeof window === "undefined") return;
