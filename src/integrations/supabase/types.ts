@@ -305,6 +305,57 @@ export type Database = {
         }
         Relationships: []
       }
+      synced_activities: {
+        Row: {
+          activity_type: string
+          calories: number | null
+          completed_at: string | null
+          created_at: string
+          distance_km: number | null
+          duration_minutes: number
+          external_activity_id: string
+          id: string
+          notes: string
+          provider: string
+          source: string
+          started_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          activity_type?: string
+          calories?: number | null
+          completed_at?: string | null
+          created_at?: string
+          distance_km?: number | null
+          duration_minutes?: number
+          external_activity_id?: string
+          id?: string
+          notes?: string
+          provider?: string
+          source?: string
+          started_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          activity_type?: string
+          calories?: number | null
+          completed_at?: string | null
+          created_at?: string
+          distance_km?: number | null
+          duration_minutes?: number
+          external_activity_id?: string
+          id?: string
+          notes?: string
+          provider?: string
+          source?: string
+          started_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_goals: {
         Row: {
           completed_on: string | null
