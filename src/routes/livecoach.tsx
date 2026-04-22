@@ -390,15 +390,17 @@ function LiveCoachPage() {
           <>
             <PhasePill phase={session.phase} paused={paused} />
 
-            {/* Camera (toggle + live preview) */}
+            {/* Camera + live vision */}
             <CameraView
               active={cameraOn}
+              exerciseName={currentExercise?.name}
               setupHint={
                 currentExercise
                   ? cameraSetupFor(detectExerciseType(currentExercise.name))
                   : undefined
               }
               onToggle={() => setCameraOn((c) => !c)}
+              onVisionEvent={handleVisionEvent}
             />
 
             {/* Exercise display */}
@@ -416,12 +418,24 @@ function LiveCoachPage() {
                 <div className="text-display text-2xl leading-tight mt-1">{currentExercise.name}</div>
                 <div className="mt-3 flex items-center gap-4">
                   <Stat label="SET" value={`${setNum}/${sets}`} />
-                  <Stat label="REPS" value={repTarget?.raw ?? currentExercise.reps} />
+                  <Stat
+                    label="REPS"
+                    value={
+                      cameraOn && visionExercise && session.phase === "active"
+                        ? `${liveReps}/${repTarget?.raw ?? currentExercise.reps}`
+                        : (repTarget?.raw ?? currentExercise.reps)
+                    }
+                  />
                   <Stat label="REST" value={currentExercise.rest} />
                 </div>
                 {currentExercise.weight && (
                   <div className="text-mono text-[11px] text-muted-foreground mt-3">
                     Load: {currentExercise.weight}
+                  </div>
+                )}
+                {cameraOn && visionExercise && (
+                  <div className="text-mono text-[10px] mt-3" style={{ color: "var(--color-ember)" }}>
+                    · Live form awareness active
                   </div>
                 )}
               </div>
