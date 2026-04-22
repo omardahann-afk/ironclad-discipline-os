@@ -42,6 +42,15 @@ export const AUTO_WALKTHROUGH_STEPS: WalkthroughStep[] = [
     prefer: "top",
   },
   {
+    target: "home-coach",
+    title: "AI Coach",
+    whatItIs: "This is your AI coach.",
+    whyItMatters: "Ask questions, build workouts, get a plan, start training.",
+    whatToDoNext: "Tap here to open it.",
+    cta: "Got It",
+    prefer: "top",
+  },
+  {
     target: "nav-train",
     title: "Train",
     whatItIs: "Where you start workouts.",
