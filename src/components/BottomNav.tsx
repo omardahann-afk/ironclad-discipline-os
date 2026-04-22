@@ -1,13 +1,13 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Home, MessageSquare, Target, UtensilsCrossed, Mic } from "lucide-react";
+import { Home, LineChart, Calendar, Settings as SettingsIcon, Mic } from "lucide-react";
 import { useApp } from "../lib/store";
 import { buildDefaultSession, startLiveCoach } from "../lib/liveCoachLaunch";
 
 const items = [
-  { to: "/home", label: "Home", icon: Home },
-  { to: "/goals", label: "Goals", icon: Target },
-  { to: "/nutrition", label: "Fuel", icon: UtensilsCrossed },
-  { to: "/chat", label: "AI", icon: MessageSquare },
+  { to: "/home", label: "Home", icon: Home, tutorial: undefined },
+  { to: "/schedule", label: "Plan", icon: Calendar, tutorial: "nav-schedule" },
+  { to: "/progress", label: "Progress", icon: LineChart, tutorial: "nav-progress" },
+  { to: "/settings", label: "Account", icon: SettingsIcon, tutorial: "nav-settings" },
 ] as const;
 
 export function BottomNav() {
@@ -30,21 +30,30 @@ export function BottomNav() {
           className="flex items-center justify-between rounded-2xl border border-border px-2 py-2 backdrop-blur-xl"
           style={{
             background: "oklch(0.16 0.006 270 / 0.85)",
-            boxShadow: "0 20px 40px -20px oklch(0 0 0 / 0.8), 0 0 0 1px oklch(1 0 0 / 0.03) inset",
+            boxShadow:
+              "0 20px 40px -20px oklch(0 0 0 / 0.8), 0 0 0 1px oklch(1 0 0 / 0.03) inset",
           }}
         >
-          {items.slice(0, 2).map(({ to, label, icon: Icon }) => {
+          {items.slice(0, 2).map(({ to, label, icon: Icon, tutorial }) => {
             const active = loc.pathname === to || (to === "/home" && loc.pathname === "/");
             return (
-              <NavItem key={to} to={to} label={label} Icon={Icon} active={active} />
+              <NavItem
+                key={to}
+                to={to}
+                label={label}
+                Icon={Icon}
+                active={active}
+                tutorial={tutorial}
+              />
             );
           })}
 
-          {/* Center: Live Coach quick-launch — visually elevated */}
+          {/* Center: Live Coach quick-launch */}
           <button
             onClick={launchLive}
             aria-label="Start Live Coach"
             data-tour="live"
+            data-tutorial="nav-live"
             className="flex-1 flex flex-col items-center justify-center -mt-6"
           >
             <div
@@ -54,7 +63,8 @@ export function BottomNav() {
                   ? "linear-gradient(180deg, oklch(0.85 0.18 55), oklch(0.68 0.22 40))"
                   : "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
                 color: "oklch(0.13 0.005 270)",
-                boxShadow: "0 10px 24px -6px oklch(0.62 0.22 40 / 0.7), 0 0 0 4px oklch(0.13 0.005 270)",
+                boxShadow:
+                  "0 10px 24px -6px oklch(0.62 0.22 40 / 0.7), 0 0 0 4px oklch(0.13 0.005 270)",
               }}
             >
               <Mic size={20} strokeWidth={2.5} />
@@ -67,10 +77,17 @@ export function BottomNav() {
             </span>
           </button>
 
-          {items.slice(2).map(({ to, label, icon: Icon }) => {
+          {items.slice(2).map(({ to, label, icon: Icon, tutorial }) => {
             const active = loc.pathname === to;
             return (
-              <NavItem key={to} to={to} label={label} Icon={Icon} active={active} />
+              <NavItem
+                key={to}
+                to={to}
+                label={label}
+                Icon={Icon}
+                active={active}
+                tutorial={tutorial}
+              />
             );
           })}
         </div>
@@ -84,18 +101,18 @@ function NavItem({
   label,
   Icon,
   active,
+  tutorial,
 }: {
-  to: "/home" | "/goals" | "/nutrition" | "/chat";
+  to: "/home" | "/schedule" | "/progress" | "/settings";
   label: string;
   Icon: React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>;
   active: boolean;
+  tutorial?: string;
 }) {
-  // Map nav routes to walkthrough hooks for the spotlight overlay.
-  const tour = to === "/nutrition" ? "fuel" : to === "/chat" ? "ai" : undefined;
   return (
     <Link
       to={to}
-      data-tour={tour}
+      data-tutorial={tutorial}
       className="flex-1 flex flex-col items-center gap-1 py-2 rounded-xl transition-colors"
       style={{
         background: active ? "oklch(0.24 0.01 270)" : "transparent",
