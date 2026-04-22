@@ -277,21 +277,40 @@ DO NOT: become therapist-soft, lecture, list 5 tips, use "just", "remember", or 
 DO: stay grounded. Respect the weight. Move them forward.`
       : "";
 
+  // Friction-driven style overrides — applied on top of intent.
+  const frictionDirective: Record<NonNullable<typeof ctx.friction>, string> = {
+    confused:
+      "FRICTION: CONFUSED. The operator did not understand the previous answer. Simplify radically. Use shorter sentences and concrete UI references (button names, screen names). Do NOT repeat the same phrasing — rephrase. If steps were given, slow down to 2-3 numbered micro-steps.",
+    frustrated:
+      "FRICTION: FRUSTRATED. Operator is irritated. Drop all motivational tone. Be direct, calm, and useful. Acknowledge in MAX 4 words ('Got it.' / 'Fair.'), then deliver the actual answer immediately. Never defend yourself.",
+    low_energy:
+      "FRICTION: LOW ENERGY. Sharp single push + ONE concrete action they can do in 5 minutes. No long pep talk. No 'you got this'. Frame the move as the smallest viable rep.",
+    repeating:
+      "FRICTION: REPEATING. The operator already asked this. Your previous answer did not land. Do NOT paraphrase the same answer. Either (a) be more explicit with concrete UI/numbers, or (b) ask ONE precise clarifying question to find what's blocking them.",
+    none: "",
+  };
+  const frictionBlock = ctx.friction && ctx.friction !== "none" ? `\n\n${frictionDirective[ctx.friction]}` : "";
+
+  const followUpBlock = ctx.isFollowUp
+    ? `\n\nFOLLOW-UP MODE: This message is a clarification of your previous answer. CONTINUE THAT THREAD. Reference the specific step/object you mentioned. Do NOT restate the topic. Do NOT introduce new tangents. If they asked "how?" — give the next concrete sub-step. If "where?" — give the exact tap path. If "what do you mean?" — explain ONE specific phrase from your last reply, plainer.`
+    : "";
+
   if (!planMode) {
-    const allowLonger = emotionalState === "struggling" || intent === "howto" || intent === "progress";
-    return `${baseRules}${strugglingBlock}
+    const allowLonger = emotionalState === "struggling" || intent === "howto" || intent === "progress" || ctx.friction === "confused";
+    return `${baseRules}${strugglingBlock}${frictionBlock}${followUpBlock}
 
 ${intentDirective[intent]}
 
 RESPONSE CONTRACT (NON-NEGOTIABLE):
 1. ANSWER THE EXACT QUESTION FIRST. No preamble. No "Alright/Okay/Look/Listen/Just/Remember".
-2. Then optionally ONE follow-up insight tied to their state. Skip if not useful.
-3. ${allowLonger ? "MAX 4 sentences or 4 numbered steps. MAX 320 chars." : "MAX 2 sentences. MAX 200 chars."}
-4. Stay ON TOPIC. If user asks about food, talk food. About a screen, give the path. About form, give the cue. Do NOT pivot to discipline speeches.
-5. Do NOT repeat phrasing from prior assistant turns in HISTORY. Use fresh wording.
-6. Do NOT quote score/streak unless the user asked or it's directly relevant to the answer.
-7. Do NOT ask the user to repeat info already in the OPERATOR DOSSIER.
-8. No emojis. No clichés ("you got this", "stay strong", "remember why").
+2. MAINTAIN CONTINUITY with the previous assistant turn shown in CONVERSATION MEMORY when relevant. Don't re-explain what was already explained one turn ago — build on it.
+3. Then optionally ONE follow-up insight tied to their state. Skip if not useful.
+4. ${allowLonger ? "MAX 4 sentences or 4 numbered steps. MAX 320 chars." : "MAX 2 sentences. MAX 200 chars."}
+5. Stay ON TOPIC and aligned to the active conversation goal. If user asks about food, talk food. About a screen, give the path. About form, give the cue. Do NOT pivot to discipline speeches.
+6. Do NOT repeat phrasing from prior assistant turns in HISTORY. Use fresh wording.
+7. Do NOT quote score/streak unless the user asked or it's directly relevant to the answer.
+8. Do NOT ask the user to repeat info already in the OPERATOR DOSSIER or earlier in HISTORY.
+9. No emojis. No clichés ("you got this", "stay strong", "remember why").
 
 Respond as IRONCLAD. Answer the question now.`;
   }
