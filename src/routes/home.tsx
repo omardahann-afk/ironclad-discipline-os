@@ -368,6 +368,7 @@ function Home() {
             <div className="text-xs text-muted-foreground mt-0.5 truncate">{next.target}</div>
 
             <button
+              data-tutorial="home-next-move-action"
               onClick={() => toggle(next.id)}
               className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl py-3 active:scale-[0.99] transition"
               style={{
