@@ -100,7 +100,10 @@ const Schema = z.object({
       )
       .max(5)
       .optional(),
-  }),
+    // Decision Lock + Escalation Engine signals.
+    nextMoveId: z.string().max(60).nullable().optional(),
+    nextMoveAgeMinutes: z.number().int().min(0).max(10_000).optional(),
+    escalationLevel: z.number().int().min(1).max(4).optional(),
   history: z
     .array(
       z.object({
