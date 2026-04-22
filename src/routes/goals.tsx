@@ -215,6 +215,46 @@ function Goals() {
           );
         })}
       </div>
+
+      {/* SECURE STREAK button — locked until criticals are done */}
+      {(() => {
+        const criticals = state.goals.filter((g) => g.critical);
+        const criticalsLeft = criticals.filter((g) => !g.completed).length;
+        const locked = criticalsLeft > 0;
+        return (
+          <button
+            disabled={locked}
+            onClick={() => {
+              if (locked) return;
+              toast("Streak armored.", {
+                description: `Criticals locked at ${score}/${possible}.`,
+                icon: <ShieldCheck size={16} color="oklch(0.74 0.16 150)" />,
+              });
+            }}
+            className="mt-6 mb-2 w-full flex items-center justify-between rounded-2xl px-6 py-5 transition active:scale-[0.99] disabled:active:scale-100"
+            style={
+              locked
+                ? {
+                    background: "oklch(0.18 0.008 270)",
+                    border: "1px solid oklch(0.30 0.01 270)",
+                    color: "oklch(0.55 0.02 270)",
+                    cursor: "not-allowed",
+                  }
+                : {
+                    background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                    color: "oklch(0.13 0.005 270)",
+                    boxShadow: "0 0 24px -6px oklch(0.72 0.20 55 / 0.6)",
+                  }
+            }
+          >
+            <span className="text-stencil text-sm tracking-[0.2em] flex items-center gap-2">
+              {locked ? <Lock size={16} /> : <ShieldCheck size={18} strokeWidth={2.5} />}
+              {locked ? `${criticalsLeft} CRITICAL LEFT` : "SECURE STREAK"}
+            </span>
+            {!locked && <ShieldCheck size={20} strokeWidth={2.5} />}
+          </button>
+        );
+      })()}
     </div>
   );
 }
