@@ -11,6 +11,14 @@ import { WorkoutPlanCard } from "../components/WorkoutPlanCard";
 import { TrainingPrefsSheet } from "../components/TrainingPrefsSheet";
 import type { WorkoutPlan } from "../lib/workoutPlan";
 import { listReports, formatRelativeDate, formatDuration } from "../lib/workoutReport";
+import {
+  inferConversationGoal,
+  conversationGoalLabel,
+  detectFriction,
+  isFollowUp,
+  lastAssistantSnippet,
+  type ConversationGoal,
+} from "../lib/conversationMemory";
 
 const PLAN_TAG = "<<IRONCLAD_PLAN>>";
 
@@ -55,6 +63,10 @@ function Chat() {
   const [lastFailedMessage, setLastFailedMessage] = useState<string | null>(null);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Short-term conversational memory: the inferred goal persists between
+  // turns so follow-up questions ("how?", "what do you mean?") stay aligned
+  // to the same objective. It only updates when the topic clearly shifts.
+  const conversationGoalRef = useRef<ConversationGoal>("general_help");
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
