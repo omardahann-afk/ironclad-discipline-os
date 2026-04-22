@@ -229,6 +229,8 @@ function Chat() {
       // Memory signals — keep replies on-topic across multiple turns.
       conversationGoal: conversationGoalLabel[newGoal],
       friction,
+      mood,
+      depth,
       isFollowUp: followUp,
       previousAssistantSnippet,
       // Screen-action awareness — what the operator can see and what
