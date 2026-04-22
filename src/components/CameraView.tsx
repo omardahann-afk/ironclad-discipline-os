@@ -1,28 +1,65 @@
 // Minimal, performant camera preview for Live Coach.
 // Front/back switching, mirror on front, graceful permission handling.
-// Architected so a future pose-detection layer can be added without UI changes.
+// Optionally runs MediaPipe Pose detection on the live feed and surfaces
+// rep counts + form corrections to the parent.
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, RefreshCw, AlertTriangle } from "lucide-react";
+import { Camera, CameraOff, RefreshCw, AlertTriangle, Eye } from "lucide-react";
+import {
+  POSE_CONNECTIONS,
+  startPoseEngine,
+  type PoseEngineHandle,
+  type PoseFrame,
+} from "../lib/poseDetection";
+import {
+  createFormAnalyzer,
+  isSupportedForVision,
+  type AnalysisResult,
+} from "../lib/formAnalysis";
+import { detectExerciseType, type ExerciseType } from "../lib/exerciseAwareness";
 
 type Facing = "user" | "environment";
+
+export type VisionEvent = {
+  reps: number;
+  newRep: boolean;
+  issue?: { code: string; message: string };
+  qualityOk: boolean;
+  qualityNote?: string;
+};
 
 export function CameraView({
   active,
   setupHint,
+  exerciseName,
   onToggle,
+  onVisionEvent,
 }: {
   active: boolean;
   setupHint?: string;
+  exerciseName?: string | null;
   onToggle: () => void;
+  onVisionEvent?: (e: VisionEvent) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const engineRef = useRef<PoseEngineHandle | null>(null);
+  const onVisionEventRef = useRef(onVisionEvent);
+  onVisionEventRef.current = onVisionEvent;
+
   const [facing, setFacing] = useState<Facing>("environment");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [poseReady, setPoseReady] = useState(false);
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
 
-  // Start/stop stream when `active` or `facing` changes.
+  const exerciseType: ExerciseType = exerciseName
+    ? detectExerciseType(exerciseName)
+    : "generic";
+  const visionEnabled = isSupportedForVision(exerciseType);
+
+  // Start/stop camera stream
   useEffect(() => {
     let cancelled = false;
 
@@ -75,6 +112,79 @@ export function CameraView({
     };
   }, [active, facing]);
 
+  // Start/stop pose engine — only when camera is active AND vision-supported exercise
+  useEffect(() => {
+    if (!active || !visionEnabled || error) {
+      engineRef.current?.stop();
+      engineRef.current = null;
+      setPoseReady(false);
+      setAnalysis(null);
+      return;
+    }
+    const v = videoRef.current;
+    if (!v) return;
+
+    const analyzer = createFormAnalyzer(exerciseType);
+    let lastReportedReps = 0;
+    let lastIssueAt = 0;
+    let lastIssueCode = "";
+
+    const handle = startPoseEngine(
+      v,
+      {
+        onReady: () => setPoseReady(true),
+        onError: (e) => {
+          // eslint-disable-next-line no-console
+          console.warn("pose engine error", e);
+          setPoseReady(false);
+        },
+        onFrame: (frame: PoseFrame) => {
+          const result = analyzer.update(frame);
+          drawSkeleton(canvasRef.current, v, frame, facing === "user");
+          setAnalysis(result);
+
+          // Emit events upstream (rep + issue), throttled.
+          const cb = onVisionEventRef.current;
+          if (!cb) return;
+
+          const newRep = result.reps > lastReportedReps;
+          if (newRep) lastReportedReps = result.reps;
+
+          let issue: VisionEvent["issue"] | undefined;
+          const top = result.issues[0];
+          if (top) {
+            const now = frame.timestampMs;
+            // throttle: same code at most every 4s, any cue at most every 2.5s
+            if (
+              now - lastIssueAt > 2500 &&
+              !(top.code === lastIssueCode && now - lastIssueAt < 4000)
+            ) {
+              issue = { code: top.code, message: top.message };
+              lastIssueAt = now;
+              lastIssueCode = top.code;
+            }
+          }
+
+          if (newRep || issue || !result.qualityOk) {
+            cb({
+              reps: result.reps,
+              newRep,
+              issue,
+              qualityOk: result.qualityOk,
+              qualityNote: result.qualityNote,
+            });
+          }
+        },
+      },
+      { fps: 15 },
+    );
+    engineRef.current = handle;
+    return () => {
+      handle.stop();
+      engineRef.current = null;
+    };
+  }, [active, visionEnabled, exerciseType, error, facing]);
+
   if (!active) {
     return (
       <button
@@ -97,7 +207,7 @@ export function CameraView({
         <div className="flex-1 text-left">
           <div className="text-display text-sm leading-tight">Enable Camera</div>
           <div className="text-mono text-[10px] text-muted-foreground mt-0.5">
-            Train under IRONCLAD's eye.
+            Live form awareness for supported lifts.
           </div>
         </div>
         <span
@@ -131,6 +241,11 @@ export function CameraView({
           background: "black",
         }}
       />
+      {/* Skeleton canvas (rendered on top of video, NOT mirrored — drawSkeleton handles flip) */}
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full pointer-events-none"
+      />
 
       {/* Loading state */}
       {loading && !error && (
@@ -152,19 +267,79 @@ export function CameraView({
         </div>
       )}
 
-      {/* Top overlay: setup hint */}
-      {setupHint && !error && (
+      {/* Top overlay: setup hint OR quality warning */}
+      {!error && (setupHint || (analysis && !analysis.qualityOk)) && (
         <div
           className="absolute top-2 left-2 right-2 rounded-lg px-3 py-2 backdrop-blur-md"
           style={{
-            background: "oklch(0.10 0.005 270 / 0.7)",
+            background:
+              analysis && !analysis.qualityOk
+                ? "oklch(0.30 0.15 30 / 0.7)"
+                : "oklch(0.10 0.005 270 / 0.7)",
             border: "1px solid oklch(0.30 0.01 270 / 0.7)",
           }}
         >
-          <div className="text-stencil text-[9px]" style={{ color: "var(--color-ember)" }}>
-            CAMERA SETUP
+          <div
+            className="text-stencil text-[9px]"
+            style={{
+              color:
+                analysis && !analysis.qualityOk
+                  ? "oklch(0.95 0.05 30)"
+                  : "var(--color-ember)",
+            }}
+          >
+            {analysis && !analysis.qualityOk ? "REFRAME" : "CAMERA SETUP"}
           </div>
-          <div className="text-mono text-[10px] mt-0.5 leading-snug">{setupHint}</div>
+          <div className="text-mono text-[10px] mt-0.5 leading-snug">
+            {analysis && !analysis.qualityOk
+              ? analysis.qualityNote || "Adjust angle."
+              : setupHint}
+          </div>
+        </div>
+      )}
+
+      {/* Live form correction toast */}
+      {!error &&
+        analysis &&
+        analysis.qualityOk &&
+        analysis.issues[0] && (
+          <div
+            className="absolute left-2 right-2 rounded-lg px-3 py-2 backdrop-blur-md"
+            style={{
+              top: "60px",
+              background: "oklch(0.30 0.15 60 / 0.75)",
+              border: "1px solid oklch(0.78 0.18 55 / 0.7)",
+            }}
+          >
+            <div
+              className="text-stencil text-[9px]"
+              style={{ color: "oklch(0.98 0.05 60)" }}
+            >
+              FORM
+            </div>
+            <div className="text-display text-sm mt-0.5 leading-tight">
+              {analysis.issues[0].message}
+            </div>
+          </div>
+        )}
+
+      {/* Rep counter HUD (bottom-left) */}
+      {!error && visionEnabled && (
+        <div
+          className="absolute left-2 rounded-xl px-3 py-2 backdrop-blur-md flex items-center gap-2"
+          style={{
+            bottom: "56px",
+            background: "oklch(0.10 0.005 270 / 0.75)",
+            border: "1px solid oklch(0.62 0.22 40 / 0.5)",
+          }}
+        >
+          <Eye size={14} style={{ color: "var(--color-ember)" }} />
+          <div>
+            <div className="text-stencil text-[8px] text-muted-foreground">REPS</div>
+            <div className="text-display text-xl tabular-nums leading-none">
+              {analysis?.reps ?? 0}
+            </div>
+          </div>
         </div>
       )}
 
@@ -198,21 +373,116 @@ export function CameraView({
 
       {/* Live indicator */}
       {!error && !loading && (
-        <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 rounded-full backdrop-blur-md"
+        <div
+          className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 rounded-full backdrop-blur-md"
           style={{
             background: "oklch(0.10 0.005 270 / 0.7)",
-            border: "1px solid oklch(0.62 0.22 40 / 0.5)",
+            border: `1px solid ${
+              visionEnabled && poseReady
+                ? "oklch(0.65 0.20 145 / 0.6)"
+                : "oklch(0.62 0.22 40 / 0.5)"
+            }`,
           }}
         >
           <span
             className="w-1.5 h-1.5 rounded-full animate-pulse"
-            style={{ background: "var(--color-ember)" }}
+            style={{
+              background:
+                visionEnabled && poseReady
+                  ? "oklch(0.75 0.20 145)"
+                  : "var(--color-ember)",
+            }}
           />
-          <span className="text-stencil text-[9px]" style={{ color: "var(--color-ember)" }}>
-            LIVE
+          <span
+            className="text-stencil text-[9px]"
+            style={{
+              color:
+                visionEnabled && poseReady
+                  ? "oklch(0.85 0.18 145)"
+                  : "var(--color-ember)",
+            }}
+          >
+            {visionEnabled
+              ? poseReady
+                ? "VISION"
+                : "LOADING VISION"
+              : "LIVE"}
           </span>
         </div>
       )}
     </div>
   );
+}
+
+// ---- Skeleton drawing ----
+
+function drawSkeleton(
+  canvas: HTMLCanvasElement | null,
+  video: HTMLVideoElement,
+  frame: PoseFrame,
+  mirror: boolean,
+) {
+  if (!canvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // The video is rendered with object-cover — compute the source crop offsets.
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  if (!vw || !vh) return;
+  const srcAspect = vw / vh;
+  const dstAspect = w / h;
+  let scale: number;
+  let offX = 0;
+  let offY = 0;
+  if (srcAspect > dstAspect) {
+    // video wider than canvas — crop horizontally
+    scale = h / vh;
+    offX = (w - vw * scale) / 2;
+  } else {
+    scale = w / vw;
+    offY = (h - vh * scale) / 2;
+  }
+
+  ctx.scale(dpr, dpr);
+
+  const project = (x: number, y: number) => {
+    let px = x * vw * scale + offX;
+    if (mirror) px = w - px;
+    const py = y * vh * scale + offY;
+    return [px, py] as const;
+  };
+
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "oklch(0.78 0.18 55 / 0.85)";
+  for (const [a, b] of POSE_CONNECTIONS) {
+    const pa = frame.landmarks[a];
+    const pb = frame.landmarks[b];
+    if (!pa || !pb) continue;
+    if ((pa.visibility ?? 0) < 0.3 || (pb.visibility ?? 0) < 0.3) continue;
+    const [ax, ay] = project(pa.x, pa.y);
+    const [bx, by] = project(pb.x, pb.y);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "oklch(0.95 0.10 60)";
+  for (const lm of frame.landmarks) {
+    if ((lm.visibility ?? 0) < 0.3) continue;
+    const [x, y] = project(lm.x, lm.y);
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
