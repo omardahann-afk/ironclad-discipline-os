@@ -1,8 +1,9 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useApp, computeScore, streakHeld, todayStr, dayCount } from "../lib/store";
 import { useEffect, useState, useMemo } from "react";
 import { Flame, ArrowRight } from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
+import { recordAction } from "../lib/actionLog";
 
 export const Route = createFileRoute("/lockin")({
   head: () => ({
