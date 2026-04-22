@@ -168,12 +168,23 @@ function Home() {
           <div className="text-display text-2xl mt-0.5">{state.name || "Operator"}</div>
         </div>
         <button
+          data-tutorial="home-ai-chat-top"
           onClick={() => aiTip.guard(() => nav({ to: "/chat" }))}
-          className="card-iron p-2.5 rounded-xl active:scale-95 transition"
-          style={{ borderColor: "oklch(0.30 0.01 270)" }}
-          aria-label="AI Companion"
+          className="relative flex items-center gap-2 card-iron pl-2.5 pr-3 py-2 rounded-xl active:scale-95 transition ember-glow"
+          style={{
+            borderColor: "oklch(0.55 0.18 50 / 0.55)",
+            background:
+              "linear-gradient(135deg, oklch(0.22 0.04 50) 0%, oklch(0.16 0.01 270) 70%)",
+          }}
+          aria-label="Open AI Coach — build a plan and train live"
         >
-          <MessageSquare size={18} />
+          <span
+            className="absolute -top-1 -right-1 w-2 h-2 rounded-full pulse"
+            style={{ background: "var(--color-ember)", boxShadow: "0 0 8px var(--color-ember)" }}
+            aria-hidden
+          />
+          <MessageSquare size={16} style={{ color: "var(--color-ember)" }} />
+          <span className="text-stencil text-[10px] tracking-[0.18em]">AI COACH</span>
         </button>
       </div>
 
