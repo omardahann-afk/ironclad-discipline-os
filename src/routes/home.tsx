@@ -238,10 +238,15 @@ function Home() {
             </div>
           </div>
         </div>
-      </div>
+      </button>
 
       {/* AI card */}
-      <Link to="/chat" className="block mt-4">
+      <button
+        type="button"
+        onClick={() => aiTip.guard(() => nav({ to: "/chat" }))}
+        data-tutorial="home-coach"
+        className="block mt-4 w-full text-left active:scale-[0.995] transition"
+      >
         <div
           className="rounded-2xl p-5 relative overflow-hidden"
           style={{
