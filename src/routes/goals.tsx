@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import * as Lucide from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
 import { GoalEditSheet } from "../components/GoalEditSheet";
+import { LiveCoachCard } from "../components/LiveCoachCard";
 
 const NEW_GOAL_ID = "__new__";
 
@@ -62,6 +63,11 @@ function Goals() {
             <Plus size={18} strokeWidth={2.75} />
           </button>
         </div>
+      </div>
+
+      {/* Live Coach quick-launch */}
+      <div className="mt-4">
+        <LiveCoachCard variant="compact" />
       </div>
 
       {/* critical-tasks header */}

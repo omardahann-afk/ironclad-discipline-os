@@ -1,13 +1,15 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp, computeScore, totalPossible, streakHeld, todayStr, nextMove } from "../lib/store";
 import { ScoreRing } from "../components/ScoreRing";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/sheet";
-import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap, ShieldCheck, AlertTriangle, X as XIcon, Mic } from "lucide-react";
 import * as Lucide from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
 import { NutritionWidget } from "../components/NutritionWidget";
+import { LiveCoachCard } from "../components/LiveCoachCard";
+import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -23,6 +25,10 @@ export const Route = createFileRoute("/home")({
 function Home() {
   const { state, setState } = useApp();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [showLiveHint, setShowLiveHint] = useState(false);
+  useEffect(() => {
+    if (!hasSeenHint()) setShowLiveHint(true);
+  }, []);
   if (!state.onboarded) return <Navigate to="/" />;
   if (state.lastLockInDate !== todayStr()) return <Navigate to="/lockin" />;
 
@@ -173,6 +179,35 @@ function Home() {
           </div>
         </div>
       </Link>
+
+      {/* Live Coach — flagship feature card */}
+      <div className="mt-4">
+        <LiveCoachCard variant="hero" />
+        {showLiveHint && (
+          <div
+            className="mt-2 flex items-start gap-2 rounded-xl px-3 py-2 animate-fade-in"
+            style={{
+              background: "oklch(0.18 0.008 270 / 0.7)",
+              border: "1px dashed oklch(0.55 0.18 40 / 0.5)",
+            }}
+          >
+            <Mic size={12} className="mt-0.5 shrink-0" style={{ color: "var(--color-ember)" }} />
+            <div className="flex-1 text-mono text-[10px] text-muted-foreground leading-relaxed">
+              New: Live Coach talks you through every set in real time.
+            </div>
+            <button
+              onClick={() => {
+                markHintSeen();
+                setShowLiveHint(false);
+              }}
+              aria-label="Dismiss"
+              className="shrink-0 -mr-1 -mt-0.5 p-1 text-muted-foreground active:scale-95"
+            >
+              <XIcon size={12} />
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Nutrition widget */}
       <div className="mt-4">
