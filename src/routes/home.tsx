@@ -25,6 +25,10 @@ export const Route = createFileRoute("/home")({
 function Home() {
   const { state, setState } = useApp();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [showLiveHint, setShowLiveHint] = useState(false);
+  useEffect(() => {
+    if (!hasSeenHint()) setShowLiveHint(true);
+  }, []);
   if (!state.onboarded) return <Navigate to="/" />;
   if (state.lastLockInDate !== todayStr()) return <Navigate to="/lockin" />;
 
