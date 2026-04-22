@@ -25,6 +25,7 @@ import {
   unlockAudio,
 } from "../lib/speech";
 import { pickCue } from "../lib/liveCoach";
+import { recordAction } from "../lib/actionLog";
 import {
   cameraSetupFor,
   detectExerciseType,

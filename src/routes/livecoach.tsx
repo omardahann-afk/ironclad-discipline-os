@@ -19,6 +19,7 @@ import {
   stopSpeaking,
   unlockAudio,
 } from "../lib/speech";
+import { recordAction } from "../lib/actionLog";
 import {
   buildInitialSession,
   getCurrentExercise,
