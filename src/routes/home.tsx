@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApp, computeScore, totalPossible, streakHeld, todayStr, nextMove } from "../lib/store";
@@ -9,7 +9,9 @@ import * as Lucide from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
 import { NutritionWidget } from "../components/NutritionWidget";
 import { LiveCoachCard } from "../components/LiveCoachCard";
+import { ShareTriggerBanner } from "../components/ShareTriggerBanner";
 import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
+import { intensityLine, dailySeed } from "../lib/ironcladVoice";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -24,13 +26,23 @@ export const Route = createFileRoute("/home")({
 
 function Home() {
   const { state, setState } = useApp();
+  const nav = useNavigate();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showLiveHint, setShowLiveHint] = useState(false);
   useEffect(() => {
     if (!hasSeenHint()) setShowLiveHint(true);
   }, []);
-  if (!state.onboarded) return <Navigate to="/" />;
-  if (state.lastLockInDate !== todayStr()) return <Navigate to="/lockin" />;
+  // Render-time <Navigate> components re-trigger router commits on every
+  // render, which crashes with "Maximum update depth exceeded". Use an
+  // effect-based redirect instead.
+  useEffect(() => {
+    if (!state.onboarded) {
+      nav({ to: "/" });
+    } else if (state.lastLockInDate !== todayStr()) {
+      nav({ to: "/lockin" });
+    }
+  }, [state.onboarded, state.lastLockInDate, nav]);
+  if (!state.onboarded || state.lastLockInDate !== todayStr()) return null;
 
   const score = computeScore(state.goals);
   const possible = totalPossible(state.goals);
@@ -170,15 +182,26 @@ function Home() {
             AI Companion
           </div>
           <div className="text-display text-lg mt-1.5 leading-snug">
+            {intensityLine({
+              score,
+              threshold: state.threshold,
+              missedCriticals: missedCriticals.length,
+              seed: dailySeed(),
+            })}
+          </div>
+          <div className="text-mono text-[11px] text-muted-foreground mt-1">
             {holds
-              ? `You're at ${score}. Threshold cleared. Don't coast — finish.`
-              : `${state.threshold - score} points to hold the line. Move now.`}
+              ? `Score ${score}/100 · operating as IRONCLAD`
+              : `${state.threshold - score} pts to threshold · operate, don't hesitate`}
           </div>
           <div className="mt-3 flex items-center gap-2 text-stencil text-[10px] text-muted-foreground">
             Tap to talk <ArrowRight size={12} />
           </div>
         </div>
       </Link>
+
+      {/* Viral share trigger — pops on threshold cross / 90+ / streak milestones */}
+      <ShareTriggerBanner />
 
       {/* Live Coach — flagship feature card */}
       <div className="mt-4">
