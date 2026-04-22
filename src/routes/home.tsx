@@ -12,7 +12,14 @@ import { LiveCoachCard } from "../components/LiveCoachCard";
 import { ShareTriggerBanner } from "../components/ShareTriggerBanner";
 import { InterruptionEngine } from "../components/InterruptionEngine";
 import { EscalationBadge } from "../components/EscalationBadge";
+import { Walkthrough } from "../components/Walkthrough";
+import { FirstActionTrigger } from "../components/FirstActionTrigger";
 import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
+import {
+  hasSeenWalkthrough,
+  hasSeenFirstAction,
+  primeUid,
+} from "../lib/onboardingState";
 import { intensityLine, dailySeed } from "../lib/ironcladVoice";
 import { recordAction } from "../lib/actionLog";
 import { clearEscalation } from "../lib/escalation";
