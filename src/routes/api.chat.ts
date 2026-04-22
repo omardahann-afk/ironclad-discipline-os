@@ -713,16 +713,40 @@ export const Route = createFileRoute("/api/chat")({
           const emotionalState = detectEmotionalState(message);
           const intent = detectIntent(message, planMode);
 
-          // Tighter responses for short questions, looser for how-to / progress / confused.
-          const allowLonger =
+          // Adaptive depth — short / normal / deep — controls token budget.
+          const depth = context.depth ?? "normal";
+          const moodWantsDepth =
+            context.mood === "stressed" ||
+            context.mood === "overwhelmed" ||
+            context.mood === "confused";
+          const wantsDeep =
+            depth === "deep" ||
+            context.friction === "confused" ||
+            moodWantsDepth ||
             emotionalState === "struggling" ||
             intent === "howto" ||
-            intent === "progress" ||
-            context.friction === "confused";
+            intent === "progress";
+          const wantsShort = depth === "short" && !wantsDeep;
           const body: Record<string, unknown> = {
             model: "google/gemini-2.5-flash",
-            max_tokens: planMode ? 2000 : emotionalState === "crisis" ? 280 : allowLonger ? 280 : 180,
-            temperature: planMode ? 0.5 : emotionalState === "crisis" ? 0.6 : intent === "motivation" ? 0.85 : context.friction === "frustrated" || context.friction === "repeating" ? 0.55 : 0.7,
+            max_tokens: planMode
+              ? 2000
+              : emotionalState === "crisis"
+                ? 320
+                : wantsDeep
+                  ? 520
+                  : wantsShort
+                    ? 120
+                    : 220,
+            temperature: planMode
+              ? 0.5
+              : emotionalState === "crisis"
+                ? 0.6
+                : intent === "motivation" || context.mood === "procrastinating"
+                  ? 0.85
+                  : context.friction === "frustrated" || context.friction === "repeating"
+                    ? 0.55
+                    : 0.7,
             messages: [
               { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState, intent) },
               // Up to 14 prior turns of short-term memory (server caps at 20 via Zod).
