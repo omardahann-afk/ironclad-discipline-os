@@ -22,6 +22,8 @@ import {
 import { supabase } from "../integrations/supabase/client";
 import { listWeights, type WeightLog } from "../lib/weights";
 import { listSchedule, type ScheduleDay } from "../lib/schedule";
+import { useMiniTour } from "../hooks/useTutorial";
+import { MiniTour } from "../components/tutorial/MiniTour";
 
 export const Route = createFileRoute("/progress")({
   head: () => ({
@@ -69,6 +71,7 @@ function ProgressPage() {
     streak: 0,
     weeklyTarget: 4,
   });
+  const tour = useMiniTour("progress", { enabled: !loading });
 
   useEffect(() => {
     let cancelled = false;
