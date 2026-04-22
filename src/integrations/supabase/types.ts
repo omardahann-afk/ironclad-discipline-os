@@ -68,6 +68,51 @@ export type Database = {
         }
         Relationships: []
       }
+      meals: {
+        Row: {
+          calories: number
+          carbs_g: number
+          created_at: string
+          date: string
+          fats_g: number
+          id: string
+          items: Json
+          name: string
+          notes: string
+          protein_g: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          calories?: number
+          carbs_g?: number
+          created_at?: string
+          date?: string
+          fats_g?: number
+          id?: string
+          items?: Json
+          name?: string
+          notes?: string
+          protein_g?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          calories?: number
+          carbs_g?: number
+          created_at?: string
+          date?: string
+          fats_g?: number
+          id?: string
+          items?: Json
+          name?: string
+          notes?: string
+          protein_g?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           best_streak: number

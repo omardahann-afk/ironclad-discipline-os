@@ -157,6 +157,18 @@ function Chat() {
       ? `${suggested.title} (${suggested.target}${suggested.critical ? " · CRITICAL" : ""} · ${suggested.weight}pts)`
       : null;
 
+    const today = new Date().toISOString().slice(0, 10);
+    const todayMeals = (state.meals ?? []).filter((m) => m.date === today);
+    const nutritionTotals = todayMeals.reduce(
+      (a, m) => ({
+        calories: a.calories + m.calories,
+        protein_g: a.protein_g + m.protein_g,
+        carbs_g: a.carbs_g + m.carbs_g,
+        fats_g: a.fats_g + m.fats_g,
+      }),
+      { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }
+    );
+
     const ctx = {
       name: state.name,
       mission: state.mission,
@@ -170,6 +182,11 @@ function Chat() {
       missedToday,
       suggestedNextMove,
       training: state.training,
+      nutrition: {
+        ...nutritionTotals,
+        meals: todayMeals.length,
+        recent: todayMeals.slice(0, 5).map((m) => m.name),
+      },
     };
 
     const baseMsgs = isRetry ? state.messages : [...state.messages, { role: "user", content: txt } as ChatMessage];

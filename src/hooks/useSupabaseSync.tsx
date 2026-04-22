@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { supabase } from "../integrations/supabase/client";
 import { useApp, todayStr, type AppState, type Goal, type ChatMessage, type AiTone } from "../lib/store";
+import type { Meal } from "../lib/nutrition";
 
 /**
  * Bridges Supabase data into the AppCtx (which the rest of the app already reads
@@ -24,7 +25,7 @@ export function useSupabaseSync() {
       hydratedRef.current = false;
 
       const today = todayStr();
-      const [profileRes, goalsRes, historyRes, messagesRes] = await Promise.all([
+      const [profileRes, goalsRes, historyRes, messagesRes, mealsRes] = await Promise.all([
         supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle(),
         supabase.from("user_goals").select("*").eq("user_id", userId).order("position"),
         supabase
@@ -39,6 +40,12 @@ export function useSupabaseSync() {
           .eq("user_id", userId)
           .order("created_at", { ascending: true })
           .limit(100),
+        supabase
+          .from("meals" as any)
+          .select("*")
+          .eq("user_id", userId)
+          .eq("date", today)
+          .order("created_at", { ascending: false }),
       ]);
 
       if (!alive) return;
@@ -90,6 +97,20 @@ export function useSupabaseSync() {
           timestamp: new Date(m.created_at).getTime(),
         }));
 
+      const mealRows = (mealsRes.data ?? []) as any[];
+      const meals: Meal[] = mealRows.map((m) => ({
+        id: m.id,
+        name: m.name,
+        calories: m.calories,
+        protein_g: m.protein_g,
+        carbs_g: m.carbs_g,
+        fats_g: m.fats_g,
+        items: Array.isArray(m.items) ? m.items : [],
+        notes: m.notes ?? "",
+        date: m.date,
+        created_at: new Date(m.created_at).getTime(),
+      }));
+
       const next: AppState = {
         onboarded: !!profile?.onboarded,
         name: profile?.name ?? "",
@@ -119,6 +140,7 @@ export function useSupabaseSync() {
           sessionMinutes: (profile as any)?.session_minutes ?? 45,
           location: (profile as any)?.training_location ?? "",
         },
+        meals,
       };
 
       setState(next);
@@ -144,6 +166,7 @@ export function useSupabaseSync() {
         lastLockInDate: null,
         startDate: todayStr(),
         training: { goal: "", experience: "", sessionMinutes: 45, location: "" },
+        meals: [],
       });
     };
 

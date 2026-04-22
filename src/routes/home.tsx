@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/s
 import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap, ShieldCheck, AlertTriangle } from "lucide-react";
 import * as Lucide from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
+import { NutritionWidget } from "../components/NutritionWidget";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -172,6 +173,11 @@ function Home() {
           </div>
         </div>
       </Link>
+
+      {/* Nutrition widget */}
+      <div className="mt-4">
+        <NutritionWidget />
+      </div>
 
       {/* Next Move — sticky, dominant. Sits under score/AI, hovers above goals. */}
       <div className="sticky top-2 z-30 mt-4 -mx-1 px-1">

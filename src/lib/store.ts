@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { Meal } from "./nutrition";
 
 export type AiTone = "commander" | "balanced" | "supportive";
 
@@ -41,6 +42,7 @@ export type AppState = {
   lastLockInDate: string | null; // YYYY-MM-DD of last lock-in
   startDate: string; // YYYY-MM-DD when user onboarded — drives day count
   training: TrainingPrefs;
+  meals: Meal[];
 };
 
 export const defaultGoals: Goal[] = [
@@ -84,6 +86,7 @@ export const initialState: AppState = {
   lastLockInDate: null,
   startDate: new Date().toISOString().slice(0, 10),
   training: { goal: "", experience: "", sessionMinutes: 45, location: "" },
+  meals: [],
 };
 
 export const todayStr = () => new Date().toISOString().slice(0, 10);

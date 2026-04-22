@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as StreakRouteImport } from './routes/streak'
 import { Route as ScoreRouteImport } from './routes/score'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as NutritionRouteImport } from './routes/nutrition'
 import { Route as LockinRouteImport } from './routes/lockin'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as GoalsRouteImport } from './routes/goals'
@@ -21,6 +22,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiLockinRouteImport } from './routes/api.lockin'
 import { Route as ApiExerciseImageRouteImport } from './routes/api.exercise-image'
 import { Route as ApiChatRouteImport } from './routes/api.chat'
+import { Route as ApiAnalyzeFoodRouteImport } from './routes/api.analyze-food'
 
 const StreakRoute = StreakRouteImport.update({
   id: '/streak',
@@ -35,6 +37,11 @@ const ScoreRoute = ScoreRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NutritionRoute = NutritionRouteImport.update({
+  id: '/nutrition',
+  path: '/nutrition',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LockinRoute = LockinRouteImport.update({
@@ -82,6 +89,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAnalyzeFoodRoute = ApiAnalyzeFoodRouteImport.update({
+  id: '/api/analyze-food',
+  path: '/api/analyze-food',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -90,9 +102,11 @@ export interface FileRoutesByFullPath {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/lockin': typeof LockinRoute
+  '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
+  '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
   '/api/exercise-image': typeof ApiExerciseImageRoute
   '/api/lockin': typeof ApiLockinRoute
@@ -104,9 +118,11 @@ export interface FileRoutesByTo {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/lockin': typeof LockinRoute
+  '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
+  '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
   '/api/exercise-image': typeof ApiExerciseImageRoute
   '/api/lockin': typeof ApiLockinRoute
@@ -119,9 +135,11 @@ export interface FileRoutesById {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/lockin': typeof LockinRoute
+  '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
+  '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
   '/api/exercise-image': typeof ApiExerciseImageRoute
   '/api/lockin': typeof ApiLockinRoute
@@ -135,9 +153,11 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/lockin'
+    | '/nutrition'
     | '/onboarding'
     | '/score'
     | '/streak'
+    | '/api/analyze-food'
     | '/api/chat'
     | '/api/exercise-image'
     | '/api/lockin'
@@ -149,9 +169,11 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/lockin'
+    | '/nutrition'
     | '/onboarding'
     | '/score'
     | '/streak'
+    | '/api/analyze-food'
     | '/api/chat'
     | '/api/exercise-image'
     | '/api/lockin'
@@ -163,9 +185,11 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/lockin'
+    | '/nutrition'
     | '/onboarding'
     | '/score'
     | '/streak'
+    | '/api/analyze-food'
     | '/api/chat'
     | '/api/exercise-image'
     | '/api/lockin'
@@ -178,9 +202,11 @@ export interface RootRouteChildren {
   GoalsRoute: typeof GoalsRoute
   HomeRoute: typeof HomeRoute
   LockinRoute: typeof LockinRoute
+  NutritionRoute: typeof NutritionRoute
   OnboardingRoute: typeof OnboardingRoute
   ScoreRoute: typeof ScoreRoute
   StreakRoute: typeof StreakRoute
+  ApiAnalyzeFoodRoute: typeof ApiAnalyzeFoodRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiExerciseImageRoute: typeof ApiExerciseImageRoute
   ApiLockinRoute: typeof ApiLockinRoute
@@ -207,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nutrition': {
+      id: '/nutrition'
+      path: '/nutrition'
+      fullPath: '/nutrition'
+      preLoaderRoute: typeof NutritionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lockin': {
@@ -272,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/analyze-food': {
+      id: '/api/analyze-food'
+      path: '/api/analyze-food'
+      fullPath: '/api/analyze-food'
+      preLoaderRoute: typeof ApiAnalyzeFoodRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -282,9 +322,11 @@ const rootRouteChildren: RootRouteChildren = {
   GoalsRoute: GoalsRoute,
   HomeRoute: HomeRoute,
   LockinRoute: LockinRoute,
+  NutritionRoute: NutritionRoute,
   OnboardingRoute: OnboardingRoute,
   ScoreRoute: ScoreRoute,
   StreakRoute: StreakRoute,
+  ApiAnalyzeFoodRoute: ApiAnalyzeFoodRoute,
   ApiChatRoute: ApiChatRoute,
   ApiExerciseImageRoute: ApiExerciseImageRoute,
   ApiLockinRoute: ApiLockinRoute,
