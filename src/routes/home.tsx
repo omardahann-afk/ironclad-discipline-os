@@ -200,6 +200,9 @@ function Home() {
         </div>
       </Link>
 
+      {/* Viral share trigger — pops on threshold cross / 90+ / streak milestones */}
+      <ShareTriggerBanner />
+
       {/* Live Coach — flagship feature card */}
       <div className="mt-4">
         <LiveCoachCard variant="hero" />
