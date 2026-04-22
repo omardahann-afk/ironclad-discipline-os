@@ -13,8 +13,8 @@ export const Route = createFileRoute("/goals")({
 
 function Goals() {
   const { state, setState } = useApp();
-  if (!state.onboarded) return <Navigate to="/" />;
   const [editing, setEditing] = useState(false);
+  if (!state.onboarded) return <Navigate to="/" />;
   const score = computeScore(state.goals);
   const possible = totalPossible(state.goals);
 
