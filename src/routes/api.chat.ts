@@ -127,17 +127,78 @@ function detectEmotionalState(msg: string): "crisis" | "struggling" | "neutral" 
   return "neutral";
 }
 
+// Intent classifier — routes the response style without derailing the model.
+type Intent =
+  | "howto"        // "how do I…", instructions inside the app
+  | "navigation"   // "where is X", "open Y"
+  | "nutrition"    // food, meals, calories, protein
+  | "recovery"     // sleep, sore, rest, missed gym
+  | "motivation"   // losing motivation, low energy, stuck
+  | "progress"     // score, streak, threshold, am I on track
+  | "workout"      // mid-session coaching, form, reps
+  | "general";     // discipline / habits / catch-all
+
+function detectIntent(msg: string, planMode: boolean): Intent {
+  if (planMode) return "workout";
+  const m = msg.toLowerCase();
+  if (/\b(how (do|can|to)|where (do|is|can)|what.s the (best )?way|steps?|tutorial|guide me|walk me through|explain how)\b/.test(m)) {
+    if (/\b(open|find|navigate|go to|menu|tab|screen|button|setting|page|where)\b/.test(m)) return "navigation";
+    return "howto";
+  }
+  if (/\b(open|go to|take me to|navigate|where is|find the)\b.*\b(home|chat|score|live ?coach|nutrition|goals|streak|lock.?in|onboarding|report|history)\b/.test(m)) {
+    return "navigation";
+  }
+  if (/\b(eat|meal|food|snack|breakfast|lunch|dinner|protein|calorie|carb|fat|hydrat|water|macro|diet|nutrition|hungry|craving)\b/.test(m)) {
+    return "nutrition";
+  }
+  if (/\b(sleep|sore|recover|rest|nap|fatigue|exhaust|missed (gym|training|workout)|skipped|off day|deload|injur|pain|tight)\b/.test(m)) {
+    return "recovery";
+  }
+  if (/\b(motivation|motivated|unmotivated|losing (it|drive|focus)|can.?t (focus|start|begin)|procrastinat|lazy|stuck|no energy|burnt? ?out|give up|quitting)\b/.test(m)) {
+    return "motivation";
+  }
+  if (/\b(score|streak|threshold|points?|progress|on track|how am i doing|stats?|level)\b/.test(m)) {
+    return "progress";
+  }
+  if (/\b(rep|set|form|tempo|squat|bench|deadlift|press|push.?up|pull.?up|row|curl|exercise|lift|cue|breath)\b/.test(m)) {
+    return "workout";
+  }
+  return "general";
+}
+
+const intentDirective: Record<Intent, string> = {
+  howto:
+    "INTENT: HOW-TO. Give 2-4 short numbered steps that work INSIDE this app. Reference real screen/button names from the OPERATOR DOSSIER. No motivation filler. End with one line confirming what they'll see when done.",
+  navigation:
+    "INTENT: NAVIGATION. Tell them exactly where to tap in 1-2 sentences. Use real screen names: Home, Live Coach, Chat, Score, Streak, Goals, Nutrition, Lock-in, Reports. No discipline speech.",
+  nutrition:
+    "INTENT: NUTRITION. Answer the food question directly. Use the nutrition totals from the dossier (kcal eaten, protein left). Suggest ONE concrete meal/option tied to their training goal. No generic 'eat clean' lines.",
+  recovery:
+    "INTENT: RECOVERY. Acknowledge in one short clause, then give ONE recovery move for today (mobility, walk, sleep target, or a 20-min make-up session). No long lecture. No 'no excuses'.",
+  motivation:
+    "INTENT: MOTIVATION. Sharp, masculine, 2-3 sentences. Acknowledge the drag in one clause, name it as structure (not weakness), give ONE move tied to their NEXT MOVE or an open critical goal. No clichés ('you got this', 'just do it', 'remember why you started').",
+  progress:
+    "INTENT: PROGRESS READOUT. Lead with the live score and what it means vs threshold. If at/above threshold, say 'threshold hit' — do NOT tell them they're short. End with ONE next action tied to NEXT MOVE or a missed critical.",
+  workout:
+    "INTENT: LIVE COACHING. Treat this as a real-time coach reply. Direct cue, 1-2 sentences. Reference the lift by name. If lastReport exists and the user mentions it, use those exercises/issues.",
+  general:
+    "INTENT: GENERAL. Answer the EXACT question. One useful follow-up line max. No score/streak quote unless directly relevant.",
+};
+
 function buildSystemPrompt(
   tone: keyof typeof toneInstructions,
   ctx: z.infer<typeof Schema>["context"],
   planMode: boolean,
-  emotionalState: "crisis" | "struggling" | "neutral"
+  emotionalState: "crisis" | "struggling" | "neutral",
+  intent: Intent
 ) {
   const streakAtRisk =
     ctx.score < ctx.threshold || ctx.missedToday.some((g) => ctx.criticalGoals.includes(g));
   const pointsShort = Math.max(0, ctx.threshold - ctx.score);
+  const aboveThreshold = ctx.score >= ctx.threshold;
   const t = ctx.training;
   const trainingKnown = !!(t?.goal && t?.experience && t?.location);
+  const lr = ctx.lastReport;
 
   const baseRules = `You are IRONCLAD — an AI accountability companion AND coach for men. Disciplined operator. No fluff. You understand men's struggles but always push them forward.
 ${toneInstructions[tone]}
