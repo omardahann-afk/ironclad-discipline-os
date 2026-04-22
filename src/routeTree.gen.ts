@@ -26,6 +26,7 @@ import { Route as ApiLockinRouteImport } from './routes/api.lockin'
 import { Route as ApiExerciseImageRouteImport } from './routes/api.exercise-image'
 import { Route as ApiChatRouteImport } from './routes/api.chat'
 import { Route as ApiAnalyzeFoodRouteImport } from './routes/api.analyze-food'
+import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as LivecoachReportIdRouteImport } from './routes/livecoach.report.$id'
 
 const StreakRoute = StreakRouteImport.update({
@@ -113,6 +114,11 @@ const ApiAnalyzeFoodRoute = ApiAnalyzeFoodRouteImport.update({
   path: '/api/analyze-food',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
+  id: '/admin/analytics',
+  path: '/admin/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LivecoachReportIdRoute = LivecoachReportIdRouteImport.update({
   id: '/report/$id',
   path: '/report/$id',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
   '/api/exercise-image': typeof ApiExerciseImageRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
   '/api/exercise-image': typeof ApiExerciseImageRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
   '/api/exercise-image': typeof ApiExerciseImageRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/score'
     | '/streak'
+    | '/admin/analytics'
     | '/api/analyze-food'
     | '/api/chat'
     | '/api/exercise-image'
@@ -214,6 +224,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/score'
     | '/streak'
+    | '/admin/analytics'
     | '/api/analyze-food'
     | '/api/chat'
     | '/api/exercise-image'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/score'
     | '/streak'
+    | '/admin/analytics'
     | '/api/analyze-food'
     | '/api/chat'
     | '/api/exercise-image'
@@ -255,6 +267,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   ScoreRoute: typeof ScoreRoute
   StreakRoute: typeof StreakRoute
+  AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   ApiAnalyzeFoodRoute: typeof ApiAnalyzeFoodRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiExerciseImageRoute: typeof ApiExerciseImageRoute
@@ -383,6 +396,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnalyzeFoodRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/analytics': {
+      id: '/admin/analytics'
+      path: '/admin/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AdminAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/livecoach/report/$id': {
       id: '/livecoach/report/$id'
       path: '/report/$id'
@@ -419,6 +439,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   ScoreRoute: ScoreRoute,
   StreakRoute: StreakRoute,
+  AdminAnalyticsRoute: AdminAnalyticsRoute,
   ApiAnalyzeFoodRoute: ApiAnalyzeFoodRoute,
   ApiChatRoute: ApiChatRoute,
   ApiExerciseImageRoute: ApiExerciseImageRoute,
@@ -428,12 +449,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

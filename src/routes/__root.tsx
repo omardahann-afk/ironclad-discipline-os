@@ -6,6 +6,7 @@ import { BottomNav } from "../components/BottomNav";
 import { Toaster } from "../components/ui/sonner";
 import { useAiEvents } from "../hooks/useAiEvents";
 import { useSupabaseSync } from "../hooks/useSupabaseSync";
+import { usePageView } from "../hooks/usePageView";
 
 function NotFoundComponent() {
   return (
@@ -91,6 +92,7 @@ function RootComponent() {
     <AppCtx.Provider value={{ state, setState }}>
       <SupabaseSyncBridge />
       <AiEventsBridge />
+      <PageViewBridge />
       <div className="mx-auto max-w-md min-h-dvh">
         <div className={showNav ? "pb-28" : ""}>
           <Outlet />
@@ -120,5 +122,10 @@ function AiEventsBridge() {
 
 function SupabaseSyncBridge() {
   useSupabaseSync();
+  return null;
+}
+
+function PageViewBridge() {
+  usePageView();
   return null;
 }
