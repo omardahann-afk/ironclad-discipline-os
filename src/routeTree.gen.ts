@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as StreakRouteImport } from './routes/streak'
 import { Route as ScoreRouteImport } from './routes/score'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as NutritionRouteImport } from './routes/nutrition'
 import { Route as LockinRouteImport } from './routes/lockin'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as GoalsRouteImport } from './routes/goals'
@@ -36,6 +37,11 @@ const ScoreRoute = ScoreRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NutritionRoute = NutritionRouteImport.update({
+  id: '/nutrition',
+  path: '/nutrition',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LockinRoute = LockinRouteImport.update({
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/lockin': typeof LockinRoute
+  '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
@@ -111,6 +118,7 @@ export interface FileRoutesByTo {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/lockin': typeof LockinRoute
+  '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
@@ -127,6 +135,7 @@ export interface FileRoutesById {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/lockin': typeof LockinRoute
+  '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/lockin'
+    | '/nutrition'
     | '/onboarding'
     | '/score'
     | '/streak'
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/lockin'
+    | '/nutrition'
     | '/onboarding'
     | '/score'
     | '/streak'
@@ -174,6 +185,7 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/lockin'
+    | '/nutrition'
     | '/onboarding'
     | '/score'
     | '/streak'
@@ -190,6 +202,7 @@ export interface RootRouteChildren {
   GoalsRoute: typeof GoalsRoute
   HomeRoute: typeof HomeRoute
   LockinRoute: typeof LockinRoute
+  NutritionRoute: typeof NutritionRoute
   OnboardingRoute: typeof OnboardingRoute
   ScoreRoute: typeof ScoreRoute
   StreakRoute: typeof StreakRoute
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nutrition': {
+      id: '/nutrition'
+      path: '/nutrition'
+      fullPath: '/nutrition'
+      preLoaderRoute: typeof NutritionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lockin': {
@@ -302,6 +322,7 @@ const rootRouteChildren: RootRouteChildren = {
   GoalsRoute: GoalsRoute,
   HomeRoute: HomeRoute,
   LockinRoute: LockinRoute,
+  NutritionRoute: NutritionRoute,
   OnboardingRoute: OnboardingRoute,
   ScoreRoute: ScoreRoute,
   StreakRoute: StreakRoute,
@@ -313,3 +334,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
