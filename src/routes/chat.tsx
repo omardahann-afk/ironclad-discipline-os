@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore, nextMove, type ChatMessage } from "../lib/store";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Send, ArrowLeft, AlertCircle } from "lucide-react";
+import { Send, ArrowLeft, AlertCircle, Zap } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
 
@@ -159,6 +159,54 @@ function Chat() {
         </div>
         <BrandMark size={20} />
       </div>
+
+      {/* pinned next move — live, always visible */}
+      {suggested ? (
+        <div
+          className="sticky top-[60px] z-20 px-4 py-2.5 backdrop-blur-xl border-b flex items-center gap-3"
+          style={{
+            background: suggested.critical
+              ? "linear-gradient(90deg, oklch(0.20 0.05 30 / 0.85), oklch(0.13 0.005 270 / 0.85))"
+              : "oklch(0.15 0.008 270 / 0.9)",
+            borderColor: suggested.critical ? "oklch(0.55 0.18 30 / 0.4)" : "var(--color-border)",
+          }}
+        >
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+            style={{
+              background: suggested.critical ? "oklch(0.62 0.22 25 / 0.18)" : "oklch(0.72 0.20 55 / 0.18)",
+              color: suggested.critical ? "oklch(0.78 0.20 30)" : "var(--color-ember)",
+            }}
+          >
+            <Zap size={15} strokeWidth={2.5} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-stencil text-[9px]" style={{ color: "var(--color-ember)" }}>
+              Next Move {suggested.critical && "· Critical"}
+            </div>
+            <div className="text-display text-sm leading-tight truncate">
+              {suggested.title} <span className="text-muted-foreground font-normal">— {suggested.target}</span>
+            </div>
+          </div>
+          <div
+            className="text-stencil text-[9px] px-1.5 py-0.5 rounded shrink-0"
+            style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
+          >
+            +{suggested.weight}
+          </div>
+        </div>
+      ) : (
+        <div
+          className="sticky top-[60px] z-20 px-4 py-2 backdrop-blur-xl border-b text-stencil text-[10px]"
+          style={{
+            background: "oklch(0.13 0.005 270 / 0.9)",
+            borderColor: "var(--color-border)",
+            color: "var(--color-success)",
+          }}
+        >
+          All goals closed · Maintain the standard
+        </div>
+      )}
 
       {/* messages — bottom padding clears chips + input + nav */}
       <div
