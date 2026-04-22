@@ -10,7 +10,7 @@
 // (Strava OAuth, real wearable sync) ship in Pass B.
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Activity,
@@ -18,6 +18,7 @@ import {
   Dumbbell,
   Calendar as CalIcon,
   Target,
+  Watch,
 } from "lucide-react";
 import { supabase } from "../integrations/supabase/client";
 import { listWeights, type WeightLog } from "../lib/weights";
@@ -25,6 +26,12 @@ import { listSchedule, type ScheduleDay } from "../lib/schedule";
 import { useMiniTour } from "../hooks/useTutorial";
 import { MiniTour } from "../components/tutorial/MiniTour";
 import { WatchSyncCard } from "../components/WatchSyncCard";
+import {
+  isoToLocalDate,
+  listSyncedActivitiesInRange,
+  onSyncedActivitiesChanged,
+  type SyncedActivity,
+} from "../lib/syncedActivities";
 
 export const Route = createFileRoute("/progress")({
   head: () => ({
@@ -44,9 +51,10 @@ type DayPoint = {
 };
 type ActivityRow = {
   iso: string;
-  kind: "workout" | "weights" | "meal";
+  kind: "workout" | "weights" | "meal" | "synced";
   title: string;
   subtitle: string;
+  autoSynced?: boolean;
 };
 
 function isoDaysAgo(n: number): string {
@@ -71,12 +79,16 @@ function ProgressPage() {
     setsWeek: 0,
     streak: 0,
     weeklyTarget: 4,
+    syncedWeek: 0,
+    syncedMinutesWeek: 0,
   });
   const tour = useMiniTour("progress", { enabled: !loading });
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const load = async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
         nav({ to: "/auth" });
@@ -84,23 +96,31 @@ function ProgressPage() {
       }
       try {
         const isoToday = isoDaysAgo(0);
-        const isoStart14 = isoDaysAgo(13);
         const isoStart28 = isoDaysAgo(27);
+        const isoStart7 = isoDaysAgo(6);
 
-        const [sched, weights, foods] = await Promise.all([
+        const [sched, weights, foods, synced] = await Promise.all([
           listSchedule(isoStart28, isoToday),
           listWeights(200),
           listFoodEntriesRange(isoStart28, isoToday),
+          listSyncedActivitiesInRange(isoStart28, isoToday),
         ]);
         if (cancelled) return;
 
         // Build day buckets.
         const points28 = buildDayBuckets(isoStart28, 28);
         const idxByIso28 = new Map(points28.map((p, i) => [p.iso, i]));
+
+        // Track which (iso) days a manual scheduled workout already exists,
+        // so a synced workout on the same day doesn't double-count.
+        const manualWorkoutDays = new Set<string>();
         for (const s of sched) {
           if (s.completed) {
             const i = idxByIso28.get(s.scheduled_date);
-            if (i !== undefined) points28[i].workouts += 1;
+            if (i !== undefined) {
+              points28[i].workouts += 1;
+              manualWorkoutDays.add(s.scheduled_date);
+            }
           }
         }
         for (const f of foods) {
@@ -112,6 +132,18 @@ function ProgressPage() {
           const i = idxByIso28.get(w.performed_on);
           if (i !== undefined) points28[i].workouts += 0; // counted via sets metric, not workout count
         }
+        // Fold synced activities — dedupe against same-day manual workouts.
+        const syncedDayCounted = new Set<string>();
+        for (const a of synced) {
+          const dateISO = isoToLocalDate(a.started_at);
+          const i = idxByIso28.get(dateISO);
+          if (i === undefined) continue;
+          if (manualWorkoutDays.has(dateISO)) continue;
+          if (syncedDayCounted.has(dateISO)) continue;
+          points28[i].workouts += 1;
+          syncedDayCounted.add(dateISO);
+        }
+
         setDays28(points28);
         setDays14(points28.slice(-14));
 
@@ -119,8 +151,19 @@ function ProgressPage() {
         const last7 = points28.slice(-7);
         const workoutsWeek = last7.reduce((s, d) => s + d.workouts, 0);
         const workouts14 = points28.slice(-14).reduce((s, d) => s + d.workouts, 0);
-        const setsWeek = countWithin(weights, isoDaysAgo(6), isoToday);
+        const setsWeek = countWithin(weights, isoStart7, isoToday);
         const streak = computeStreak(points28);
+
+        // Synced totals for the visible week.
+        let syncedWeek = 0;
+        let syncedMinutesWeek = 0;
+        for (const a of synced) {
+          const dateISO = isoToLocalDate(a.started_at);
+          if (dateISO >= isoStart7 && dateISO <= isoToday) {
+            syncedWeek += 1;
+            syncedMinutesWeek += a.duration_minutes || 0;
+          }
+        }
 
         setTotals({
           workoutsWeek,
@@ -128,10 +171,12 @@ function ProgressPage() {
           setsWeek,
           streak,
           weeklyTarget: 4,
+          syncedWeek,
+          syncedMinutesWeek,
         });
 
         // Recent activity log (top 10 across sources).
-        setRecent(buildActivityLog(sched, weights, foods).slice(0, 10));
+        setRecent(buildActivityLog(sched, weights, foods, synced).slice(0, 10));
 
         // Strength progression — top 3 exercises by recency.
         const series = buildWeightSeries(weights);
@@ -139,9 +184,22 @@ function ProgressPage() {
       } finally {
         if (!cancelled) setLoading(false);
       }
-    })();
+    };
+
+    load();
+
+    // Refetch when synced activities change (e.g. user imports a workout).
+    const off = onSyncedActivitiesChanged(() => {
+      if (reloadTimer) clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => {
+        if (!cancelled) load();
+      }, 150);
+    });
+
     return () => {
       cancelled = true;
+      if (reloadTimer) clearTimeout(reloadTimer);
+      off();
     };
   }, [nav]);
 
@@ -187,6 +245,22 @@ function ProgressPage() {
         <Stat icon={Flame} label="STREAK" value={totals.streak} sub="days" accent />
         <Stat icon={Dumbbell} label="SETS" value={totals.setsWeek} sub="this wk" />
       </div>
+
+      {totals.syncedWeek > 0 && (
+        <div
+          className="mt-2 rounded-xl px-3 py-2 flex items-center gap-2"
+          style={{
+            background: "oklch(0.18 0.04 50 / 0.35)",
+            border: "1px solid oklch(0.32 0.04 50 / 0.6)",
+          }}
+        >
+          <Watch size={12} style={{ color: "var(--color-ember)" }} />
+          <span className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground">
+            AUTO SYNCED · {totals.syncedWeek} WORKOUT{totals.syncedWeek === 1 ? "" : "S"}
+            {totals.syncedMinutesWeek > 0 ? ` · ${totals.syncedMinutesWeek} MIN` : ""}
+          </span>
+        </div>
+      )}
 
       {/* === Weekly Goal === */}
       <div
@@ -379,6 +453,7 @@ function buildActivityLog(
   sched: ScheduleDay[],
   weights: WeightLog[],
   foods: { eaten_on: string; name?: string }[],
+  synced: SyncedActivity[],
 ): ActivityRow[] {
   const rows: ActivityRow[] = [];
   for (const s of sched.filter((x) => x.completed)) {
@@ -405,7 +480,24 @@ function buildActivityLog(
       subtitle: "Food diary",
     });
   }
+  for (const a of synced) {
+    const dur = a.duration_minutes ? `${a.duration_minutes} min` : "";
+    const cal = a.calories ? ` · ${a.calories} kcal` : "";
+    const dist = a.distance_km ? ` · ${a.distance_km} km` : "";
+    const provider = (a.provider || "wearable").toString().replace("-", " ");
+    rows.push({
+      iso: isoToLocalDate(a.started_at),
+      kind: "synced",
+      title: capitalize(a.activity_type || "Workout"),
+      subtitle: `${dur}${cal}${dist} · ${provider}`.trim(),
+      autoSynced: true,
+    });
+  }
   return rows.sort((a, b) => (a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : 0));
+}
+
+function capitalize(s: string): string {
+  return s.length ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
 // ============= Subcomponents =============
@@ -529,7 +621,13 @@ function LegendDot({ tone }: { tone: "empty" | "lit" | "hot" }) {
 
 function ActivityItem({ row }: { row: ActivityRow }) {
   const Icon =
-    row.kind === "workout" ? Activity : row.kind === "weights" ? Dumbbell : Flame;
+    row.kind === "workout"
+      ? Activity
+      : row.kind === "weights"
+        ? Dumbbell
+        : row.kind === "synced"
+          ? Watch
+          : Flame;
   return (
     <div className="card-iron p-3 flex items-center gap-3">
       <div
@@ -539,8 +637,22 @@ function ActivityItem({ row }: { row: ActivityRow }) {
         <Icon size={14} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-display text-sm truncate">{row.title}</div>
-        <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mt-0.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className="text-display text-sm truncate">{row.title}</div>
+          {row.autoSynced && (
+            <span
+              className="text-stencil text-[8px] tracking-[0.2em] px-1.5 py-0.5 rounded shrink-0"
+              style={{
+                color: "var(--color-ember)",
+                background: "oklch(0.18 0.04 50 / 0.6)",
+                border: "1px solid oklch(0.40 0.06 50 / 0.6)",
+              }}
+            >
+              AUTO SYNCED
+            </span>
+          )}
+        </div>
+        <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mt-0.5 truncate">
           {row.subtitle}
         </div>
       </div>
