@@ -1,12 +1,13 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { Home, MessageSquare, Target, Activity, UtensilsCrossed } from "lucide-react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Home, MessageSquare, Target, UtensilsCrossed, Mic } from "lucide-react";
+import { useApp } from "../lib/store";
+import { buildDefaultSession, startLiveCoach } from "../lib/liveCoachLaunch";
 
 const items = [
   { to: "/home", label: "Home", icon: Home },
   { to: "/goals", label: "Goals", icon: Target },
   { to: "/nutrition", label: "Fuel", icon: UtensilsCrossed },
   { to: "/chat", label: "AI", icon: MessageSquare },
-  { to: "/score", label: "Score", icon: Activity },
 ] as const;
 
 export function BottomNav() {
