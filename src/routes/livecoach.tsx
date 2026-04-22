@@ -207,7 +207,22 @@ function PlanLiveCoachPage() {
   // Reset live rep count whenever the active set changes.
   useEffect(() => {
     setLiveReps(0);
+    lastVisionRepsRef.current = 0;
   }, [session.exerciseIndex, session.setIndex, session.phase]);
+
+  // Track when a new exercise becomes active so the report builder can capture it.
+  useEffect(() => {
+    if (!currentExercise) return;
+    const key = `${session.exerciseIndex}|${currentExercise.name}`;
+    if (lastTrackedExerciseRef.current === key) return;
+    lastTrackedExerciseRef.current = key;
+    reportRef.current.startExercise(
+      currentExercise.name,
+      detectType2(currentExercise.name),
+      effectiveTotalSets,
+      currentExercise.reps,
+    );
+  }, [currentExercise, session.exerciseIndex, effectiveTotalSets]);
 
   // Vision-driven coaching: rep callouts + form corrections.
   const handleVisionEvent = (e: VisionEvent) => {
