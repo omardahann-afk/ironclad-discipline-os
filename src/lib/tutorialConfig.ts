@@ -42,6 +42,15 @@ export const AUTO_WALKTHROUGH_STEPS: WalkthroughStep[] = [
     prefer: "top",
   },
   {
+    target: "home-coach",
+    title: "AI Coach",
+    whatItIs: "This is your AI coach.",
+    whyItMatters: "Ask questions, build workouts, get a plan, start training.",
+    whatToDoNext: "Tap here to open it.",
+    cta: "Got It",
+    prefer: "top",
+  },
+  {
     target: "nav-train",
     title: "Train",
     whatItIs: "Where you start workouts.",
@@ -400,11 +409,11 @@ export const MINI_TOURS: Record<MiniTourKey, MiniTour> = {
         prefer: "top",
       },
       {
-        target: "chat-upload",
-        title: "Upload or Create a Plan",
-        whatItIs: "Attach a trainer plan or ask AI to build one.",
+        target: "chat-input",
+        title: "Ask for a Plan",
+        whatItIs: "Ask AI to build a workout plan.",
         whyItMatters: "Plans become guided live workouts.",
-        whatToDoNext: "Tap upload or ask AI for a plan.",
+        whatToDoNext: "Try: \"Build me a 4-day strength plan.\"",
         prefer: "top",
       },
       {
