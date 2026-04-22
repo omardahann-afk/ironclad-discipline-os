@@ -30,6 +30,9 @@ export const Route = createFileRoute("/livecoach/reports")({
 function ReportsPage() {
   const navigate = useNavigate();
   const [reports, setReports] = useState<WorkoutReport[] | null>(null);
+  const reportsTip = useFeatureTip("reports");
+  const openReport = (id: string) =>
+    reportsTip.guard(() => navigate({ to: "/livecoach/report/$id", params: { id } }));
 
   // Wait for auth to hydrate before reading reports — the storage key
   // is scoped per signed-in user, so reading too early returns nothing.
@@ -144,12 +147,19 @@ function ReportsPage() {
 
             <div className="space-y-2">
               {reports.map((r) => (
-                <ReportCard key={r.id} report={r} />
+                <ReportCard key={r.id} report={r} onOpen={openReport} />
               ))}
             </div>
           </>
         )}
       </main>
+
+      <FeatureIntroSheet
+        open={reportsTip.tipOpen}
+        featureKey="reports"
+        onClose={reportsTip.closeTip}
+        onConfirm={reportsTip.confirmTip}
+      />
     </div>
   );
 }
@@ -165,17 +175,23 @@ function SummaryStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ReportCard({ report }: { report: WorkoutReport }) {
+function ReportCard({
+  report,
+  onOpen,
+}: {
+  report: WorkoutReport;
+  onOpen: (id: string) => void;
+}) {
   const sets = report.exercises.reduce((s, e) => s + e.setsCompleted, 0);
   const isAuto = report.mode === "auto";
   const summary = reportSummary(report);
   const issueCount = report.issues.length;
 
   return (
-    <Link
-      to="/livecoach/report/$id"
-      params={{ id: report.id }}
-      className="block rounded-2xl p-4 active:scale-[0.995] transition group"
+    <button
+      type="button"
+      onClick={() => onOpen(report.id)}
+      className="block w-full text-left rounded-2xl p-4 active:scale-[0.995] transition group"
       style={{
         background: "oklch(0.135 0.006 270)",
         border: "1px solid oklch(0.24 0.01 270)",
