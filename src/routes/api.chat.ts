@@ -51,14 +51,36 @@ const toneInstructions = {
 } as const;
 
 // Detect if the user is asking for a workout/program/plan.
+// PRIORITY RULE: any mention of workout/training/plan/routine/split/PPL/etc.
+// counts as a plan request. We never block a plan request based on tone.
 function isPlanRequest(msg: string): boolean {
   const m = msg.toLowerCase();
-  return (
-    /\b(workout|training|program|plan|routine|split|push.?pull|ppl|upper.?lower|full.?body)\b/.test(m) &&
-    /\b(give|build|make|create|generate|design|need|want|show|send|export|download)\b/.test(m) === false
-      ? /\b(workout|program|plan|routine|split)\b/.test(m)
-      : true
-  );
+  // Direct plan keywords — always plan mode.
+  if (
+    /\b(workout|training|program|routine|split|push.?pull|ppl|upper.?lower|full.?body|home workout|gym workout|weekly split|exercise plan|fitness plan|lifting plan)\b/.test(
+      m
+    )
+  ) {
+    return true;
+  }
+  // "plan" alone is too generic — pair with a fitness/action verb.
+  if (
+    /\bplan\b/.test(m) &&
+    /\b(workout|training|exercise|lift|gym|fitness|body|muscle|fat|cardio|strength|build|make|create|give|need|want)\b/.test(
+      m
+    )
+  ) {
+    return true;
+  }
+  // Action verb + body/fitness target without the word "plan".
+  if (
+    /\b(build|make|create|generate|design|give|show|send|need|want|export|download)\b.*\b(exercise|lift|gym|fitness|muscle|cardio|strength)\b/.test(
+      m
+    )
+  ) {
+    return true;
+  }
+  return false;
 }
 
 // Detect emotional struggle: stress, anxiety, burnout, breakup, lack of purpose, etc.
