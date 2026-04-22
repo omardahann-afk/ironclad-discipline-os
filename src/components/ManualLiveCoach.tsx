@@ -148,9 +148,14 @@ export function ManualLiveCoach() {
 
   // Vision-driven coaching
   const handleVisionEvent = (e: VisionEvent) => {
-    if (e.newRep) setLiveReps(e.reps);
+    if (e.qualityOk) reportRef.current.markVisionUsed();
+    if (e.newRep) {
+      setLiveReps(e.reps);
+      lastVisionRepsRef.current = e.reps;
+    }
     if (e.issue && active && !paused && !muted) {
       sayRef.current(e.issue.message);
+      reportRef.current.logIssue(e.issue.code, e.issue.message);
     }
   };
 
@@ -166,10 +171,15 @@ export function ManualLiveCoach() {
     const isFirst = !active;
     setActive({ name, type, startedAt: Date.now() });
     setLiveReps(0);
+    lastVisionRepsRef.current = 0;
     setCompletedSets(0);
     setShowSwitch(false);
     setTextInput("");
     setInputError(null);
+    // Track in report builder — closes the previous exercise automatically.
+    const plannedSets = clampInt(targetSets, 1, 20) ?? undefined;
+    const repsTarget = targetReps.trim() || undefined;
+    reportRef.current.startExercise(name, type, plannedSets, repsTarget);
     setTimeout(() => {
       if (isFirst) {
         sayRef.current(`Live coach engaged. ${name}. Lock in.`, true);
@@ -201,6 +211,16 @@ export function ManualLiveCoach() {
   const handleEnd = () => {
     stopSpeaking();
     clearManualSession();
+    // Finalize and save report. If the user never picked an exercise, skip saving.
+    const report = reportRef.current.finalize({
+      title: active ? `Manual · ${active.name}` : "Manual Session",
+      mode: "manual",
+    });
+    if (report.exercises.length > 0) {
+      saveReport(report);
+      navigate({ to: "/livecoach/report/$id", params: { id: report.id } });
+      return;
+    }
     navigate({ to: "/home" });
   };
 
@@ -222,7 +242,9 @@ export function ManualLiveCoach() {
   const handleLogSet = () => {
     if (!active) return;
     setCompletedSets((c) => c + 1);
+    reportRef.current.logSet(lastVisionRepsRef.current || undefined);
     setLiveReps(0);
+    lastVisionRepsRef.current = 0;
     sayRef.current(pickCue("setEnd"), true);
     if (restNum) {
       setTimeout(() => {
