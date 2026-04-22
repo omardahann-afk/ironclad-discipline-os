@@ -33,8 +33,9 @@ import {
   detectExerciseType,
   pickFormCue,
 } from "../lib/exerciseAwareness";
-import { CameraView } from "../components/CameraView";
+import { CameraView, type VisionEvent } from "../components/CameraView";
 import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
+import { isSupportedForVision } from "../lib/formAnalysis";
 
 export const Route = createFileRoute("/livecoach")({
   head: () => ({
@@ -115,6 +116,7 @@ function LiveCoachPage() {
   const [started, setStarted] = useState(false);
 
   const [cameraOn, setCameraOn] = useState(false);
+  const [liveReps, setLiveReps] = useState(0);
 
   // Load session from storage
   useEffect(() => {
@@ -178,31 +180,33 @@ function LiveCoachPage() {
   const currentExercise = day ? getCurrentExercise(day, session) : null;
   const nextExercise = day ? getNextExercise(day, session) : null;
 
-  // Patch totalSets when entering a new exercise
-  useEffect(() => {
-    if (currentExercise && session.totalSets !== currentExercise.sets) {
-      // mutate via reducer-style: we don't have a SET_TOTAL action, but we can reset the active state
-      // simplest: dispatch a synthetic update through RESET — but that resets everything.
-      // Instead, force totalSets via local correction in reducer-less side effect:
-      // Use a separate ref-driven dispatch:
-      dispatchSetTotal(currentExercise.sets);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.exerciseIndex, currentExercise?.sets]);
-
-  // Hack: piggyback on reducer with a one-off override
-  const [totalOverride, setTotalOverride] = useState<number | null>(null);
-  function dispatchSetTotal(n: number) {
-    setTotalOverride(n);
-  }
-  useEffect(() => {
-    if (totalOverride != null && session.totalSets !== totalOverride) {
-      // apply via FINISH_SET? no — directly mutate by re-running RESET_FOR_DAY would erase progress.
-      // Instead we leave totalSets stale; we use currentExercise.sets in the UI/logic below.
-    }
-  }, [totalOverride, session.totalSets]);
-
+  // We always derive total sets from the exercise definition — no extra state needed.
   const effectiveTotalSets = currentExercise?.sets ?? session.totalSets;
+
+  // Reset live rep count whenever the active set changes.
+  useEffect(() => {
+    setLiveReps(0);
+  }, [session.exerciseIndex, session.setIndex, session.phase]);
+
+  // Vision-driven coaching: rep callouts + form corrections.
+  const handleVisionEvent = (e: VisionEvent) => {
+    if (e.newRep) {
+      setLiveReps(e.reps);
+      const target = currentExercise ? parseRepTarget(currentExercise.reps) : null;
+      if (target?.kind === "count" && target.value > 0) {
+        const left = target.value - e.reps;
+        if (left === 2 || left === 1) {
+          sayRef.current(pickCue("repsLeft", left));
+        }
+      }
+    }
+    if (e.issue && session.phase === "active" && !paused && !muted) {
+      sayRef.current(e.issue.message);
+    }
+  };
+
+  const visionExercise =
+    currentExercise && isSupportedForVision(detectExerciseType(currentExercise.name));
 
   // Phase-driven cues
   const lastSpokenPhaseRef = useRef<string>("");
