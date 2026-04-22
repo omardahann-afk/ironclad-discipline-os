@@ -13,6 +13,16 @@ import { ShareTriggerBanner } from "../components/ShareTriggerBanner";
 import { InterruptionEngine } from "../components/InterruptionEngine";
 import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
 import { intensityLine, dailySeed } from "../lib/ironcladVoice";
+import { recordAction } from "../lib/actionLog";
+import { clearEscalation } from "../lib/escalation";
+
+const REWARD_LINES = [
+  "Good. That's control.",
+  "That's how it's built.",
+  "You execute. Remember that.",
+  "Locked. Move to the next.",
+  "Clean rep. Stack another.",
+];
 
 export const Route = createFileRoute("/home")({
   head: () => ({
