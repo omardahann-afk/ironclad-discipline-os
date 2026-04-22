@@ -280,6 +280,8 @@ function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: numb
     const cut = s.slice(0, maxChars);
     const lastBoundary = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
     s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
+  }
+  return s;
 }
 
 // Post-process: rewrite any score/threshold-shortfall numbers that don't
@@ -287,9 +289,9 @@ function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: numb
 // score from older turns. Live score is the single source of truth.
 function enforceScoreTruth(reply: string, liveScore: number, threshold: number): string {
   let out = reply;
-  // "Score 55/100", "score: 55/100", "scoring 55/100"
+  // "Score 55/100", "score: 55/100"
   out = out.replace(/\b(score[:\s]*)(\d{1,3})\s*\/\s*100\b/gi, (_m, p1) => `${p1}${liveScore}/100`);
-  // bare "55/100" (only when followed/preceded by score-ish context already handled, this catches loose form)
+  // bare "55/100"
   out = out.replace(/(^|\s)(\d{1,3})\s*\/\s*100\b/g, (m, lead, n) => {
     const v = parseInt(n, 10);
     if (v === liveScore || v < 0 || v > 100) return m;
@@ -301,8 +303,6 @@ function enforceScoreTruth(reply: string, liveScore: number, threshold: number):
     return `${shortfall} ${unit} ${tail}`;
   });
   return out;
-}
-  return s;
 }
 
 const planTool = {
