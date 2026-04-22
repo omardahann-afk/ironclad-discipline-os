@@ -337,14 +337,35 @@ export const Route = createFileRoute("/api/chat")({
             body.frequency_penalty = 0.5;
           }
 
-          const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(body),
-          });
+          let aiRes: Response;
+          try {
+            const aiController = new AbortController();
+            const aiTimeout = setTimeout(() => aiController.abort(), 40000);
+            try {
+              aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${apiKey}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify(body),
+                signal: aiController.signal,
+              });
+            } finally {
+              clearTimeout(aiTimeout);
+            }
+          } catch (fetchErr) {
+            console.error("AI gateway fetch failed", fetchErr);
+            const fallbackPayload: Record<string, unknown> = {
+              reply: FALLBACKS[tone],
+              fallback: true,
+            };
+            if (planMode) fallbackPayload.plan = basicFallbackPlan(context);
+            return new Response(JSON.stringify(fallbackPayload), {
+              status: 200,
+              headers: { "Content-Type": "application/json", ...CORS },
+            });
+          }
 
           if (aiRes.status === 429) {
             return new Response(
@@ -369,13 +390,21 @@ export const Route = createFileRoute("/api/chat")({
           if (!aiRes.ok) {
             const errTxt = await aiRes.text().catch(() => "");
             console.error("AI gateway error", aiRes.status, errTxt);
-            return new Response(JSON.stringify({ reply: FALLBACKS[tone], fallback: true }), {
+            const fallbackPayload: Record<string, unknown> = {
+              reply: FALLBACKS[tone],
+              fallback: true,
+            };
+            if (planMode) fallbackPayload.plan = basicFallbackPlan(context);
+            return new Response(JSON.stringify(fallbackPayload), {
               status: 200,
               headers: { "Content-Type": "application/json", ...CORS },
             });
           }
 
-          const data = (await aiRes.json()) as {
+          const data = (await aiRes.json().catch((e) => {
+            console.error("AI response parse error", e);
+            return null;
+          })) as {
             choices?: Array<{
               message?: {
                 content?: string;
@@ -384,9 +413,9 @@ export const Route = createFileRoute("/api/chat")({
                 }>;
               };
             }>;
-          };
+          } | null;
 
-          const choice = data.choices?.[0]?.message;
+          const choice = data?.choices?.[0]?.message;
           let plan: unknown = null;
           const toolCall = choice?.tool_calls?.find(
             (tc) => tc.function?.name === "emit_workout_plan"
@@ -402,6 +431,8 @@ export const Route = createFileRoute("/api/chat")({
           let rawReply = choice?.content?.trim() || "";
           if (!rawReply && plan) rawReply = "Plan ready. Open it. Execute.";
           if (!rawReply) rawReply = FALLBACKS[tone];
+          // If plan was requested but the tool didn't fire, give a basic fallback plan.
+          if (planMode && !plan) plan = basicFallbackPlan(context);
           const clampOpts =
             emotionalState === "crisis"
               ? { maxSentences: 5, maxChars: 420 }
@@ -418,7 +449,7 @@ export const Route = createFileRoute("/api/chat")({
           console.error("chat handler error", err);
           return new Response(
             JSON.stringify({
-              reply: "Comms failed. Don't wait on me — execute the next task.",
+              reply: "Brief signal drop. Hold the line — try again.",
               fallback: true,
             }),
             { status: 200, headers: { "Content-Type": "application/json", ...CORS } }
