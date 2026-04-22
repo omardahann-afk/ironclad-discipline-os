@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { Send, ArrowLeft, AlertCircle, Zap, Sliders } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
+import { CoachAvatar } from "../components/CoachAvatar";
 import { AuthGate } from "../components/AuthGate";
 import { supabase } from "../integrations/supabase/client";
 import { WorkoutPlanCard } from "../components/WorkoutPlanCard";
@@ -197,14 +198,7 @@ function Chat() {
           <ArrowLeft size={20} />
         </Link>
         <div className="flex-1 flex items-center gap-2.5">
-          <div
-            className="w-9 h-9 rounded-full flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, oklch(0.78 0.18 55), oklch(0.50 0.22 30))" }}
-          >
-            <span className="text-display text-sm" style={{ color: "oklch(0.13 0.005 270)" }}>
-              IC
-            </span>
-          </div>
+          <CoachAvatar size={36} />
           <div>
             <div className="text-display text-sm leading-tight">IRONCLAD</div>
             <div className="text-mono text-[10px] text-muted-foreground capitalize">
@@ -286,9 +280,10 @@ function Chat() {
           return (
             <div
               key={m.id}
-              className={`flex ${m.role === "user" ? "justify-end" : "justify-start"} slide-up`}
+              className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : "justify-start"} slide-up`}
             >
-              <div className={`${plan ? "max-w-[92%]" : "max-w-[80%]"} space-y-2`}>
+              {m.role === "ai" && <CoachAvatar size={28} />}
+              <div className={`${plan ? "max-w-[88%]" : "max-w-[78%]"} space-y-2`}>
                 {text && (
                   <div
                     className="px-4 py-3 rounded-2xl text-[15px] leading-relaxed"
@@ -320,7 +315,8 @@ function Chat() {
           );
         })}
         {typing && (
-          <div className="flex justify-start">
+          <div className="flex items-end gap-2 justify-start">
+            <CoachAvatar size={28} />
             <div
               className="px-4 py-3 rounded-2xl flex gap-1"
               style={{
