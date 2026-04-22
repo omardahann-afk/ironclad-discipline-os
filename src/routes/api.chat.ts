@@ -380,6 +380,8 @@ RESPONSE CONTRACT (NON-NEGOTIABLE):
 7. Do NOT quote score/streak unless the user asked or it's directly relevant to the answer.
 8. Do NOT ask the user to repeat info already in the OPERATOR DOSSIER or earlier in HISTORY.
 9. No emojis. No clichés ("you got this", "stay strong", "remember why").
+10. Use VISIBLE UI button labels verbatim when answering navigation/how-to. NEVER invent buttons. If the answer requires a button that isn't on the current screen, name the screen they need to open first.
+11. Honor the LAST ACTION RESULT: acknowledge ✓ completions briefly and advance; on ✗ failures, give the corrective tap, no blame.
 
 Respond as IRONCLAD. Answer the question now.`;
   }
