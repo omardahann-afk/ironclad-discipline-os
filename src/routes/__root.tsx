@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import appCss from "../styles.css?url";
 import { AppCtx, initialState, type AppState } from "../lib/store";
 import { BottomNav } from "../components/BottomNav";
+import { Toaster } from "../components/ui/sonner";
+import { useAiEvents } from "../hooks/useAiEvents";
 
 function NotFoundComponent() {
   return (
@@ -77,12 +79,30 @@ function RootComponent() {
 
   return (
     <AppCtx.Provider value={{ state, setState }}>
+      <AiEventsBridge />
       <div className="mx-auto max-w-md min-h-dvh">
         <div className={showNav ? "pb-28" : ""}>
           <Outlet />
         </div>
         {showNav && <BottomNav />}
       </div>
+      <Toaster
+        position="top-center"
+        theme="dark"
+        toastOptions={{
+          style: {
+            background: "oklch(0.17 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+            color: "oklch(0.95 0.01 270)",
+          },
+        }}
+      />
     </AppCtx.Provider>
   );
+}
+
+// Must live inside AppCtx.Provider to read state via useApp().
+function AiEventsBridge() {
+  useAiEvents();
+  return null;
 }
