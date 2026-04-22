@@ -16,6 +16,7 @@ export const Route = createFileRoute("/home")({
 
 function Home() {
   const { state, setState } = useApp();
+  const [sheetOpen, setSheetOpen] = useState(false);
   if (!state.onboarded) return <Navigate to="/" />;
   if (state.lastLockInDate !== todayStr()) return <Navigate to="/lockin" />;
 
