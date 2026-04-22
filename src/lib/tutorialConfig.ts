@@ -1,24 +1,13 @@
 // Central content config for the tutorial system.
-// Editing copy or adding new features should happen here, not inside
-// component files. Keep copy short — 2-3 lines max per item.
-
 import type { FeatureTipKey } from "./tutorialState";
 
 export type WalkthroughStep = {
   /** Stable selector matching a `data-tutorial="..."` attribute on the target. */
   target: string;
   title: string;
-  /** 1-2 short lines max. Action-driven, not descriptive. */
   description: string;
-  /** CTA label on the primary button. */
   cta: string;
-  /**
-   * If true, the "Next" button is hidden and the user MUST tap the
-   * highlighted element itself to advance. The walkthrough listens for
-   * a click on the target and continues after the user's own tap fires.
-   */
   requireTap?: boolean;
-  /** Optional preferred placement; auto-position will override when needed. */
   prefer?: "top" | "bottom";
 };
 
@@ -39,17 +28,24 @@ export const AUTO_WALKTHROUGH_STEPS: WalkthroughStep[] = [
     prefer: "top",
   },
   {
-    target: "home-score",
-    title: "That's How It Works",
-    description: "You take action → it tracks → you improve.",
+    target: "nav-live",
+    title: "Training Modes",
+    description: "Train Live for real-time coaching, or log manually as you go.",
+    cta: "Got It",
+    prefer: "top",
+  },
+  {
+    target: "nav-progress",
+    title: "Tracking",
+    description: "Reports, weights, and progress live here. Your work, measured.",
     cta: "Continue",
-    prefer: "bottom",
+    prefer: "top",
   },
   {
     target: "home-coach",
     title: "Your Coach",
     description: "Use this when you need direction or a push.",
-    cta: "Got It",
+    cta: "Done",
     prefer: "top",
   },
 ];
@@ -59,7 +55,18 @@ export type FeatureTip = {
   title: string;
   description: string;
   cta: string;
-  icon?: "history" | "hand" | "mic" | "chat" | "ring" | "report";
+  icon?:
+    | "history"
+    | "hand"
+    | "mic"
+    | "chat"
+    | "ring"
+    | "report"
+    | "calendar"
+    | "utensils"
+    | "chart"
+    | "dumbbell"
+    | "logout";
 };
 
 export const FEATURE_TIPS: Record<FeatureTipKey, FeatureTip> = {
@@ -74,24 +81,21 @@ export const FEATURE_TIPS: Record<FeatureTipKey, FeatureTip> = {
   manualMode: {
     key: "manualMode",
     title: "Manual Mode",
-    description:
-      "Log your sets while you train. Start by picking an exercise.",
+    description: "Log your sets while you train. Start by picking an exercise.",
     cta: "Pick Exercise",
     icon: "hand",
   },
   trainLive: {
     key: "trainLive",
     title: "Train Live",
-    description:
-      "Get real-time guidance while training. Log as you go.",
+    description: "Get real-time guidance while training. Log as you go.",
     cta: "Start Session",
     icon: "mic",
   },
   aiCoach: {
     key: "aiCoach",
     title: "AI Coach",
-    description:
-      "Use this when you're stuck. It guides based on your behavior.",
+    description: "Use this when you're stuck. It guides based on your behavior.",
     cta: "Open Coach",
     icon: "chat",
   },
@@ -106,9 +110,43 @@ export const FEATURE_TIPS: Record<FeatureTipKey, FeatureTip> = {
   reports: {
     key: "reports",
     title: "Reports",
-    description:
-      "See what worked and what to improve after each session.",
+    description: "See what worked and what to improve after each session.",
     cta: "View Report",
     icon: "report",
+  },
+  schedule: {
+    key: "schedule",
+    title: "Training Schedule",
+    description: "Plan your workouts for the next days and stay consistent.",
+    cta: "Edit Schedule",
+    icon: "calendar",
+  },
+  food: {
+    key: "food",
+    title: "Food Diary",
+    description: "Log what you eat or use it as a simple daily journal.",
+    cta: "Add Entry",
+    icon: "utensils",
+  },
+  analytics: {
+    key: "analytics",
+    title: "Progress",
+    description: "Track your consistency and improvement over time.",
+    cta: "View Progress",
+    icon: "chart",
+  },
+  weights: {
+    key: "weights",
+    title: "Strength Progress",
+    description: "Track the weights you use to see how you improve.",
+    cta: "Log Weights",
+    icon: "dumbbell",
+  },
+  logout: {
+    key: "logout",
+    title: "Account",
+    description: "Manage your account and log out safely here.",
+    cta: "Open Settings",
+    icon: "logout",
   },
 };
