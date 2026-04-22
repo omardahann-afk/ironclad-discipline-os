@@ -258,8 +258,8 @@ export const Route = createFileRoute("/api/chat")({
           const data = (await aiRes.json()) as {
             choices?: Array<{ message?: { content?: string } }>;
           };
-          const raw = data.choices?.[0]?.message?.content?.trim() || FALLBACKS[tone];
-          const reply = clampReply(raw);
+          const rawReply = data.choices?.[0]?.message?.content?.trim() || FALLBACKS[tone];
+          const reply = clampReply(rawReply);
 
           return new Response(JSON.stringify({ reply, fallback: false }), {
             status: 200,
