@@ -1,0 +1,221 @@
+import { useEffect, useRef } from "react";
+import { supabase } from "../integrations/supabase/client";
+import { useApp, todayStr, type AppState, type Goal, type ChatMessage, type AiTone } from "../lib/store";
+
+/**
+ * Bridges Supabase data into the AppCtx (which the rest of the app already reads
+ * via useApp). Runs at the root, inside AppCtx.Provider.
+ *
+ * - Watches auth state. On session, hydrates state from DB.
+ * - Persists meaningful changes back to DB (profile + goals).
+ * - On sign out, resets to a clean unauthenticated state.
+ */
+export function useSupabaseSync() {
+  const { state, setState } = useApp();
+  const userIdRef = useRef<string | null>(null);
+  const hydratedRef = useRef(false);
+  const lastPersistRef = useRef<string>("");
+
+  // ---- Auth listener: hydrate / clear on session changes ----
+  useEffect(() => {
+    let alive = true;
+
+    const hydrate = async (userId: string) => {
+      hydratedRef.current = false;
+
+      const today = todayStr();
+      const [profileRes, goalsRes, historyRes, messagesRes] = await Promise.all([
+        supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle(),
+        supabase.from("user_goals").select("*").eq("user_id", userId).order("position"),
+        supabase
+          .from("daily_checkins")
+          .select("date, score")
+          .eq("user_id", userId)
+          .order("date", { ascending: false })
+          .limit(7),
+        supabase
+          .from("ai_messages")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: true })
+          .limit(100),
+      ]);
+
+      if (!alive) return;
+
+      const profile = profileRes.data;
+      const goalsRows = goalsRes.data ?? [];
+      const checkins = (historyRes.data ?? []).slice().reverse(); // oldest -> newest
+      const messageRows = messagesRes.data ?? [];
+
+      // Build goals; mark completed if completed_on === today
+      const goals: Goal[] = goalsRows.map((g: any) => ({
+        id: g.slug,
+        title: g.title,
+        target: g.target,
+        weight: g.weight,
+        critical: g.critical,
+        icon: g.icon,
+        completed: g.completed_on === today,
+      }));
+
+      // Build 7-day chart: pad to 7 entries with day labels
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const last7: { day: string; score: number }[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = d.toISOString().slice(0, 10);
+        const isToday = i === 0;
+        const label = isToday ? "Today" : days[d.getDay()];
+        const found = checkins.find((c) => c.date === iso);
+        last7.push({ day: label, score: found?.score ?? 0 });
+      }
+
+      const messages: ChatMessage[] = messageRows.map((m: any) => ({
+        id: m.id,
+        role: m.role as "user" | "ai",
+        content: m.content,
+        timestamp: new Date(m.created_at).getTime(),
+      }));
+
+      const next: AppState = {
+        onboarded: !!profile?.onboarded,
+        name: profile?.name ?? "",
+        mission: profile?.mission ?? "",
+        tone: (profile?.tone as AiTone) ?? "commander",
+        threshold: profile?.threshold ?? 75,
+        goals,
+        currentStreak: profile?.current_streak ?? 0,
+        bestStreak: profile?.best_streak ?? 0,
+        scoreHistory: last7,
+        messages: messages.length
+          ? messages
+          : [
+              {
+                id: crypto.randomUUID(),
+                role: "ai",
+                content:
+                  "You opened the app. Good. That's the easy part. Now lock in the day. What's the first move?",
+                timestamp: Date.now(),
+              },
+            ],
+        lastLockInDate: profile?.last_lockin_date ?? null,
+        startDate: profile?.start_date ?? today,
+      };
+
+      setState(next);
+      // Snapshot what we just hydrated so we don't immediately push it back
+      lastPersistRef.current = serializeForPersist(next);
+      hydratedRef.current = true;
+    };
+
+    const clear = () => {
+      hydratedRef.current = false;
+      lastPersistRef.current = "";
+      setState({
+        onboarded: false,
+        name: "",
+        mission: "",
+        tone: "commander",
+        threshold: 75,
+        goals: [],
+        currentStreak: 0,
+        bestStreak: 0,
+        scoreHistory: [],
+        messages: [],
+        lastLockInDate: null,
+        startDate: todayStr(),
+      });
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      const uid = data.session?.user?.id ?? null;
+      userIdRef.current = uid;
+      if (uid) hydrate(uid);
+      else clear();
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+      const uid = session?.user?.id ?? null;
+      const prev = userIdRef.current;
+      userIdRef.current = uid;
+      if (uid && uid !== prev) hydrate(uid);
+      if (!uid && prev) clear();
+    });
+
+    return () => {
+      alive = false;
+      sub.subscription.unsubscribe();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- Debounced persistence: profile + goal completions ----
+  useEffect(() => {
+    if (!hydratedRef.current || !userIdRef.current) return;
+
+    const snapshot = serializeForPersist(state);
+    if (snapshot === lastPersistRef.current) return;
+
+    const uid = userIdRef.current;
+    const handle = setTimeout(async () => {
+      lastPersistRef.current = snapshot;
+
+      // Persist profile fields
+      await supabase
+        .from("profiles")
+        .update({
+          name: state.name,
+          mission: state.mission,
+          tone: state.tone,
+          threshold: state.threshold,
+          onboarded: state.onboarded,
+          current_streak: state.currentStreak,
+          best_streak: state.bestStreak,
+          last_lockin_date: state.lastLockInDate,
+          start_date: state.startDate,
+        })
+        .eq("user_id", uid);
+
+      // Persist goal weights/critical flags + today's completion state
+      const today = todayStr();
+      await Promise.all(
+        state.goals.map((g) =>
+          supabase
+            .from("user_goals")
+            .update({
+              weight: g.weight,
+              critical: g.critical,
+              completed_on: g.completed ? today : null,
+            })
+            .eq("user_id", uid)
+            .eq("slug", g.id)
+        )
+      );
+    }, 400);
+
+    return () => clearTimeout(handle);
+  }, [state]);
+}
+
+// Stringify only the fields we persist so we avoid loops on volatile fields
+function serializeForPersist(s: AppState): string {
+  return JSON.stringify({
+    name: s.name,
+    mission: s.mission,
+    tone: s.tone,
+    threshold: s.threshold,
+    onboarded: s.onboarded,
+    currentStreak: s.currentStreak,
+    bestStreak: s.bestStreak,
+    lastLockInDate: s.lastLockInDate,
+    startDate: s.startDate,
+    goals: s.goals.map((g) => ({
+      id: g.id,
+      weight: g.weight,
+      critical: g.critical,
+      completed: g.completed,
+    })),
+  });
+}
