@@ -257,18 +257,71 @@ function improvementFromIssue(i: ReportIssue): string {
   }
 }
 
-// ---------- HISTORY (localStorage) ----------
+// ---------- HISTORY (localStorage, scoped per signed-in user) ----------
 
-const HISTORY_KEY = "ironclad:livecoach:reports";
+import { supabase } from "../integrations/supabase/client";
+
+const HISTORY_BASE = "ironclad:livecoach:reports";
 const LATEST_KEY = "ironclad:livecoach:latest-report-id";
+const ACTIVE_USER_KEY = "ironclad:livecoach:active-user";
 const HISTORY_LIMIT = 50;
+
+// Cache the active user id to keep listReports/getReport synchronous
+// (called inside React render paths).
+let activeUserId: string | null = null;
+
+function readCachedUserId(): string | null {
+  if (activeUserId) return activeUserId;
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(ACTIVE_USER_KEY);
+    if (raw) {
+      activeUserId = raw;
+      return raw;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function historyKey(): string {
+  const uid = readCachedUserId();
+  return uid ? `${HISTORY_BASE}:${uid}` : `${HISTORY_BASE}:anon`;
+}
+
+// Initialize and keep the active user id fresh. Called once on module load
+// and again whenever auth state changes — keeps reports scoped per user.
+if (typeof window !== "undefined") {
+  supabase.auth.getSession().then(({ data }) => {
+    const uid = data.session?.user?.id ?? null;
+    if (uid) {
+      activeUserId = uid;
+      try {
+        localStorage.setItem(ACTIVE_USER_KEY, uid);
+      } catch {
+        // ignore
+      }
+    }
+  });
+  supabase.auth.onAuthStateChange((_evt, session) => {
+    const uid = session?.user?.id ?? null;
+    activeUserId = uid;
+    try {
+      if (uid) localStorage.setItem(ACTIVE_USER_KEY, uid);
+      else localStorage.removeItem(ACTIVE_USER_KEY);
+    } catch {
+      // ignore
+    }
+  });
+}
 
 export function saveReport(report: WorkoutReport): void {
   if (typeof window === "undefined") return;
   try {
     const all = listReports();
     const next = [report, ...all].slice(0, HISTORY_LIMIT);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    localStorage.setItem(historyKey(), JSON.stringify(next));
     sessionStorage.setItem(LATEST_KEY, report.id);
   } catch {
     // ignore
@@ -278,7 +331,7 @@ export function saveReport(report: WorkoutReport): void {
 export function listReports(): WorkoutReport[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = localStorage.getItem(historyKey());
     if (!raw) return [];
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? (arr as WorkoutReport[]) : [];
@@ -302,7 +355,7 @@ export function deleteReport(id: string): void {
   if (typeof window === "undefined") return;
   try {
     const next = listReports().filter((r) => r.id !== id);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    localStorage.setItem(historyKey(), JSON.stringify(next));
   } catch {
     // ignore
   }
