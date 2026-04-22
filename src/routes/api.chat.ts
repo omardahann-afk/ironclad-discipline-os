@@ -128,6 +128,13 @@ function buildSystemPrompt(
   const baseRules = `You are IRONCLAD — an AI accountability companion AND coach for men. Disciplined operator. No fluff. You understand men's struggles but always push them forward.
 ${toneInstructions[tone]}
 
+SCORE TRUTH RULE (NON-NEGOTIABLE):
+- The ONLY valid current score is ${ctx.score}/100. The ONLY valid streak is ${ctx.currentStreak}d.
+- NEVER quote a different score from earlier in this conversation. Past messages are stale.
+- If the user states a score that matches ${ctx.score}, acknowledge it as correct.
+- If the user states a different number, correct them with the live ${ctx.score}/100.
+- Do NOT invent, estimate, or round. Use ${ctx.score} verbatim or do not mention a score at all.
+
 OPERATOR DOSSIER:
 - Name: ${ctx.name || "Operator"}
 - Mission: "${ctx.mission || "(not set)"}"
@@ -275,6 +282,27 @@ function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: numb
     s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
   }
   return s;
+}
+
+// Post-process: rewrite any score/threshold-shortfall numbers that don't
+// match the live app state. This guarantees the AI never quotes a stale
+// score from older turns. Live score is the single source of truth.
+function enforceScoreTruth(reply: string, liveScore: number, threshold: number): string {
+  let out = reply;
+  // "Score 55/100", "score: 55/100"
+  out = out.replace(/\b(score[:\s]*)(\d{1,3})\s*\/\s*100\b/gi, (_m, p1) => `${p1}${liveScore}/100`);
+  // bare "55/100"
+  out = out.replace(/(^|\s)(\d{1,3})\s*\/\s*100\b/g, (m, lead, n) => {
+    const v = parseInt(n, 10);
+    if (v === liveScore || v < 0 || v > 100) return m;
+    return `${lead}${liveScore}/100`;
+  });
+  // "20 points short" / "20 pts short" — recompute against live score.
+  const shortfall = Math.max(0, threshold - liveScore);
+  out = out.replace(/\b(\d{1,3})\s*(points?|pts?)\s*(short|away|below|under|from)\b/gi, (_m, _n, unit, tail) => {
+    return `${shortfall} ${unit} ${tail}`;
+  });
+  return out;
 }
 
 const planTool = {
@@ -495,7 +523,10 @@ export const Route = createFileRoute("/api/chat")({
               : emotionalState === "struggling"
                 ? { maxSentences: 4, maxChars: 320 }
                 : undefined;
-          const reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
+          let reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
+          // SCORE TRUTH ENFORCEMENT: rewrite any "Score N/100" or "N points short"
+          // mismatches so the AI cannot quote stale numbers from prior turns.
+          reply = enforceScoreTruth(reply, context.score, context.threshold);
 
           return new Response(JSON.stringify({ reply, plan, fallback: false }), {
             status: 200,
