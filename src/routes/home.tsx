@@ -134,6 +134,56 @@ function Home() {
         </div>
       </Link>
 
+      {/* Next Move — live, single recommended action */}
+      {next ? (
+        <button
+          onClick={() => toggle(next.id)}
+          className="mt-3 w-full text-left rounded-2xl p-4 flex items-center gap-3 active:scale-[0.99] transition"
+          style={{
+            background:
+              "linear-gradient(135deg, oklch(0.19 0.012 270) 0%, oklch(0.15 0.008 270) 100%)",
+            border: `1px solid ${next.critical ? "oklch(0.55 0.18 30 / 0.5)" : "oklch(0.30 0.01 270)"}`,
+          }}
+        >
+          <div
+            className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+            style={{
+              background: next.critical
+                ? "oklch(0.62 0.22 25 / 0.18)"
+                : "oklch(0.72 0.20 55 / 0.18)",
+              color: next.critical ? "oklch(0.78 0.20 30)" : "var(--color-ember)",
+            }}
+          >
+            <Zap size={20} strokeWidth={2.5} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
+              Next Move {next.critical && "· Critical"}
+            </div>
+            <div className="text-display text-base mt-0.5 truncate">
+              {next.title} <span className="text-muted-foreground font-normal">— {next.target}</span>
+            </div>
+          </div>
+          <div
+            className="text-stencil text-[10px] px-2 py-1 rounded shrink-0"
+            style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
+          >
+            +{next.weight}
+          </div>
+        </button>
+      ) : (
+        <div
+          className="mt-3 rounded-2xl p-4 text-display text-sm"
+          style={{
+            background: "oklch(0.17 0.006 270)",
+            border: "1px solid oklch(0.27 0.008 270)",
+            color: "var(--color-success)",
+          }}
+        >
+          All goals closed. Hold the standard.
+        </div>
+      )}
+
       {/* goals */}
       <div className="mt-6 flex items-center justify-between">
         <div className="text-stencil text-xs">Today's Goals</div>
