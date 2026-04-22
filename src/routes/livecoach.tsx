@@ -36,6 +36,8 @@ import {
 import { CameraView, type VisionEvent } from "../components/CameraView";
 import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 import { isSupportedForVision } from "../lib/formAnalysis";
+import { isManualSessionPending } from "../lib/liveCoachLaunch";
+import { ManualLiveCoach } from "../components/ManualLiveCoach";
 
 export const Route = createFileRoute("/livecoach")({
   head: () => ({
@@ -107,6 +109,17 @@ function reducer(state: SessionState, action: Action): SessionState {
 }
 
 function LiveCoachPage() {
+  // Decide rendering mode once on mount: manual (free-flow) vs plan-based.
+  const [mode, setMode] = useState<"loading" | "manual" | "plan">("loading");
+  useEffect(() => {
+    setMode(isManualSessionPending() ? "manual" : "plan");
+  }, []);
+  if (mode === "loading") return null;
+  if (mode === "manual") return <ManualLiveCoach />;
+  return <PlanLiveCoachPage />;
+}
+
+function PlanLiveCoachPage() {
   const navigate = useNavigate();
   const [stored, setStored] = useState<StoredSession | null>(null);
   const [muted, setMuted] = useState(false);
@@ -334,18 +347,35 @@ function LiveCoachPage() {
         <div className="text-stencil text-xs text-muted-foreground">NO SESSION LOADED</div>
         <h1 className="text-display text-xl">Live Coach needs a workout</h1>
         <p className="text-mono text-xs text-muted-foreground max-w-xs">
-          Open a workout plan from chat and tap "Start Live Coach" to begin.
+          Pick a workout plan from chat — or jump straight in with manual mode and tell IRONCLAD what you're doing.
         </p>
-        <button
-          onClick={() => navigate({ to: "/chat" })}
-          className="mt-4 px-5 py-2.5 rounded-lg text-mono text-[11px]"
-          style={{
-            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-            color: "oklch(0.13 0.005 270)",
-          }}
-        >
-          GO TO CHAT
-        </button>
+        <div className="mt-4 grid grid-cols-1 gap-2 w-full max-w-xs">
+          <button
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                sessionStorage.setItem("ironclad:livecoach:manual", "1");
+              }
+              window.location.reload();
+            }}
+            className="px-5 py-3 rounded-lg text-mono text-[11px]"
+            style={{
+              background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+              color: "oklch(0.13 0.005 270)",
+            }}
+          >
+            START MANUAL MODE
+          </button>
+          <button
+            onClick={() => navigate({ to: "/chat" })}
+            className="px-5 py-2.5 rounded-lg text-mono text-[11px]"
+            style={{
+              background: "oklch(0.18 0.008 270)",
+              border: "1px solid oklch(0.30 0.01 270)",
+            }}
+          >
+            BUILD A PLAN IN CHAT
+          </button>
+        </div>
       </div>
     );
   }

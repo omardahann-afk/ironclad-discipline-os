@@ -6,14 +6,34 @@ import type { WorkoutPlan, WorkoutDay } from "./workoutPlan";
 import type { TrainingPrefs } from "./store";
 
 const STORAGE_KEY = "ironclad:livecoach:session";
+const MANUAL_KEY = "ironclad:livecoach:manual";
 const FIRST_RUN_KEY = "ironclad:livecoach:seen-hint";
 
 export function startLiveCoach(plan: WorkoutPlan, dayIndex = 0) {
   if (typeof window === "undefined") return;
+  sessionStorage.removeItem(MANUAL_KEY);
   sessionStorage.setItem(
     STORAGE_KEY,
     JSON.stringify({ plan, dayIndex }),
   );
+}
+
+// Mark the next /livecoach visit as a free-form manual session
+// (no plan, no rigid set tracking).
+export function startManualLiveCoach() {
+  if (typeof window === "undefined") return;
+  sessionStorage.removeItem(STORAGE_KEY);
+  sessionStorage.setItem(MANUAL_KEY, "1");
+}
+
+export function isManualSessionPending(): boolean {
+  if (typeof window === "undefined") return false;
+  return sessionStorage.getItem(MANUAL_KEY) === "1";
+}
+
+export function clearManualSession() {
+  if (typeof window === "undefined") return;
+  sessionStorage.removeItem(MANUAL_KEY);
 }
 
 export function markHintSeen() {
