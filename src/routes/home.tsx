@@ -184,7 +184,7 @@ function Home() {
           </div>
         </div>
       )}
-      <div className="mt-6 card-iron p-6 flex flex-col items-center">
+      <div data-tour="score" className="mt-6 card-iron p-6 flex flex-col items-center">
         <ScoreRing score={score} threshold={state.threshold} />
         {/* live status pill */}
         <div
