@@ -14,7 +14,150 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ai_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_checkins: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          missed_criticals: string[]
+          score: number
+          secured: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          missed_criticals?: string[]
+          score?: number
+          secured?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          missed_criticals?: string[]
+          score?: number
+          secured?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          best_streak: number
+          created_at: string
+          current_streak: number
+          last_lockin_date: string | null
+          mission: string
+          name: string
+          onboarded: boolean
+          start_date: string
+          threshold: number
+          tone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          best_streak?: number
+          created_at?: string
+          current_streak?: number
+          last_lockin_date?: string | null
+          mission?: string
+          name?: string
+          onboarded?: boolean
+          start_date?: string
+          threshold?: number
+          tone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          best_streak?: number
+          created_at?: string
+          current_streak?: number
+          last_lockin_date?: string | null
+          mission?: string
+          name?: string
+          onboarded?: boolean
+          start_date?: string
+          threshold?: number
+          tone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_goals: {
+        Row: {
+          completed_on: string | null
+          created_at: string
+          critical: boolean
+          icon: string
+          id: string
+          position: number
+          slug: string
+          target: string
+          title: string
+          updated_at: string
+          user_id: string
+          weight: number
+        }
+        Insert: {
+          completed_on?: string | null
+          created_at?: string
+          critical?: boolean
+          icon?: string
+          id?: string
+          position?: number
+          slug: string
+          target?: string
+          title: string
+          updated_at?: string
+          user_id: string
+          weight?: number
+        }
+        Update: {
+          completed_on?: string | null
+          created_at?: string
+          critical?: boolean
+          icon?: string
+          id?: string
+          position?: number
+          slug?: string
+          target?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          weight?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
