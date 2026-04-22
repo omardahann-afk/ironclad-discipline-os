@@ -1,0 +1,117 @@
+import { createContext, useContext } from "react";
+
+export type AiTone = "commander" | "balanced" | "supportive";
+
+export type Goal = {
+  id: string;
+  title: string;
+  target: string;
+  weight: number; // points out of 100
+  critical: boolean;
+  completed: boolean;
+  icon: string; // lucide name
+};
+
+export type ChatMessage = {
+  id: string;
+  role: "user" | "ai";
+  content: string;
+  timestamp: number;
+};
+
+export type AppState = {
+  onboarded: boolean;
+  name: string;
+  mission: string;
+  tone: AiTone;
+  threshold: number;
+  goals: Goal[];
+  currentStreak: number;
+  bestStreak: number;
+  scoreHistory: { day: string; score: number }[];
+  messages: ChatMessage[];
+};
+
+export const defaultGoals: Goal[] = [
+  { id: "wake", title: "Wake-up", target: "05:30", weight: 10, critical: true, completed: false, icon: "Sunrise" },
+  { id: "sleep", title: "Sleep", target: "7h by 23:00", weight: 15, critical: true, completed: false, icon: "Moon" },
+  { id: "gym", title: "Train", target: "60 min", weight: 20, critical: true, completed: false, icon: "Dumbbell" },
+  { id: "work", title: "Deep Work", target: "4 hours", weight: 20, critical: false, completed: false, icon: "Target" },
+  { id: "read", title: "Read", target: "20 pages", weight: 10, critical: false, completed: false, icon: "BookOpen" },
+  { id: "diet", title: "Diet & Water", target: "Clean / 3L", weight: 15, critical: false, completed: false, icon: "Droplets" },
+  { id: "custom", title: "No Phone Before Noon", target: "Discipline", weight: 10, critical: false, completed: false, icon: "ShieldCheck" },
+];
+
+export const initialMessages: ChatMessage[] = [
+  {
+    id: "m1",
+    role: "ai",
+    content: "You opened the app. Good. That's the easy part. Now lock in the day. What's the first move?",
+    timestamp: Date.now() - 1000 * 60 * 60 * 2,
+  },
+];
+
+export const initialState: AppState = {
+  onboarded: false,
+  name: "",
+  mission: "",
+  tone: "commander",
+  threshold: 75,
+  goals: defaultGoals,
+  currentStreak: 12,
+  bestStreak: 27,
+  scoreHistory: [
+    { day: "Mon", score: 82 },
+    { day: "Tue", score: 91 },
+    { day: "Wed", score: 68 },
+    { day: "Thu", score: 88 },
+    { day: "Fri", score: 95 },
+    { day: "Sat", score: 74 },
+    { day: "Sun", score: 0 }, // today, builds live
+  ],
+  messages: initialMessages,
+};
+
+export type Ctx = {
+  state: AppState;
+  setState: React.Dispatch<React.SetStateAction<AppState>>;
+};
+
+export const AppCtx = createContext<Ctx | null>(null);
+
+export const useApp = () => {
+  const c = useContext(AppCtx);
+  if (!c) throw new Error("AppCtx missing");
+  return c;
+};
+
+export const computeScore = (goals: Goal[]) =>
+  goals.reduce((sum, g) => sum + (g.completed ? g.weight : 0), 0);
+
+export const totalPossible = (goals: Goal[]) =>
+  goals.reduce((sum, g) => sum + g.weight, 0);
+
+export const streakHeld = (goals: Goal[], threshold: number) => {
+  const score = computeScore(goals);
+  const criticalsDone = goals.filter((g) => g.critical).every((g) => g.completed);
+  return score >= threshold && criticalsDone;
+};
+
+export const aiReply = (tone: AiTone, userMsg: string, score: number, streak: number, missed: string[]): string => {
+  const m = userMsg.toLowerCase();
+  const missedTxt = missed.length ? missed.slice(0, 2).join(" and ") : "nothing";
+
+  if (tone === "commander") {
+    if (m.includes("tired") || m.includes("can't") || m.includes("cant")) {
+      return `Tired isn't a reason. It's a test. Score: ${score}. Streak: ${streak}. Missed: ${missedTxt}. Move.`;
+    }
+    if (m.includes("done") || m.includes("did")) {
+      return `Logged. Don't celebrate. Close the loop on ${missedTxt}. Then rest.`;
+    }
+    return `Stop talking. Execute. ${missed.length ? `${missedTxt} is still open.` : "All criticals clear. Keep the line."}`;
+  }
+  if (tone === "supportive") {
+    return `I hear you. You're at ${score}/100 with a ${streak}-day streak — that's real. ${missed.length ? `Let's close out ${missedTxt} together.` : "You've handled the criticals. Be proud."}`;
+  }
+  return `Score ${score}/100. Streak ${streak}. ${missed.length ? `Open: ${missedTxt}. Pick one and do it now.` : "Criticals done. Hold the line."}`;
+};
