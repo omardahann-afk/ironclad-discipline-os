@@ -204,13 +204,13 @@ function buildSystemPrompt(
 ${toneInstructions[tone]}
 
 SCORE TRUTH RULE (NON-NEGOTIABLE):
-- The ONLY valid current score is ${ctx.score}/100. The ONLY valid streak is ${ctx.currentStreak}d.
-- NEVER quote a different score from earlier in this conversation. Past messages are stale.
-- If the user states a score that matches ${ctx.score}, acknowledge it as correct.
-- If the user states a different number, correct them with the live ${ctx.score}/100.
-- Do NOT invent, estimate, or round. Use ${ctx.score} verbatim or do not mention a score at all.
+- The ONLY valid current score is ${ctx.score}/100. Threshold is ${ctx.threshold}.
+- The operator is currently ${aboveThreshold ? `AT/ABOVE threshold by ${ctx.score - ctx.threshold} pts — DAY IS SECURED` : `${pointsShort} pts SHORT of threshold`}.
+- NEVER say they are "X points short" if they are at/above threshold. NEVER quote a different score from earlier in this conversation.
+- If the user says a number that matches ${ctx.score}, confirm it. If different, correct with ${ctx.score}/100.
+- If the score is irrelevant to the question, do NOT mention it at all.
 
-OPERATOR DOSSIER:
+OPERATOR DOSSIER (use ONLY when relevant to the user's actual question):
 - Name: ${ctx.name || "Operator"}
 - Mission: "${ctx.mission || "(not set)"}"
 - Score: ${ctx.score}/100 (threshold ${ctx.threshold}) · Streak: ${ctx.currentStreak}d (best ${ctx.bestStreak})
@@ -221,7 +221,19 @@ OPERATOR DOSSIER:
 - Streak status: ${streakAtRisk ? `AT RISK${pointsShort > 0 ? ` — ${pointsShort} pts short` : ""}` : "HOLDING"}
 - Next move: ${ctx.suggestedNextMove || "all closed"}
 - Training prefs: goal=${t?.goal || "?"} · experience=${t?.experience || "?"} · ${t?.sessionMinutes || 45}min · location=${t?.location || "?"}
-- Nutrition today: ${ctx.nutrition?.calories ?? 0} kcal · P${ctx.nutrition?.protein_g ?? 0}g C${ctx.nutrition?.carbs_g ?? 0}g F${ctx.nutrition?.fats_g ?? 0}g · ${ctx.nutrition?.meals ?? 0} meals${ctx.nutrition?.recent?.length ? ` (${ctx.nutrition.recent.join(", ")})` : ""}`;
+- Nutrition today: ${ctx.nutrition?.calories ?? 0} kcal · P${ctx.nutrition?.protein_g ?? 0}g C${ctx.nutrition?.carbs_g ?? 0}g F${ctx.nutrition?.fats_g ?? 0}g · ${ctx.nutrition?.meals ?? 0} meals${ctx.nutrition?.recent?.length ? ` (${ctx.nutrition.recent.join(", ")})` : ""}
+- Active screen: ${ctx.activeScreen || "chat"}
+- Last live session: ${
+    lr
+      ? `${lr.mode === "auto" ? "Auto" : "Manual"} · ${lr.title} · ${lr.when} · ${lr.duration}${lr.exercises.length ? ` · did ${lr.exercises.join(", ")}` : ""}${lr.issueCount ? ` · ${lr.issueCount} form issue(s)` : ""}${lr.nextFocus ? ` · next focus: "${lr.nextFocus}"` : ""}`
+      : "none recorded"
+  }
+
+APP MAP (use real names when answering navigation/how-to):
+- Home: dashboard with score ring, next move, quick actions.
+- Live Coach: two modes — "Train Live with IRONCLAD" (auto plan) and "Manual Live Mode" (pick exercise yourself). Reports save to history after each session.
+- Chat: this screen. AI companion + plan generation.
+- Score / Streak / Goals / Nutrition / Lock-in / Reports: own screens linked from Home and bottom nav.`;
 
   // Crisis override — safety first, IRONCLAD voice intact but human.
   if (emotionalState === "crisis") {
