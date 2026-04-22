@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Download, ChevronDown, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Download, ChevronDown, Image as ImageIcon, Loader2, Mic } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import type { WorkoutPlan, Exercise } from "../lib/workoutPlan";
 import { downloadPlanAsXlsx } from "../lib/workoutPlan";
 
 export function WorkoutPlanCard({ plan }: { plan: WorkoutPlan }) {
   const [activeDay, setActiveDay] = useState(0);
   const [downloading, setDownloading] = useState(false);
+  const navigate = useNavigate();
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -16,6 +18,15 @@ export function WorkoutPlanCard({ plan }: { plan: WorkoutPlan }) {
     } finally {
       setDownloading(false);
     }
+  };
+
+  const handleStartLiveCoach = () => {
+    if (typeof window === "undefined") return;
+    sessionStorage.setItem(
+      "ironclad:livecoach:session",
+      JSON.stringify({ plan, dayIndex: activeDay }),
+    );
+    navigate({ to: "/livecoach" });
   };
 
   const day = plan.days[activeDay] ?? plan.days[0];
@@ -96,12 +107,25 @@ export function WorkoutPlanCard({ plan }: { plan: WorkoutPlan }) {
           </div>
         )}
         <button
+          onClick={handleStartLiveCoach}
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-mono text-[11px] transition active:scale-[0.98]"
+          style={{
+            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+            color: "oklch(0.13 0.005 270)",
+            boxShadow: "0 8px 24px -8px oklch(0.62 0.22 40 / 0.5)",
+          }}
+        >
+          <Mic size={14} strokeWidth={2.5} />
+          START LIVE COACH · {plan.days[activeDay]?.day ?? "DAY 1"}
+        </button>
+        <button
           onClick={handleDownload}
           disabled={downloading}
           className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-mono text-[11px] transition active:scale-[0.98] disabled:opacity-60"
           style={{
-            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-            color: "oklch(0.13 0.005 270)",
+            background: "oklch(0.18 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+            color: "var(--color-foreground)",
           }}
         >
           {downloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} strokeWidth={2.5} />}
