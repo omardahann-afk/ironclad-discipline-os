@@ -54,6 +54,11 @@ const Schema = z.object({
       })
       .nullable()
       .optional(),
+    // Short-term conversational memory signals (computed client-side).
+    conversationGoal: z.string().max(60).optional(),
+    friction: z.enum(["confused", "frustrated", "low_energy", "repeating", "none"]).optional(),
+    isFollowUp: z.boolean().optional(),
+    previousAssistantSnippet: z.string().max(260).nullable().optional(),
   }),
   history: z
     .array(
