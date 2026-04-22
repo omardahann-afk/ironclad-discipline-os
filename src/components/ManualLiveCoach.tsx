@@ -26,6 +26,9 @@ import {
 } from "../lib/speech";
 import { pickCue } from "../lib/liveCoach";
 import { recordAction } from "../lib/actionLog";
+import { softenEscalation } from "../lib/escalation";
+import { rewardForCategory } from "../lib/rewards";
+import { toast } from "sonner";
 import {
   cameraSetupFor,
   detectExerciseType,
