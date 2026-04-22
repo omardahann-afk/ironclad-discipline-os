@@ -108,6 +108,7 @@ export function WorkoutPlanCard({ plan }: { plan: WorkoutPlan }) {
         )}
         <button
           onClick={handleStartLiveCoach}
+          data-tutorial="chat-begin-live"
           className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-mono text-[11px] transition active:scale-[0.98]"
           style={{
             background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",

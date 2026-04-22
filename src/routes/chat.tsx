@@ -4,6 +4,8 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { Send, ArrowLeft, AlertCircle, Zap, Sliders, RotateCw, HelpCircle } from "lucide-react";
 import { toast } from "sonner";
 import { resetAllTutorials, replayAutoWalkthrough } from "../lib/tutorialState";
+import { useMiniTour } from "../hooks/useTutorial";
+import { MiniTour } from "../components/tutorial/MiniTour";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
 import { CoachAvatar } from "../components/CoachAvatar";
@@ -70,6 +72,7 @@ function Chat() {
   const [lastFailedMessage, setLastFailedMessage] = useState<string | null>(null);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tour = useMiniTour("chat", { enabled: true, delayMs: 600 });
   // Short-term conversational memory: the inferred goal persists between
   // turns so follow-up questions ("how?", "what do you mean?") stay aligned
   // to the same objective. It only updates when the topic clearly shifts.
@@ -529,6 +532,7 @@ function Chat() {
               maxLength={500}
               disabled={typing}
               placeholder={typing ? "IRONCLAD is responding…" : "Report in. No excuses."}
+              data-tutorial="chat-input"
               className="flex-1 card-iron px-4 py-3 outline-none focus:ember-glow text-[15px] disabled:opacity-60"
             />
             <button

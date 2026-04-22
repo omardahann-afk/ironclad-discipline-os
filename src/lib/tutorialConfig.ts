@@ -409,11 +409,11 @@ export const MINI_TOURS: Record<MiniTourKey, MiniTour> = {
         prefer: "top",
       },
       {
-        target: "chat-upload",
-        title: "Upload or Create a Plan",
-        whatItIs: "Attach a trainer plan or ask AI to build one.",
+        target: "chat-input",
+        title: "Ask for a Plan",
+        whatItIs: "Ask AI to build a workout plan.",
         whyItMatters: "Plans become guided live workouts.",
-        whatToDoNext: "Tap upload or ask AI for a plan.",
+        whatToDoNext: "Try: \"Build me a 4-day strength plan.\"",
         prefer: "top",
       },
       {
