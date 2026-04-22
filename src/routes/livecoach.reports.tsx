@@ -255,7 +255,7 @@ function ReportCard({
           className="text-muted-foreground shrink-0 mt-1 group-active:translate-x-0.5 transition"
         />
       </div>
-    </Link>
+    </button>
   );
 }
 
