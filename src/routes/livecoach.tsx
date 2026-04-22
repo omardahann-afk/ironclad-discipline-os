@@ -116,13 +116,13 @@ function LiveCoachPage() {
   // When a child route is matched (e.g. /livecoach/reports), render only the
   // child outlet — this route file lives at /livecoach but acts as a layout.
   const { pathname } = useLocation();
-  if (pathname !== "/livecoach") return <Outlet />;
-
   // Decide rendering mode once on mount: manual (free-flow) vs plan-based.
   const [mode, setMode] = useState<"loading" | "manual" | "plan">("loading");
   useEffect(() => {
     setMode(isManualSessionPending() ? "manual" : "plan");
   }, []);
+
+  if (pathname !== "/livecoach") return <Outlet />;
   if (mode === "loading") return null;
   if (mode === "manual") return <ManualLiveCoach />;
   return <PlanLiveCoachPage />;
