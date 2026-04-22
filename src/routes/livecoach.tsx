@@ -337,12 +337,24 @@ function PlanLiveCoachPage() {
 
   const handleEnd = () => {
     stopSpeaking();
+    // Finalize and save report before navigating away.
+    const report = reportRef.current.finalize({
+      title: stored?.plan.title || "Live Session",
+      mode: "auto",
+    });
+    if (report.exercises.length > 0) {
+      saveReport(report);
+      if (typeof window !== "undefined") sessionStorage.removeItem(STORAGE_KEY);
+      navigate({ to: "/livecoach/report/$id", params: { id: report.id } });
+      return;
+    }
     if (typeof window !== "undefined") sessionStorage.removeItem(STORAGE_KEY);
-    navigate({ to: "/chat" });
+    navigate({ to: "/home" });
   };
 
   const handleFinishSet = () => {
     sayRef.current(pickCue("setEnd"), true);
+    reportRef.current.logSet(lastVisionRepsRef.current || undefined);
     setTimeout(() => dispatch({ type: "FINISH_SET" }), 800);
   };
 
