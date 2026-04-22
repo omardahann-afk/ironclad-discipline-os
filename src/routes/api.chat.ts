@@ -40,6 +40,20 @@ const Schema = z.object({
         recent: z.array(z.string().max(80)).max(10).default([]),
       })
       .optional(),
+    activeScreen: z.string().max(40).optional(),
+    lastReport: z
+      .object({
+        mode: z.enum(["auto", "manual"]),
+        title: z.string().max(80),
+        when: z.string().max(40),
+        duration: z.string().max(20),
+        exercises: z.array(z.string().max(60)).max(8),
+        topImprovement: z.string().max(120),
+        nextFocus: z.string().max(120),
+        issueCount: z.number().int().min(0).max(99),
+      })
+      .nullable()
+      .optional(),
   }),
   history: z
     .array(
