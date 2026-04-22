@@ -61,30 +61,7 @@ function Chat() {
 
   const suggested = useMemo(() => nextMove(state.goals), [state.goals]);
   const score = computeScore(state.goals);
-  const allCriticalsDone =
-    state.goals.filter((g) => g.critical).length > 0 &&
-    state.goals.filter((g) => g.critical).every((g) => g.completed);
-  const streakAtRisk =
-    score < state.threshold || state.goals.some((g) => g.critical && !g.completed);
 
-  const lastAi = [...state.messages].reverse().find((m) => m.role === "ai");
-  const quickReplies = useMemo<string[]>(() => {
-    if (!lastAi || typing) return [];
-    const t = lastAi.content.toLowerCase();
-    const chips: string[] = [];
-    if (suggested) chips.push("What should I do next?");
-    if (
-      state.goals.some((g) => !g.completed) &&
-      (t.includes("missed") || t.includes("open") || t.includes("close") || chips.length === 1)
-    ) {
-      if (!chips.includes("Show missed tasks")) chips.push("Show missed tasks");
-    }
-    if (streakAtRisk) chips.push("Protect my streak");
-    if (suggested) chips.push("I finished it");
-    if (allCriticalsDone) chips.push("Give me the next move");
-    chips.push("Build me a workout plan");
-    return Array.from(new Set(chips)).slice(0, 4);
-  }, [lastAi, typing, suggested, streakAtRisk, allCriticalsDone, state.goals]);
 
   if (!state.onboarded) return <Navigate to="/" />;
 
@@ -406,25 +383,6 @@ function Chat() {
         }}
       >
         <div className="mx-auto max-w-md space-y-2">
-          {!typing && quickReplies.length > 0 && (
-            <div className="flex flex-wrap gap-2 slide-up">
-              {quickReplies.map((q) => (
-                <button
-                  key={q}
-                  onClick={() => send(q)}
-                  className="text-mono text-[11px] px-3 py-1.5 rounded-full transition active:scale-95"
-                  style={{
-                    background: "oklch(0.18 0.008 270)",
-                    border: "1px solid oklch(0.32 0.01 270)",
-                    color: "oklch(0.85 0.02 80)",
-                  }}
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-          )}
-
           {warn && (
             <div
               className="flex items-center gap-2 text-[11px] text-mono px-3 py-1.5 rounded-lg"
