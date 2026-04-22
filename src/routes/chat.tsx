@@ -11,6 +11,14 @@ import { WorkoutPlanCard } from "../components/WorkoutPlanCard";
 import { TrainingPrefsSheet } from "../components/TrainingPrefsSheet";
 import type { WorkoutPlan } from "../lib/workoutPlan";
 import { listReports, formatRelativeDate, formatDuration } from "../lib/workoutReport";
+import {
+  inferConversationGoal,
+  conversationGoalLabel,
+  detectFriction,
+  isFollowUp,
+  lastAssistantSnippet,
+  type ConversationGoal,
+} from "../lib/conversationMemory";
 
 const PLAN_TAG = "<<IRONCLAD_PLAN>>";
 
@@ -55,6 +63,10 @@ function Chat() {
   const [lastFailedMessage, setLastFailedMessage] = useState<string | null>(null);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Short-term conversational memory: the inferred goal persists between
+  // turns so follow-up questions ("how?", "what do you mean?") stay aligned
+  // to the same objective. It only updates when the topic clearly shifts.
+  const conversationGoalRef = useRef<ConversationGoal>("general_help");
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -162,6 +174,16 @@ function Chat() {
         }
       : null;
 
+    // ----- Short-term conversational memory -----
+    // Compute these BEFORE we build the request so they reflect the user's
+    // latest turn (and the assistant's most recent answer).
+    const priorMessages = state.messages; // before the new user message is appended
+    const newGoal = inferConversationGoal(priorMessages, txt, conversationGoalRef.current);
+    conversationGoalRef.current = newGoal;
+    const friction = detectFriction(txt, priorMessages);
+    const followUp = isFollowUp(txt);
+    const previousAssistantSnippet = lastAssistantSnippet(priorMessages);
+
     const ctx = {
       name: state.name,
       mission: state.mission,
@@ -182,10 +204,17 @@ function Chat() {
       },
       activeScreen: "chat",
       lastReport,
+      // Memory signals — keep replies on-topic across multiple turns.
+      conversationGoal: conversationGoalLabel[newGoal],
+      friction,
+      isFollowUp: followUp,
+      previousAssistantSnippet,
     };
 
+    // 14 turns of recent history give the model genuine continuity without
+    // blowing up token cost. Server caps at 20 via Zod for safety.
     const baseMsgs = isRetry ? state.messages : [...state.messages, { role: "user", content: txt } as ChatMessage];
-    const history = baseMsgs.slice(-10).map((m) => ({
+    const history = baseMsgs.slice(-14).map((m) => ({
       role: (m.role === "ai" ? "assistant" : "user") as "assistant" | "user",
       content: m.content,
     }));
