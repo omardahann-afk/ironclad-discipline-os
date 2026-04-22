@@ -137,11 +137,11 @@ export const FEATURE_TIPS: Record<FeatureTipKey, FeatureTip> = {
   },
   aiCoach: {
     key: "aiCoach",
-    title: "AI Coach",
-    whatItIs: "Direction, accountability, answers.",
-    whyItMatters: "It's here to help you act, not just chat.",
-    whatToDoNext: "Ask it something when you feel stuck.",
-    cta: "Open Coach",
+    title: "AI Coach — Your Edge",
+    whatItIs: "Chat with AI to build a plan and train live.",
+    whyItMatters: "Ask for a workout, then launch it as a guided IRONCLAD session.",
+    whatToDoNext: "Try: \"Build me a 4-day strength plan\" — then tap Begin Live Workout.",
+    cta: "Open AI Coach",
     icon: "chat",
   },
   score: {
