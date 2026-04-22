@@ -52,7 +52,49 @@ function Goals() {
         </button>
       </div>
 
-      {/* mission */}
+      {/* critical-tasks header */}
+      {(() => {
+        const criticals = state.goals.filter((g) => g.critical);
+        const criticalsLeft = criticals.filter((g) => !g.completed).length;
+        const allDone = criticals.length > 0 && criticalsLeft === 0;
+        return (
+          <div
+            className="mt-5 rounded-2xl p-4"
+            style={{
+              background: allDone
+                ? "linear-gradient(135deg, oklch(0.22 0.10 150 / 0.35), oklch(0.15 0.008 270))"
+                : "linear-gradient(135deg, oklch(0.30 0.18 25 / 0.45), oklch(0.15 0.008 270))",
+              border: `1px solid ${allDone ? "oklch(0.50 0.16 150 / 0.55)" : "oklch(0.58 0.24 25 / 0.55)"}`,
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{
+                  background: allDone
+                    ? "oklch(0.50 0.16 150 / 0.22)"
+                    : "oklch(0.58 0.24 25 / 0.22)",
+                  color: allDone ? "oklch(0.78 0.16 150)" : "oklch(0.85 0.18 30)",
+                }}
+              >
+                {allDone ? <ShieldCheck size={20} /> : <AlertTriangle size={20} />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div
+                  className="text-stencil text-[10px]"
+                  style={{ color: allDone ? "oklch(0.78 0.16 150)" : "oklch(0.85 0.18 30)" }}
+                >
+                  {allDone ? "Criticals Cleared" : `${criticalsLeft} CRITICAL TASK${criticalsLeft === 1 ? "" : "S"} LEFT`}
+                </div>
+                <div className="text-display text-base mt-0.5 leading-tight">
+                  {allDone ? "Streak armored. Push the rest." : "Fail day if not completed."}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       <div
         className="mt-5 rounded-2xl p-5 relative overflow-hidden"
         style={{
