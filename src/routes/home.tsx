@@ -204,6 +204,12 @@ function Home() {
       </Link>
 
       {/* Viral share trigger — pops on threshold cross / 90+ / streak milestones */}
+      {/* Contextual interruption — single nudge based on live state. */}
+      <div className="mt-4">
+        <InterruptionEngine />
+      </div>
+
+      {/* Viral share trigger — pops on threshold cross / 90+ / streak milestones */}
       <ShareTriggerBanner />
 
       {/* Live Coach — flagship feature card */}
