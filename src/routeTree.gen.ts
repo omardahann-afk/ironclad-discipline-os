@@ -27,7 +27,7 @@ import { Route as ApiExerciseImageRouteImport } from './routes/api.exercise-imag
 import { Route as ApiChatRouteImport } from './routes/api.chat'
 import { Route as ApiAnalyzeFoodRouteImport } from './routes/api.analyze-food'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
-import { Route as LivecoachReportIdRouteImport } from './routes/livecoach_.report.$id'
+import { Route as LivecoachReportIdRouteImport } from './routes/livecoach.report.$id'
 
 const StreakRoute = StreakRouteImport.update({
   id: '/streak',
@@ -120,9 +120,9 @@ const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const LivecoachReportIdRoute = LivecoachReportIdRouteImport.update({
-  id: '/livecoach_/report/$id',
-  path: '/livecoach/report/$id',
-  getParentRoute: () => rootRouteImport,
+  id: '/report/$id',
+  path: '/report/$id',
+  getParentRoute: () => LivecoachRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -187,7 +187,7 @@ export interface FileRoutesById {
   '/api/lockin': typeof ApiLockinRoute
   '/api/tts': typeof ApiTtsRoute
   '/livecoach/reports': typeof LivecoachReportsRoute
-  '/livecoach_/report/$id': typeof LivecoachReportIdRoute
+  '/livecoach/report/$id': typeof LivecoachReportIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -252,7 +252,7 @@ export interface FileRouteTypes {
     | '/api/lockin'
     | '/api/tts'
     | '/livecoach/reports'
-    | '/livecoach_/report/$id'
+    | '/livecoach/report/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -273,7 +273,6 @@ export interface RootRouteChildren {
   ApiExerciseImageRoute: typeof ApiExerciseImageRoute
   ApiLockinRoute: typeof ApiLockinRoute
   ApiTtsRoute: typeof ApiTtsRoute
-  LivecoachReportIdRoute: typeof LivecoachReportIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -404,22 +403,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/livecoach_/report/$id': {
-      id: '/livecoach_/report/$id'
-      path: '/livecoach/report/$id'
+    '/livecoach/report/$id': {
+      id: '/livecoach/report/$id'
+      path: '/report/$id'
       fullPath: '/livecoach/report/$id'
       preLoaderRoute: typeof LivecoachReportIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof LivecoachRoute
     }
   }
 }
 
 interface LivecoachRouteChildren {
   LivecoachReportsRoute: typeof LivecoachReportsRoute
+  LivecoachReportIdRoute: typeof LivecoachReportIdRoute
 }
 
 const LivecoachRouteChildren: LivecoachRouteChildren = {
   LivecoachReportsRoute: LivecoachReportsRoute,
+  LivecoachReportIdRoute: LivecoachReportIdRoute,
 }
 
 const LivecoachRouteWithChildren = LivecoachRoute._addFileChildren(
@@ -444,7 +445,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExerciseImageRoute: ApiExerciseImageRoute,
   ApiLockinRoute: ApiLockinRoute,
   ApiTtsRoute: ApiTtsRoute,
-  LivecoachReportIdRoute: LivecoachReportIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
