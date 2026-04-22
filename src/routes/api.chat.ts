@@ -59,6 +59,43 @@ const Schema = z.object({
     friction: z.enum(["confused", "frustrated", "low_energy", "repeating", "none"]).optional(),
     isFollowUp: z.boolean().optional(),
     previousAssistantSnippet: z.string().max(260).nullable().optional(),
+    // Screen-action awareness — what the operator is looking at + what
+    // just happened in the app. Derived client-side; safe to be optional.
+    uiContext: z
+      .object({
+        route: z.string().max(80),
+        screenName: z.string().max(60),
+        visibleActions: z.array(z.string().max(40)).max(12),
+        selectedTab: z.string().max(40).nullable(),
+        isReportView: z.boolean(),
+        reportId: z.string().max(40).nullable(),
+        sessionState: z.enum(["live", "paused", "ended", "none"]),
+      })
+      .optional(),
+    lastAction: z
+      .object({
+        type: z.string().max(40),
+        success: z.boolean(),
+        label: z.string().max(80),
+        route: z.string().max(60),
+        ageSeconds: z.number().int().min(0).max(86_400),
+        error: z.string().max(120).nullable(),
+      })
+      .nullable()
+      .optional(),
+    recentActions: z
+      .array(
+        z.object({
+          type: z.string().max(40),
+          success: z.boolean(),
+          label: z.string().max(80),
+          route: z.string().max(60),
+          ageSeconds: z.number().int().min(0).max(86_400),
+          error: z.string().max(120).nullable(),
+        })
+      )
+      .max(5)
+      .optional(),
   }),
   history: z
     .array(
