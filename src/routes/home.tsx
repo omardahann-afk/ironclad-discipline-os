@@ -260,7 +260,19 @@ function Home() {
       </div>
 
       <div className="mt-3 space-y-2">
-        {state.goals.map((g) => {
+        {state.goals.length === 0 && (
+          <Link
+            to="/goals"
+            className="block w-full card-iron p-6 text-center"
+            style={{ borderStyle: "dashed", borderColor: "oklch(0.32 0.04 50)" }}
+          >
+            <div className="text-display text-sm">No goals set</div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Tap to add your first goal
+            </div>
+          </Link>
+        )}
+        {state.goals.slice(0, 4).map((g) => {
           const Icon = (Lucide as any)[g.icon] ?? Lucide.Circle;
           return (
             <button
@@ -309,6 +321,19 @@ function Home() {
             </button>
           );
         })}
+        {state.goals.length > 4 && (
+          <Link
+            to="/goals"
+            className="block w-full text-center text-stencil text-[11px] py-3 rounded-xl"
+            style={{
+              background: "oklch(0.18 0.008 270)",
+              border: "1px solid oklch(0.28 0.01 270)",
+              color: "var(--color-iron)",
+            }}
+          >
+            View all {state.goals.length} goals →
+          </Link>
+        )}
       </div>
 
       {/* daily check-in trigger */}

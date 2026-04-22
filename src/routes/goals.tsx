@@ -1,11 +1,13 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore, totalPossible } from "../lib/store";
-import { Check, Edit3, AlertTriangle, ShieldCheck, Lock, Pencil } from "lucide-react";
+import { Check, Edit3, AlertTriangle, ShieldCheck, Lock, Pencil, Plus, Target } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import * as Lucide from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
 import { GoalEditSheet } from "../components/GoalEditSheet";
+
+const NEW_GOAL_ID = "__new__";
 
 export const Route = createFileRoute("/goals")({
   head: () => ({
@@ -39,12 +41,27 @@ function Goals() {
           <div className="text-stencil text-[10px] text-muted-foreground">Loadout</div>
           <h1 className="text-display text-3xl mt-0.5">Goals</h1>
         </div>
-        <button
-          onClick={() => setEditing((e) => !e)}
-          className="card-iron px-3 py-2 text-stencil text-[10px] flex items-center gap-1.5"
-        >
-          <Edit3 size={12} /> {editing ? "Done" : "Edit"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setEditing((e) => !e)}
+            className="card-iron px-3 py-2 text-stencil text-[10px] flex items-center gap-1.5"
+          >
+            <Edit3 size={12} /> {editing ? "Done" : "Edit"}
+          </button>
+          <button
+            onClick={() => setEditingId(NEW_GOAL_ID)}
+            aria-label="Add Goal"
+            title="Add Goal"
+            className="w-9 h-9 rounded-xl flex items-center justify-center active:scale-95 transition"
+            style={{
+              background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+              color: "oklch(0.13 0.005 270)",
+              boxShadow: "0 0 16px -4px oklch(0.72 0.20 55 / 0.6)",
+            }}
+          >
+            <Plus size={18} strokeWidth={2.75} />
+          </button>
+        </div>
       </div>
 
       {/* critical-tasks header */}
@@ -123,6 +140,27 @@ function Goals() {
           />
         </div>
       </div>
+
+      {state.goals.length === 0 && (
+        <button
+          onClick={() => setEditingId(NEW_GOAL_ID)}
+          className="mt-5 w-full card-iron p-8 flex flex-col items-center gap-3 text-center"
+          style={{ borderStyle: "dashed", borderColor: "oklch(0.32 0.04 50)" }}
+        >
+          <div
+            className="w-12 h-12 rounded-xl flex items-center justify-center"
+            style={{ background: "oklch(0.72 0.20 55 / 0.15)", color: "var(--color-ember)" }}
+          >
+            <Target size={22} />
+          </div>
+          <div>
+            <div className="text-display text-base">No goals yet</div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Tap to create your first goal. Set the line. Hold it.
+            </div>
+          </div>
+        </button>
+      )}
 
       <div className="mt-5 space-y-2">
         {state.goals.map((g) => {
