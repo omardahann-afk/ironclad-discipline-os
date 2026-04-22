@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useApp, defaultGoals, type AiTone, type Goal } from "../lib/store";
+import { useApp, type AiTone } from "../lib/store";
 import { ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { BrandMark } from "../components/Brand";
 import { AuthGate } from "../components/AuthGate";
@@ -31,17 +31,16 @@ function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(state.name);
   const [mission, setMission] = useState(state.mission);
-  const [goals, setGoals] = useState<Goal[]>(state.goals.length ? state.goals : defaultGoals);
   const [threshold, setThreshold] = useState(state.threshold);
   const [tone, setTone] = useState<AiTone>(state.tone);
 
-  const steps = ["Brief", "Name", "Mission", "Goals", "Threshold", "Tone"];
+  const steps = ["Brief", "Name", "Mission", "Threshold", "Tone"];
   const total = steps.length;
 
   const next = () => {
     if (step < total - 1) setStep(step + 1);
     else {
-      setState((s) => ({ ...s, onboarded: true, name, mission, goals, threshold, tone }));
+      setState((s) => ({ ...s, onboarded: true, name, mission, threshold, tone }));
       nav({ to: "/home" });
     }
   };
@@ -51,9 +50,8 @@ function Onboarding() {
     step === 0 ||
     (step === 1 && name.trim().length > 0) ||
     (step === 2 && mission.trim().length > 0) ||
-    (step === 3 && goals.some((g) => g.weight > 0)) ||
-    step === 4 ||
-    step === 5;
+    step === 3 ||
+    step === 4;
 
   return (
     <div className="min-h-dvh flex flex-col px-6 py-8">
