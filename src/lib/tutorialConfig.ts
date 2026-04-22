@@ -32,6 +32,15 @@ export const AUTO_WALKTHROUGH_STEPS: WalkthroughStep[] = [
     prefer: "bottom",
   },
   {
+    target: "home-ai-chat-top",
+    title: "AI Coach — Top Right",
+    whatItIs: "Your AI coach lives up here, always one tap away.",
+    whyItMatters: "Ask it for a workout plan, then launch it as a live IRONCLAD session.",
+    whatToDoNext: "Open it any time — try: \"Build me a 4-day strength plan.\"",
+    cta: "Got It",
+    prefer: "bottom",
+  },
+  {
     target: "home-next-move-action",
     title: "Your Next Move",
     whatItIs: "Your most important action right now.",
