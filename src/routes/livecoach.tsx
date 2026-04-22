@@ -120,8 +120,16 @@ function LiveCoachPage() {
 
   const day: WorkoutDay | null = stored?.plan.days[stored.dayIndex] ?? null;
 
+  const idleSession: SessionState = {
+    phase: "idle",
+    exerciseIndex: 0,
+    setIndex: 0,
+    totalSets: 0,
+    restSecondsRemaining: 0,
+    presetSecondsRemaining: 0,
+  };
   const [session, dispatch] = useReducer(reducer, day, (d) =>
-    d ? buildInitialSession(d) : { phase: "idle", exerciseIndex: 0, setIndex: 0, totalSets: 0, restSecondsRemaining: 0, presetSecondsRemaining: 0 },
+    d ? buildInitialSession(d) : idleSession,
   );
 
   // When day arrives async (after mount), rebuild

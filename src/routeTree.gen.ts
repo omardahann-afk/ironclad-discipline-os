@@ -14,6 +14,7 @@ import { Route as ScoreRouteImport } from './routes/score'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as NutritionRouteImport } from './routes/nutrition'
 import { Route as LockinRouteImport } from './routes/lockin'
+import { Route as LivecoachRouteImport } from './routes/livecoach'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as ChatRouteImport } from './routes/chat'
@@ -47,6 +48,11 @@ const NutritionRoute = NutritionRouteImport.update({
 const LockinRoute = LockinRouteImport.update({
   id: '/lockin',
   path: '/lockin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LivecoachRoute = LivecoachRouteImport.update({
+  id: '/livecoach',
+  path: '/livecoach',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
+  '/livecoach': typeof LivecoachRoute
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
+  '/livecoach': typeof LivecoachRoute
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
+  '/livecoach': typeof LivecoachRoute
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/goals'
     | '/home'
+    | '/livecoach'
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/goals'
     | '/home'
+    | '/livecoach'
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/goals'
     | '/home'
+    | '/livecoach'
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
@@ -201,6 +213,7 @@ export interface RootRouteChildren {
   ChatRoute: typeof ChatRoute
   GoalsRoute: typeof GoalsRoute
   HomeRoute: typeof HomeRoute
+  LivecoachRoute: typeof LivecoachRoute
   LockinRoute: typeof LockinRoute
   NutritionRoute: typeof NutritionRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -247,6 +260,13 @@ declare module '@tanstack/react-router' {
       path: '/lockin'
       fullPath: '/lockin'
       preLoaderRoute: typeof LockinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/livecoach': {
+      id: '/livecoach'
+      path: '/livecoach'
+      fullPath: '/livecoach'
+      preLoaderRoute: typeof LivecoachRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -321,6 +341,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRoute,
   GoalsRoute: GoalsRoute,
   HomeRoute: HomeRoute,
+  LivecoachRoute: LivecoachRoute,
   LockinRoute: LockinRoute,
   NutritionRoute: NutritionRoute,
   OnboardingRoute: OnboardingRoute,
