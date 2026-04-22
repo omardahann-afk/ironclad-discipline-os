@@ -1,7 +1,8 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore, totalPossible } from "../lib/store";
-import { Check, Edit3 } from "lucide-react";
+import { Check, Edit3, AlertTriangle, ShieldCheck, Lock } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import * as Lucide from "lucide-react";
 
 export const Route = createFileRoute("/goals")({
