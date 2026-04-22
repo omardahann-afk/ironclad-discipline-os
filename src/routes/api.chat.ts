@@ -360,7 +360,13 @@ export const Route = createFileRoute("/api/chat")({
           };
           if (planMode) {
             body.tools = [planTool];
-            body.tool_choice = "auto";
+            // If training context is fully known, FORCE the tool call so the model
+            // cannot deflect with a discipline-only message.
+            const t = context.training;
+            const trainingKnown = !!(t?.goal && t?.experience && t?.location);
+            body.tool_choice = trainingKnown
+              ? { type: "function", function: { name: "emit_workout_plan" } }
+              : "auto";
           } else {
             body.presence_penalty = 0.6;
             body.frequency_penalty = 0.5;
