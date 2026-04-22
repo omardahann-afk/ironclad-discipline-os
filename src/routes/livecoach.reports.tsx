@@ -11,7 +11,7 @@ import {
 import { supabase } from "../integrations/supabase/client";
 import { AuthGate } from "../components/AuthGate";
 
-export const Route = createFileRoute("/livecoach_/reports")({
+export const Route = createFileRoute("/livecoach/reports")({
   head: () => ({
     meta: [
       { title: "Past Sessions — IRONCLAD" },
