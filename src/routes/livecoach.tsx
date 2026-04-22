@@ -380,42 +380,7 @@ function PlanLiveCoachPage() {
   // ---- RENDER ----
 
   if (!stored || !day) {
-    return (
-      <div className="min-h-dvh flex flex-col items-center justify-center px-6 text-center gap-4">
-        <div className="text-stencil text-xs text-muted-foreground">NO SESSION LOADED</div>
-        <h1 className="text-display text-xl">Live Coach needs a workout</h1>
-        <p className="text-mono text-xs text-muted-foreground max-w-xs">
-          Pick a workout plan from chat — or jump straight in with manual mode and tell IRONCLAD what you're doing.
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-2 w-full max-w-xs">
-          <button
-            onClick={() => {
-              if (typeof window !== "undefined") {
-                sessionStorage.setItem("ironclad:livecoach:manual", "1");
-              }
-              window.location.reload();
-            }}
-            className="px-5 py-3 rounded-lg text-mono text-[11px]"
-            style={{
-              background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-              color: "oklch(0.13 0.005 270)",
-            }}
-          >
-            START MANUAL MODE
-          </button>
-          <button
-            onClick={() => navigate({ to: "/chat" })}
-            className="px-5 py-2.5 rounded-lg text-mono text-[11px]"
-            style={{
-              background: "oklch(0.18 0.008 270)",
-              border: "1px solid oklch(0.30 0.01 270)",
-            }}
-          >
-            BUILD A PLAN IN CHAT
-          </button>
-        </div>
-      </div>
-    );
+    return <LiveModeChooser />;
   }
 
   const sets = effectiveTotalSets;
