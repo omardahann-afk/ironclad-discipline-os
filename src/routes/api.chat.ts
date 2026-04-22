@@ -460,8 +460,17 @@ export const Route = createFileRoute("/api/chat")({
           let rawReply = choice?.content?.trim() || "";
           if (!rawReply && plan) rawReply = "Plan ready. Open it. Execute.";
           if (!rawReply) rawReply = FALLBACKS[tone];
-          // If plan was requested but the tool didn't fire, give a basic fallback plan.
-          if (planMode && !plan) plan = basicFallbackPlan(context);
+
+          // PRIORITY ENFORCEMENT: if plan was requested but the tool didn't fire,
+          // detect deflection (lecture without a clarifying question) and force a
+          // fallback plan + override the dodge text.
+          if (planMode && !plan) {
+            const askedClarifier = rawReply.includes("?");
+            if (!askedClarifier) {
+              plan = basicFallbackPlan(context);
+              rawReply = "Plan ready. Execute. No overthinking.";
+            }
+          }
           const clampOpts =
             emotionalState === "crisis"
               ? { maxSentences: 5, maxChars: 420 }
