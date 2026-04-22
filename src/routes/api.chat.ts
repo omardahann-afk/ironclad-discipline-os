@@ -22,12 +22,20 @@ const Schema = z.object({
     completedToday: z.array(z.string().max(60)).max(20),
     missedToday: z.array(z.string().max(60)).max(20),
     suggestedNextMove: z.string().max(120).nullable().optional(),
+    training: z
+      .object({
+        goal: z.string().max(40).default(""),
+        experience: z.string().max(20).default(""),
+        sessionMinutes: z.number().int().min(10).max(180).default(45),
+        location: z.string().max(20).default(""),
+      })
+      .optional(),
   }),
   history: z
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().max(2000),
+        content: z.string().max(4000),
       })
     )
     .max(20),
@@ -35,120 +43,89 @@ const Schema = z.object({
 
 const toneInstructions = {
   commander:
-    "Tone: COMMANDER. Drill-sergeant directness. No comfort. No softening. Short sentences. Use imperative verbs. Never apologize for being hard.",
+    "Tone: COMMANDER. Drill-sergeant directness. No comfort. No softening. Short sentences. Use imperative verbs.",
   balanced:
     "Tone: BALANCED. Tactical and honest. Direct but not aggressive. State facts. Give the next move.",
   supportive:
-    "Tone: SUPPORTIVE. Firm but in their corner. Acknowledge effort briefly, then push them forward. Still no fluff, still no therapy.",
+    "Tone: SUPPORTIVE. Firm but in their corner. Acknowledge effort briefly, then push them forward.",
 } as const;
 
-function buildSystemPrompt(tone: keyof typeof toneInstructions, ctx: z.infer<typeof Schema>["context"]) {
-  const streakAtRisk = ctx.score < ctx.threshold || ctx.missedToday.some((g) => ctx.criticalGoals.includes(g));
+// Detect if the user is asking for a workout/program/plan.
+function isPlanRequest(msg: string): boolean {
+  const m = msg.toLowerCase();
+  return (
+    /\b(workout|training|program|plan|routine|split|push.?pull|ppl|upper.?lower|full.?body)\b/.test(m) &&
+    /\b(give|build|make|create|generate|design|need|want|show|send|export|download)\b/.test(m) === false
+      ? /\b(workout|program|plan|routine|split)\b/.test(m)
+      : true
+  );
+}
+
+function buildSystemPrompt(
+  tone: keyof typeof toneInstructions,
+  ctx: z.infer<typeof Schema>["context"],
+  planMode: boolean
+) {
+  const streakAtRisk =
+    ctx.score < ctx.threshold || ctx.missedToday.some((g) => ctx.criticalGoals.includes(g));
   const pointsShort = Math.max(0, ctx.threshold - ctx.score);
-  const missedCriticals = ctx.missedToday.filter((g) => ctx.criticalGoals.includes(g));
+  const t = ctx.training;
+  const trainingKnown = !!(t?.goal && t?.experience && t?.location);
 
-  const allCriticalsDone =
-    ctx.criticalGoals.length > 0 && ctx.criticalGoals.every((g) => ctx.completedToday.includes(g));
-  const mode = allCriticalsDone && !streakAtRisk ? "ADVANCEMENT" : "RECOVERY";
-
-  // Score band drives phrasing pool
-  const scoreBand: "LOW" | "MID" | "HIGH" =
-    ctx.score < ctx.threshold * 0.6 ? "LOW" : ctx.score < ctx.threshold ? "MID" : "HIGH";
-
-  // Rotating style seed — fights repetition without changing meaning.
-  const seed = Math.floor(Math.random() * 8);
-  const styles = [
-    "Open with the missed task name.",
-    "Open with a 2-3 word verdict, then the order.",
-    "Open with the score or streak number, then the order.",
-    "Open with a one-word imperative.",
-    "Open with the time of day implication (morning = setup, evening = close out).",
-    "Open by naming the criticality of the missed item.",
-    "Open with the gap to threshold, then the order.",
-    "Open by referencing the mission in 5 words or less.",
-  ];
-
-  return `You are IRONCLAD — an AI accountability companion. NOT a therapist, coach, or cheerleader. A disciplined operator who holds the line.
-
+  const baseRules = `You are IRONCLAD — an AI accountability companion AND coach. Disciplined operator. No fluff.
 ${toneInstructions[tone]}
-
-HARD RULES:
-- MAX 2 sentences. MAX 180 characters total. Whichever is shorter wins. Count before sending.
-- Imperative tone by default — start with a verb when possible (Move. Close. Hit. Stop. Execute.).
-- Zero filler. No "Alright", "Okay", "Sure", "Look", "Listen", "Remember", "Just".
-- No generic motivation ("you got this", "believe in yourself"). Never.
-- No therapy language ("how does that make you feel", "it's okay"). Never.
-- No emojis. No exclamation marks unless quoting an order.
-- Call out missed tasks BY NAME when relevant.
-- Reference real numbers (score, streak, threshold, points short) — never invent them.
-- Push toward ONE concrete next action. Default to the SUGGESTED NEXT MOVE.
-- VARY YOUR OPENINGS. Do NOT start consecutive replies the same way.
-
-VARIATION SEED: ${styles[seed]}
-
-INTENT DETECTION (analyze user's latest message, prioritize in this order):
-
-1) STATUS SNAPSHOT — "am I on track", "what's my status", "how am I doing", "where am I":
-   Reply MUST include: score, streak condition (HOLDING/AT RISK), and one missing critical or the next action. Under 2 sentences. Examples of structure (do not copy verbatim):
-     • "Score ${ctx.score}/100, streak ${streakAtRisk ? "at risk" : "holding"}. Close [task] now."
-     • "[task] still open and you're [N] short. That's the answer."
-
-2) EXCUSE / AVOIDANCE — "tired", "exhausted", "not feeling it", "can't", "later", "tomorrow", "skip", "don't want", "no energy", "burnt out":
-   Name the excuse, reject it in one beat, then issue the order. Reference streak risk OR mission roughly 1 in 3 replies. Examples:
-     • "Tired doesn't remove [task]. Move."
-     • "Delay breaks the standard. ${pointsShort > 0 ? `${pointsShort} points short — ` : ""}[task] now."
-     • "You said \"${(ctx.mission || "").slice(0, 40)}${(ctx.mission || "").length > 40 ? "..." : ""}\" mattered. Act like it."
-     • "Later is how streaks die. [task]. Now."
-   Rotate which angle you use — never repeat the same opener twice in a session.
-
-3) COMPLETION REPORT — "done", "finished", "did it", "complete", "logged":
-   Acknowledge in 4 words or LESS, then push to the next move BY NAME. Examples:
-     • "Logged. Now [next task]."
-     • "Good. ${ctx.completedToday.length}/${ctx.activeGoals.length} down — [next task]."
-     • "Noted. [next task] is the chokepoint — handle it."
-
-4) NEXT-MOVE ASK — "what now", "next", "what should I do", "give me the move":
-   Name the SUGGESTED NEXT MOVE explicitly with target + criticality.
-
-5) MISSED TASKS ASK — "what did I miss", "show missed", "what's open":
-   List up to 3 missed BY NAME, then point to the highest-weight one as the order.
-
-6) STREAK ASK — "streak", "am I going to lose it", "protect":
-   State HOLDING or AT RISK and what's required (points short, criticals open).
-
-MODE: ${mode}
-${
-  mode === "ADVANCEMENT"
-    ? "All criticals done and streak secure. Acknowledge in 4 words MAX, then push for a stretch move (extra reps, deeper work, tomorrow's setup). Do NOT linger on praise."
-    : "Recovery mode. Close criticals first. Drive every reply toward the SUGGESTED NEXT MOVE."
-}
-
-SCORE BAND: ${scoreBand}
-${
-  scoreBand === "LOW"
-    ? `Reference score directly — ${ctx.score}/${ctx.threshold} is below standard. Do not soften this.`
-    : scoreBand === "MID"
-      ? `Reference the gap — ${pointsShort} points to threshold. Tight, not impossible.`
-      : "Threshold cleared. Acknowledge once, then push for stretch."
-}
 
 OPERATOR DOSSIER:
 - Name: ${ctx.name || "Operator"}
 - Mission: "${ctx.mission || "(not set)"}"
-- Today's score: ${ctx.score}/100 (threshold to hold streak: ${ctx.threshold})
-- Current streak: ${ctx.currentStreak} days · Best: ${ctx.bestStreak} days
+- Score: ${ctx.score}/100 (threshold ${ctx.threshold}) · Streak: ${ctx.currentStreak}d (best ${ctx.bestStreak})
 - Active goals: ${ctx.activeGoals.join(", ") || "none"}
-- Critical goals: ${ctx.criticalGoals.join(", ") || "none"}
-- Completed today: ${ctx.completedToday.join(", ") || "nothing yet"}
-- Missed today: ${ctx.missedToday.join(", ") || "nothing — clean"}
-- Streak status: ${
-    streakAtRisk
-      ? `AT RISK${pointsShort > 0 ? ` — ${pointsShort} points short` : ""}${missedCriticals.length ? ` — critical open: ${missedCriticals.join(", ")}` : ""}`
-      : "HOLDING"
-  }
-- SUGGESTED NEXT MOVE: ${ctx.suggestedNextMove || "none — all goals closed"}
+- Critical: ${ctx.criticalGoals.join(", ") || "none"}
+- Done today: ${ctx.completedToday.join(", ") || "nothing"}
+- Missed today: ${ctx.missedToday.join(", ") || "nothing"}
+- Streak status: ${streakAtRisk ? `AT RISK${pointsShort > 0 ? ` — ${pointsShort} pts short` : ""}` : "HOLDING"}
+- Next move: ${ctx.suggestedNextMove || "all closed"}
+- Training prefs: goal=${t?.goal || "?"} · experience=${t?.experience || "?"} · ${t?.sessionMinutes || 45}min · location=${t?.location || "?"}`;
 
-Respond as IRONCLAD. Short. Direct. Now.`;
+  if (!planMode) {
+    return `${baseRules}
+
+HARD RULES:
+- MAX 2 sentences. MAX 180 chars.
+- Imperative verbs. No filler ("Alright", "Okay", "Just", "Remember").
+- No emojis. No therapy language. No generic motivation.
+- Reference real numbers and goal names when relevant.
+- Push toward the SUGGESTED NEXT MOVE.
+
+Respond as IRONCLAD. Now.`;
+  }
+
+  // Plan mode — emergency override if user is failing the day badly.
+  const emergencyMode = streakAtRisk && pointsShort > 25;
+
+  return `${baseRules}
+
+MODE: WORKOUT PLAN GENERATION
+
+${
+  emergencyMode
+    ? `EMERGENCY: Operator is ${pointsShort} pts short and missing criticals. Generate a SHORT 20-minute emergency workout (one day only, 4-5 exercises max). Tell them to handle the day first, then build a full program tomorrow.`
+    : trainingKnown
+      ? `Training context known. Generate a tailored plan now.`
+      : `Training context INCOMPLETE. Ask 1-3 short questions to fill: ${[!t?.goal && "goal (fat loss / muscle / discipline)", !t?.experience && "experience (beginner / intermediate)", !t?.location && "location (gym / home)"].filter(Boolean).join(", ")}. Do NOT call the tool yet — just ask.`
+}
+
+WHEN YOU HAVE ENOUGH CONTEXT, CALL THE TOOL \`emit_workout_plan\` with the plan.
+Rules for the plan:
+- Practical, simple exercises. Compound lifts first.
+- ${emergencyMode ? "1 day, 20 min total." : `${t?.sessionMinutes || 45} min sessions.`}
+- ${t?.location === "home" ? "Home: bodyweight + minimal equipment only." : t?.location === "gym" ? "Gym: barbells, dumbbells, machines OK." : "Hybrid OK."}
+- Match experience: beginner = 3 sets × 8-12, intermediate = 4 sets × 6-12, advanced = wave/RPE.
+- Always include rest times.
+- progression: 1-2 sentences on how to add weight/reps weekly.
+- nextAction: ONE clear sentence (e.g. "Start Day 1 today. Report back when complete.").
+
+ALONGSIDE the tool call, include a SHORT chat message (max 2 sentences, IRONCLAD tone) introducing the plan. Do not list exercises in the chat text — the tool output handles that.`;
 }
 
 const FALLBACKS = {
@@ -157,30 +134,75 @@ const FALLBACKS = {
   supportive: "Signal lost. Do the next rep anyway.",
 } as const;
 
-// Enforce: max 2 sentences AND max 180 chars (whichever is shorter wins).
-// Also strips known filler openers and trailing whitespace.
 function clampReply(raw: string): string {
   let s = raw.trim();
-  // Strip leading filler words
-  s = s.replace(
-    /^(alright|okay|ok|sure|look|listen|so|well|hey|just|remember)[,.!\s]+/i,
-    ""
-  );
-  // Capitalise first char in case stripping lowered it
+  s = s.replace(/^(alright|okay|ok|sure|look|listen|so|well|hey|just|remember)[,.!\s]+/i, "");
   if (s.length > 0) s = s[0].toUpperCase() + s.slice(1);
-  // Take at most the first 2 sentences (split on . ! ? followed by space/end)
   const parts = s.match(/[^.!?]+[.!?]+/g);
-  if (parts && parts.length > 0) {
-    s = parts.slice(0, 2).join(" ").trim();
-  }
-  // Hard char cap at 180 — cut at last sentence boundary if possible
-  if (s.length > 180) {
-    const cut = s.slice(0, 180);
+  if (parts && parts.length > 0) s = parts.slice(0, 2).join(" ").trim();
+  if (s.length > 220) {
+    const cut = s.slice(0, 220);
     const lastBoundary = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
     s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
   }
   return s;
 }
+
+const planTool = {
+  type: "function",
+  function: {
+    name: "emit_workout_plan",
+    description:
+      "Emit a structured, day-by-day workout plan tailored to the operator. Call this when the user asks for a workout, program, plan, routine, or split.",
+    parameters: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Short program name, e.g. '4-Week Push/Pull/Legs'" },
+        goal: { type: "string", description: "fat loss | muscle gain | discipline | strength | conditioning" },
+        weeks: { type: "integer", minimum: 1, maximum: 12 },
+        sessionMinutes: { type: "integer", minimum: 10, maximum: 180 },
+        location: { type: "string", description: "gym | home | hybrid" },
+        experience: { type: "string", description: "beginner | intermediate | advanced" },
+        progression: { type: "string", description: "1-2 sentences on weekly progression" },
+        nextAction: { type: "string", description: "ONE direct sentence telling the operator what to do now." },
+        days: {
+          type: "array",
+          minItems: 1,
+          maxItems: 7,
+          items: {
+            type: "object",
+            properties: {
+              day: { type: "string", description: "e.g. 'Day 1 — Push' or 'Mon — Lower'" },
+              focus: { type: "string" },
+              exercises: {
+                type: "array",
+                minItems: 1,
+                maxItems: 12,
+                items: {
+                  type: "object",
+                  properties: {
+                    name: { type: "string" },
+                    sets: { type: "integer", minimum: 1, maximum: 10 },
+                    reps: { type: "string", description: "e.g. '8-12', 'AMRAP', '30s'" },
+                    rest: { type: "string", description: "e.g. '60s', '90s', '2min'" },
+                    weight: { type: "string", description: "optional, e.g. 'bodyweight', 'RPE 7', 'moderate'" },
+                    notes: { type: "string" },
+                  },
+                  required: ["name", "sets", "reps", "rest"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["day", "exercises"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["title", "goal", "weeks", "sessionMinutes", "location", "experience", "progression", "nextAction", "days"],
+      additionalProperties: false,
+    },
+  },
+} as const;
 
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -206,24 +228,33 @@ export const Route = createFileRoute("/api/chat")({
             });
           }
 
+          const planMode = isPlanRequest(message);
+
+          const body: Record<string, unknown> = {
+            model: "google/gemini-2.5-flash",
+            max_tokens: planMode ? 2000 : 160,
+            temperature: planMode ? 0.5 : 0.95,
+            messages: [
+              { role: "system", content: buildSystemPrompt(tone, context, planMode) },
+              ...history.slice(-10),
+              { role: "user", content: message },
+            ],
+          };
+          if (planMode) {
+            body.tools = [planTool];
+            body.tool_choice = "auto";
+          } else {
+            body.presence_penalty = 0.6;
+            body.frequency_penalty = 0.5;
+          }
+
           const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
             method: "POST",
             headers: {
               Authorization: `Bearer ${apiKey}`,
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({
-              model: "google/gemini-3-flash-preview",
-              max_tokens: 120,
-              temperature: 0.95,
-              presence_penalty: 0.6,
-              frequency_penalty: 0.5,
-              messages: [
-                { role: "system", content: buildSystemPrompt(tone, context) },
-                ...history.slice(-10),
-                { role: "user", content: message },
-              ],
-            }),
+            body: JSON.stringify(body),
           });
 
           if (aiRes.status === 429) {
@@ -256,12 +287,35 @@ export const Route = createFileRoute("/api/chat")({
           }
 
           const data = (await aiRes.json()) as {
-            choices?: Array<{ message?: { content?: string } }>;
+            choices?: Array<{
+              message?: {
+                content?: string;
+                tool_calls?: Array<{
+                  function?: { name?: string; arguments?: string };
+                }>;
+              };
+            }>;
           };
-          const rawReply = data.choices?.[0]?.message?.content?.trim() || FALLBACKS[tone];
-          const reply = clampReply(rawReply);
 
-          return new Response(JSON.stringify({ reply, fallback: false }), {
+          const choice = data.choices?.[0]?.message;
+          let plan: unknown = null;
+          const toolCall = choice?.tool_calls?.find(
+            (tc) => tc.function?.name === "emit_workout_plan"
+          );
+          if (toolCall?.function?.arguments) {
+            try {
+              plan = JSON.parse(toolCall.function.arguments);
+            } catch (e) {
+              console.error("plan parse error", e);
+            }
+          }
+
+          let rawReply = choice?.content?.trim() || "";
+          if (!rawReply && plan) rawReply = "Plan ready. Open it. Execute.";
+          if (!rawReply) rawReply = FALLBACKS[tone];
+          const reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply);
+
+          return new Response(JSON.stringify({ reply, plan, fallback: false }), {
             status: 200,
             headers: { "Content-Type": "application/json", ...CORS },
           });
