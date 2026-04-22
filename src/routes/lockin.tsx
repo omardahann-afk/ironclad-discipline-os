@@ -1,4 +1,4 @@
-import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore, streakHeld, todayStr, dayCount } from "../lib/store";
 import { useEffect, useState, useMemo } from "react";
 import { Flame, ArrowRight } from "lucide-react";
@@ -10,11 +10,10 @@ export const Route = createFileRoute("/lockin")({
   component: LockIn,
 });
 
-const LINES = ["Hold the line.", "Protect the standard.", "No one's coming."];
+const LINES = ["Hold the line.", "Protect the standard.", "No one's coming.", "Execute."];
 
 function LockIn() {
   const { state, setState } = useApp();
-  const navigate = useNavigate();
   const [aiMessage, setAiMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -73,8 +72,10 @@ function LockIn() {
   if (state.lastLockInDate === todayStr()) return <Navigate to="/home" />;
 
   const lockIn = () => {
+    // Just stamp today's date — the <Navigate to="/home" /> guard above
+    // handles the actual redirect on the next render. Calling navigate()
+    // here in addition to setState causes a router commit race / update loop.
     setState((s) => ({ ...s, lastLockInDate: todayStr() }));
-    navigate({ to: "/home" });
   };
 
   return (

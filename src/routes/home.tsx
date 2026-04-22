@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { useApp, computeScore, totalPossible, streakHeld, todayStr } from "../lib/store";
+import { useApp, computeScore, totalPossible, streakHeld, todayStr, nextMove } from "../lib/store";
 import { ScoreRing } from "../components/ScoreRing";
-import { Flame, Trophy, ArrowRight, MessageSquare, Check } from "lucide-react";
+import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap } from "lucide-react";
 import * as Lucide from "lucide-react";
 
 export const Route = createFileRoute("/home")({
@@ -19,6 +19,22 @@ function Home() {
   const score = computeScore(state.goals);
   const possible = totalPossible(state.goals);
   const holds = streakHeld(state.goals, state.threshold);
+  const next = nextMove(state.goals);
+  const missedCriticals = state.goals.filter((g) => g.critical && !g.completed);
+
+  // Status: OFF TRACK if any critical missed and score well below threshold,
+  // AT RISK if criticals open OR score below threshold, ON TRACK otherwise.
+  const status: "OFF TRACK" | "AT RISK" | "ON TRACK" = (() => {
+    if (missedCriticals.length > 0 && score < state.threshold * 0.6) return "OFF TRACK";
+    if (missedCriticals.length > 0 || score < state.threshold) return "AT RISK";
+    return "ON TRACK";
+  })();
+  const statusColor =
+    status === "OFF TRACK"
+      ? "oklch(0.62 0.22 25)" // red
+      : status === "AT RISK"
+        ? "oklch(0.72 0.20 55)" // ember
+        : "oklch(0.74 0.16 150)"; // success green
 
   const toggle = (id: string) =>
     setState((s) => ({
@@ -55,6 +71,21 @@ function Home() {
       {/* ring */}
       <div className="mt-6 card-iron p-6 flex flex-col items-center">
         <ScoreRing score={score} threshold={state.threshold} />
+        {/* live status pill */}
+        <div
+          className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-stencil text-[10px]"
+          style={{
+            background: `color-mix(in oklab, ${statusColor} 14%, transparent)`,
+            color: statusColor,
+            border: `1px solid color-mix(in oklab, ${statusColor} 45%, transparent)`,
+          }}
+        >
+          <span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ background: statusColor, boxShadow: `0 0 8px ${statusColor}` }}
+          />
+          {status}
+        </div>
         <div className="mt-5 grid grid-cols-2 gap-3 w-full">
           <div className="rounded-xl p-3" style={{ background: "oklch(0.21 0.008 270)" }}>
             <div className="flex items-center gap-1.5 text-stencil text-[10px] text-muted-foreground">
@@ -102,6 +133,56 @@ function Home() {
           </div>
         </div>
       </Link>
+
+      {/* Next Move — live, single recommended action */}
+      {next ? (
+        <button
+          onClick={() => toggle(next.id)}
+          className="mt-3 w-full text-left rounded-2xl p-4 flex items-center gap-3 active:scale-[0.99] transition"
+          style={{
+            background:
+              "linear-gradient(135deg, oklch(0.19 0.012 270) 0%, oklch(0.15 0.008 270) 100%)",
+            border: `1px solid ${next.critical ? "oklch(0.55 0.18 30 / 0.5)" : "oklch(0.30 0.01 270)"}`,
+          }}
+        >
+          <div
+            className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+            style={{
+              background: next.critical
+                ? "oklch(0.62 0.22 25 / 0.18)"
+                : "oklch(0.72 0.20 55 / 0.18)",
+              color: next.critical ? "oklch(0.78 0.20 30)" : "var(--color-ember)",
+            }}
+          >
+            <Zap size={20} strokeWidth={2.5} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
+              Next Move {next.critical && "· Critical"}
+            </div>
+            <div className="text-display text-base mt-0.5 truncate">
+              {next.title} <span className="text-muted-foreground font-normal">— {next.target}</span>
+            </div>
+          </div>
+          <div
+            className="text-stencil text-[10px] px-2 py-1 rounded shrink-0"
+            style={{ background: "oklch(0.22 0.008 270)", color: "var(--color-iron)" }}
+          >
+            +{next.weight}
+          </div>
+        </button>
+      ) : (
+        <div
+          className="mt-3 rounded-2xl p-4 text-display text-sm"
+          style={{
+            background: "oklch(0.17 0.006 270)",
+            border: "1px solid oklch(0.27 0.008 270)",
+            color: "var(--color-success)",
+          }}
+        >
+          All goals closed. Hold the standard.
+        </div>
+      )}
 
       {/* goals */}
       <div className="mt-6 flex items-center justify-between">
