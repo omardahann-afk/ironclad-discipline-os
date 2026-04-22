@@ -14,6 +14,9 @@ import { InterruptionEngine } from "../components/InterruptionEngine";
 import { EscalationBadge } from "../components/EscalationBadge";
 import { Walkthrough } from "../components/Walkthrough";
 import { FirstActionTrigger } from "../components/FirstActionTrigger";
+import { AutoWalkthrough } from "../components/tutorial/AutoWalkthrough";
+import { FeatureIntroSheet } from "../components/tutorial/FeatureIntroSheet";
+import { useAutoWalkthrough, useFeatureTip } from "../hooks/useTutorial";
 import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
 import {
   hasSeenWalkthrough,
@@ -43,6 +46,15 @@ function Home() {
   const [showLiveHint, setShowLiveHint] = useState(false);
   const [showWalk, setShowWalk] = useState(false);
   const [showFirstAction, setShowFirstAction] = useState(false);
+
+  // Auto-walkthrough only fires after the identity ritual + first-action
+  // trigger have been cleared, so it never collides with onboarding.
+  const identityRitualDone =
+    hasSeenWalkthrough() && hasSeenFirstAction() && !showWalk && !showFirstAction;
+  const autoWalk = useAutoWalkthrough({ enabled: identityRitualDone });
+
+  const scoreTip = useFeatureTip("score");
+  const aiTip = useFeatureTip("aiCoach");
 
   useEffect(() => {
     if (!hasSeenHint()) setShowLiveHint(true);
@@ -139,7 +151,7 @@ function Home() {
   })();
 
   return (
-    <div className="px-5 pt-8">
+    <div data-tutorial="home-control-center" className="px-5 pt-8">
       {/* header */}
       <div className="flex items-center justify-between">
         <div>
@@ -148,13 +160,14 @@ function Home() {
           </div>
           <div className="text-display text-2xl mt-0.5">{state.name || "Operator"}</div>
         </div>
-        <Link
-          to="/chat"
-          className="card-iron p-2.5 rounded-xl"
+        <button
+          onClick={() => aiTip.guard(() => nav({ to: "/chat" }))}
+          className="card-iron p-2.5 rounded-xl active:scale-95 transition"
           style={{ borderColor: "oklch(0.30 0.01 270)" }}
+          aria-label="AI Companion"
         >
           <MessageSquare size={18} />
-        </Link>
+        </button>
       </div>
 
       {/* warning banner — shown when streak is in real danger */}
@@ -184,7 +197,13 @@ function Home() {
           </div>
         </div>
       )}
-      <div data-tour="score" className="mt-6 card-iron p-6 flex flex-col items-center">
+      <button
+        type="button"
+        onClick={() => scoreTip.guard(() => {})}
+        data-tour="score"
+        data-tutorial="home-score"
+        className="mt-6 card-iron p-6 flex flex-col items-center w-full text-left"
+      >
         <ScoreRing score={score} threshold={state.threshold} />
         {/* live status pill */}
         <div
@@ -219,10 +238,15 @@ function Home() {
             </div>
           </div>
         </div>
-      </div>
+      </button>
 
       {/* AI card */}
-      <Link to="/chat" className="block mt-4">
+      <button
+        type="button"
+        onClick={() => aiTip.guard(() => nav({ to: "/chat" }))}
+        data-tutorial="home-coach"
+        className="block mt-4 w-full text-left active:scale-[0.995] transition"
+      >
         <div
           className="rounded-2xl p-5 relative overflow-hidden"
           style={{
@@ -255,7 +279,7 @@ function Home() {
             Tap to talk <ArrowRight size={12} />
           </div>
         </div>
-      </Link>
+      </button>
 
       {/* Viral share trigger — pops on threshold cross / 90+ / streak milestones */}
       {/* Contextual interruption — single nudge based on live state. */}
@@ -301,7 +325,7 @@ function Home() {
       </div>
 
       {/* Next Move — sticky, dominant. Sits under score/AI, hovers above goals. */}
-      <div data-tour="next-move" className="sticky top-2 z-30 mt-4 -mx-1 px-1">
+      <div data-tour="next-move" data-tutorial="home-next-move" className="sticky top-2 z-30 mt-4 -mx-1 px-1">
         {next ? (
           <div
             className="rounded-2xl p-4 backdrop-blur-md shadow-2xl"
@@ -551,6 +575,23 @@ function Home() {
       {showFirstAction && (
         <FirstActionTrigger onDismiss={() => setShowFirstAction(false)} />
       )}
+
+      {/* Auto Quick Walkthrough — fires on first Home entry after onboarding */}
+      {autoWalk.show && <AutoWalkthrough onFinish={autoWalk.dismiss} />}
+
+      {/* First-tap feature intros */}
+      <FeatureIntroSheet
+        open={scoreTip.tipOpen}
+        featureKey="score"
+        onClose={scoreTip.closeTip}
+        onConfirm={scoreTip.confirmTip}
+      />
+      <FeatureIntroSheet
+        open={aiTip.tipOpen}
+        featureKey="aiCoach"
+        onClose={aiTip.closeTip}
+        onConfirm={aiTip.confirmTip}
+      />
     </div>
   );
 }

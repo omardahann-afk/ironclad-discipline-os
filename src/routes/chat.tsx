@@ -1,7 +1,9 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore, nextMove, type ChatMessage } from "../lib/store";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Send, ArrowLeft, AlertCircle, Zap, Sliders, RotateCw } from "lucide-react";
+import { Send, ArrowLeft, AlertCircle, Zap, Sliders, RotateCw, HelpCircle } from "lucide-react";
+import { toast } from "sonner";
+import { resetAllTutorials, replayAutoWalkthrough } from "../lib/tutorialState";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
 import { CoachAvatar } from "../components/CoachAvatar";
@@ -326,6 +328,21 @@ function Chat() {
             </div>
           </div>
         </div>
+        <button
+          onClick={() => {
+            resetAllTutorials();
+            replayAutoWalkthrough();
+            toast.success("Tutorials reset", {
+              description: "Walkthrough will replay next time you open Home.",
+              duration: 2400,
+            });
+          }}
+          aria-label="Replay tutorials"
+          className="p-1.5 rounded-md transition active:scale-95"
+          style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.28 0.01 270)" }}
+        >
+          <HelpCircle size={15} style={{ color: "var(--color-iron)" }} />
+        </button>
         <button
           onClick={() => setPrefsOpen(true)}
           aria-label="Training preferences"
