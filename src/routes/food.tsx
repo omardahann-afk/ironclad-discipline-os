@@ -11,6 +11,7 @@ import {
 import { supabase } from "../integrations/supabase/client";
 import { useMiniTour } from "../hooks/useTutorial";
 import { MiniTour } from "../components/tutorial/MiniTour";
+import { FoodPhotoCapture } from "../components/FoodPhotoCapture";
 
 export const Route = createFileRoute("/food")({
   head: () => ({
@@ -157,7 +158,18 @@ function FoodDiary() {
         </div>
       </div>
 
-      {/* Form */}
+      {/* Photo capture + AI estimate (enhancement, not replacement) */}
+      <div className="mt-5">
+        <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mb-2">
+          QUICK CAPTURE
+        </div>
+        <FoodPhotoCapture
+          todayISO={todayISO()}
+          onSaved={(entry) => setEntries((p) => [entry, ...p])}
+        />
+      </div>
+
+      {/* Manual entry form */}
       <form onSubmit={submit} className="mt-5 space-y-3" data-tutorial="food-input">
         <input
           value={name}
