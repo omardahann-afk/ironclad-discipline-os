@@ -71,7 +71,10 @@ export function TutorialOverlay({
   const [idx, setIdx] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [placement, setPlacement] = useState<Placement>("bottom");
-  const lastTapRef = useRef(0);
+  // Debounce ONLY the manual Next/Back buttons. The requireTap auto-advance
+  // path uses its own latch so it can't get blocked by a stale button tap.
+  const lastBtnTapRef = useRef(0);
+  const advancingRef = useRef(false);
 
   useEffect(() => {
     if (!closeOnRouteChange) return;
