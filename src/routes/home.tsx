@@ -82,7 +82,22 @@ function Home() {
       const goals = s.goals.map((g) => (g.id === id ? { ...g, completed: !g.completed } : g));
       // Reward spike — only when going from open → completed.
       if (target && !wasCompleted) {
-        const line = REWARD_LINES[Math.floor(Math.random() * REWARD_LINES.length)];
+        // Detect state-shift bonuses: did this completion clear the
+        // threshold or save the streak?
+        const prevScore = computeScore(s.goals);
+        const newScore = computeScore(goals);
+        const thresholdJustCleared = prevScore < s.threshold && newScore >= s.threshold;
+        const prevHeld = streakHeld(s.goals, s.threshold);
+        const newHeld = streakHeld(goals, s.threshold);
+        const streakJustSaved = !prevHeld && newHeld;
+
+        const line = rewardForGoalCompletion({
+          title: target.title,
+          slug: target.slug,
+          critical: target.critical,
+          thresholdJustCleared,
+          streakJustSaved,
+        });
         toast.success(line, {
           description: `+${target.weight} pts · ${target.title} secured`,
           duration: 2600,
