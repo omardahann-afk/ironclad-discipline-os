@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as StreakRouteImport } from './routes/streak'
 import { Route as ScoreRouteImport } from './routes/score'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as LockinRouteImport } from './routes/lockin'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiLockinRouteImport } from './routes/api.lockin'
 import { Route as ApiChatRouteImport } from './routes/api.chat'
 
 const StreakRoute = StreakRouteImport.update({
@@ -31,6 +33,11 @@ const ScoreRoute = ScoreRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LockinRoute = LockinRouteImport.update({
+  id: '/lockin',
+  path: '/lockin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -53,6 +60,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLockinRoute = ApiLockinRouteImport.update({
+  id: '/api/lockin',
+  path: '/api/lockin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
@@ -64,20 +76,24 @@ export interface FileRoutesByFullPath {
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
+  '/lockin': typeof LockinRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/lockin': typeof ApiLockinRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
+  '/lockin': typeof LockinRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/lockin': typeof ApiLockinRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -85,10 +101,12 @@ export interface FileRoutesById {
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
+  '/lockin': typeof LockinRoute
   '/onboarding': typeof OnboardingRoute
   '/score': typeof ScoreRoute
   '/streak': typeof StreakRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/lockin': typeof ApiLockinRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -97,30 +115,36 @@ export interface FileRouteTypes {
     | '/chat'
     | '/goals'
     | '/home'
+    | '/lockin'
     | '/onboarding'
     | '/score'
     | '/streak'
     | '/api/chat'
+    | '/api/lockin'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/chat'
     | '/goals'
     | '/home'
+    | '/lockin'
     | '/onboarding'
     | '/score'
     | '/streak'
     | '/api/chat'
+    | '/api/lockin'
   id:
     | '__root__'
     | '/'
     | '/chat'
     | '/goals'
     | '/home'
+    | '/lockin'
     | '/onboarding'
     | '/score'
     | '/streak'
     | '/api/chat'
+    | '/api/lockin'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -128,10 +152,12 @@ export interface RootRouteChildren {
   ChatRoute: typeof ChatRoute
   GoalsRoute: typeof GoalsRoute
   HomeRoute: typeof HomeRoute
+  LockinRoute: typeof LockinRoute
   OnboardingRoute: typeof OnboardingRoute
   ScoreRoute: typeof ScoreRoute
   StreakRoute: typeof StreakRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiLockinRoute: typeof ApiLockinRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -155,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lockin': {
+      id: '/lockin'
+      path: '/lockin'
+      fullPath: '/lockin'
+      preLoaderRoute: typeof LockinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -185,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lockin': {
+      id: '/api/lockin'
+      path: '/api/lockin'
+      fullPath: '/api/lockin'
+      preLoaderRoute: typeof ApiLockinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/chat': {
       id: '/api/chat'
       path: '/api/chat'
@@ -200,10 +240,12 @@ const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRoute,
   GoalsRoute: GoalsRoute,
   HomeRoute: HomeRoute,
+  LockinRoute: LockinRoute,
   OnboardingRoute: OnboardingRoute,
   ScoreRoute: ScoreRoute,
   StreakRoute: StreakRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiLockinRoute: ApiLockinRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
