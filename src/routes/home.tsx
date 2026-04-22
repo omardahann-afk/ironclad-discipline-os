@@ -12,7 +12,14 @@ import { LiveCoachCard } from "../components/LiveCoachCard";
 import { ShareTriggerBanner } from "../components/ShareTriggerBanner";
 import { InterruptionEngine } from "../components/InterruptionEngine";
 import { EscalationBadge } from "../components/EscalationBadge";
+import { Walkthrough } from "../components/Walkthrough";
+import { FirstActionTrigger } from "../components/FirstActionTrigger";
 import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
+import {
+  hasSeenWalkthrough,
+  hasSeenFirstAction,
+  primeUid,
+} from "../lib/onboardingState";
 import { intensityLine, dailySeed } from "../lib/ironcladVoice";
 import { recordAction } from "../lib/actionLog";
 import { clearEscalation } from "../lib/escalation";
@@ -34,8 +41,20 @@ function Home() {
   const nav = useNavigate();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showLiveHint, setShowLiveHint] = useState(false);
+  const [showWalk, setShowWalk] = useState(false);
+  const [showFirstAction, setShowFirstAction] = useState(false);
+
   useEffect(() => {
     if (!hasSeenHint()) setShowLiveHint(true);
+    // Defer walkthrough decision until uid is primed so it's per-user.
+    primeUid().then(() => {
+      if (!hasSeenWalkthrough()) {
+        // Slight delay so the page has settled before we measure targets.
+        setTimeout(() => setShowWalk(true), 350);
+      } else if (!hasSeenFirstAction()) {
+        setShowFirstAction(true);
+      }
+    });
   }, []);
   // Render-time <Navigate> components re-trigger router commits on every
   // render, which crashes with "Maximum update depth exceeded". Use an
@@ -165,7 +184,7 @@ function Home() {
           </div>
         </div>
       )}
-      <div className="mt-6 card-iron p-6 flex flex-col items-center">
+      <div data-tour="score" className="mt-6 card-iron p-6 flex flex-col items-center">
         <ScoreRing score={score} threshold={state.threshold} />
         {/* live status pill */}
         <div
@@ -282,7 +301,7 @@ function Home() {
       </div>
 
       {/* Next Move — sticky, dominant. Sits under score/AI, hovers above goals. */}
-      <div className="sticky top-2 z-30 mt-4 -mx-1 px-1">
+      <div data-tour="next-move" className="sticky top-2 z-30 mt-4 -mx-1 px-1">
         {next ? (
           <div
             className="rounded-2xl p-4 backdrop-blur-md shadow-2xl"
@@ -517,6 +536,21 @@ function Home() {
           />
         </SheetContent>
       </Sheet>
+
+      {/* Walkthrough overlay (first signup only) */}
+      {showWalk && (
+        <Walkthrough
+          onFinish={() => {
+            setShowWalk(false);
+            if (!hasSeenFirstAction()) setShowFirstAction(true);
+          }}
+        />
+      )}
+
+      {/* Auto first-action prompt — fires immediately after walkthrough */}
+      {showFirstAction && (
+        <FirstActionTrigger onDismiss={() => setShowFirstAction(false)} />
+      )}
     </div>
   );
 }
