@@ -34,6 +34,7 @@ import {
 import { CameraView, type VisionEvent } from "./CameraView";
 import { isSupportedForVision } from "../lib/formAnalysis";
 import { clearManualSession } from "../lib/liveCoachLaunch";
+import { createReportBuilder, saveReport, type ReportBuilder } from "../lib/workoutReport";
 
 type QuickExercise = {
   label: string;
