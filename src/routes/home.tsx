@@ -279,7 +279,7 @@ function Home() {
             Tap to talk <ArrowRight size={12} />
           </div>
         </div>
-      </Link>
+      </button>
 
       {/* Viral share trigger — pops on threshold cross / 90+ / streak milestones */}
       {/* Contextual interruption — single nudge based on live state. */}
