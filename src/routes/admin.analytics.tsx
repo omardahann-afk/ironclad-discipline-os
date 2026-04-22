@@ -79,19 +79,20 @@ function Analytics() {
       setLoading(true);
       setError(null);
       const since30 = daysAgo(30).toISOString();
-      const checkinSince = isoDay(daysAgo(7));
 
       const [pRes, cRes, vRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("user_id, created_at, plan_status")
           .order("created_at", { ascending: false })
-          .limit(1000),
+          .limit(2000),
+        // Pull all-time check-ins (user + date only) so we can compute
+        // activation and retention without extra round-trips. Bounded for safety.
         supabase
           .from("daily_checkins")
           .select("user_id, date")
-          .gte("date", checkinSince)
-          .limit(5000),
+          .order("date", { ascending: false })
+          .limit(20_000),
         supabase
           .from("page_views")
           .select("session_token, created_at")
