@@ -10,6 +10,7 @@ import { supabase } from "../integrations/supabase/client";
 import { WorkoutPlanCard } from "../components/WorkoutPlanCard";
 import { TrainingPrefsSheet } from "../components/TrainingPrefsSheet";
 import type { WorkoutPlan } from "../lib/workoutPlan";
+import { listReports, formatRelativeDate, formatDuration } from "../lib/workoutReport";
 
 const PLAN_TAG = "<<IRONCLAD_PLAN>>";
 
@@ -146,6 +147,21 @@ function Chat() {
       { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }
     );
 
+    // Last completed live session — gives the AI real workout context to reference.
+    const reports = listReports();
+    const lastReport = reports[0]
+      ? {
+          mode: reports[0].mode,
+          title: reports[0].title.slice(0, 60),
+          when: formatRelativeDate(reports[0].endedAt),
+          duration: formatDuration(reports[0].durationSec),
+          exercises: reports[0].exercises.slice(0, 4).map((e) => e.name),
+          topImprovement: reports[0].topImprovements[0]?.slice(0, 100) || "",
+          nextFocus: reports[0].nextFocus.slice(0, 100),
+          issueCount: reports[0].issues.length,
+        }
+      : null;
+
     const ctx = {
       name: state.name,
       mission: state.mission,
@@ -164,6 +180,8 @@ function Chat() {
         meals: todayMeals.length,
         recent: todayMeals.slice(0, 5).map((m) => m.name),
       },
+      activeScreen: "chat",
+      lastReport,
     };
 
     const baseMsgs = isRetry ? state.messages : [...state.messages, { role: "user", content: txt } as ChatMessage];

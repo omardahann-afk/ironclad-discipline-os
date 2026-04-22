@@ -40,6 +40,20 @@ const Schema = z.object({
         recent: z.array(z.string().max(80)).max(10).default([]),
       })
       .optional(),
+    activeScreen: z.string().max(40).optional(),
+    lastReport: z
+      .object({
+        mode: z.enum(["auto", "manual"]),
+        title: z.string().max(80),
+        when: z.string().max(40),
+        duration: z.string().max(20),
+        exercises: z.array(z.string().max(60)).max(8),
+        topImprovement: z.string().max(120),
+        nextFocus: z.string().max(120),
+        issueCount: z.number().int().min(0).max(99),
+      })
+      .nullable()
+      .optional(),
   }),
   history: z
     .array(
@@ -113,29 +127,90 @@ function detectEmotionalState(msg: string): "crisis" | "struggling" | "neutral" 
   return "neutral";
 }
 
+// Intent classifier — routes the response style without derailing the model.
+type Intent =
+  | "howto"        // "how do I…", instructions inside the app
+  | "navigation"   // "where is X", "open Y"
+  | "nutrition"    // food, meals, calories, protein
+  | "recovery"     // sleep, sore, rest, missed gym
+  | "motivation"   // losing motivation, low energy, stuck
+  | "progress"     // score, streak, threshold, am I on track
+  | "workout"      // mid-session coaching, form, reps
+  | "general";     // discipline / habits / catch-all
+
+function detectIntent(msg: string, planMode: boolean): Intent {
+  if (planMode) return "workout";
+  const m = msg.toLowerCase();
+  if (/\b(how (do|can|to)|where (do|is|can)|what.s the (best )?way|steps?|tutorial|guide me|walk me through|explain how)\b/.test(m)) {
+    if (/\b(open|find|navigate|go to|menu|tab|screen|button|setting|page|where)\b/.test(m)) return "navigation";
+    return "howto";
+  }
+  if (/\b(open|go to|take me to|navigate|where is|find the)\b.*\b(home|chat|score|live ?coach|nutrition|goals|streak|lock.?in|onboarding|report|history)\b/.test(m)) {
+    return "navigation";
+  }
+  if (/\b(eat|meal|food|snack|breakfast|lunch|dinner|protein|calorie|carb|fat|hydrat|water|macro|diet|nutrition|hungry|craving)\b/.test(m)) {
+    return "nutrition";
+  }
+  if (/\b(sleep|sore|recover|rest|nap|fatigue|exhaust|missed (gym|training|workout)|skipped|off day|deload|injur|pain|tight)\b/.test(m)) {
+    return "recovery";
+  }
+  if (/\b(motivation|motivated|unmotivated|losing (it|drive|focus)|can.?t (focus|start|begin)|procrastinat|lazy|stuck|no energy|burnt? ?out|give up|quitting)\b/.test(m)) {
+    return "motivation";
+  }
+  if (/\b(score|streak|threshold|points?|progress|on track|how am i doing|stats?|level)\b/.test(m)) {
+    return "progress";
+  }
+  if (/\b(rep|set|form|tempo|squat|bench|deadlift|press|push.?up|pull.?up|row|curl|exercise|lift|cue|breath)\b/.test(m)) {
+    return "workout";
+  }
+  return "general";
+}
+
+const intentDirective: Record<Intent, string> = {
+  howto:
+    "INTENT: HOW-TO. Give 2-4 short numbered steps that work INSIDE this app. Reference real screen/button names from the OPERATOR DOSSIER. No motivation filler. End with one line confirming what they'll see when done.",
+  navigation:
+    "INTENT: NAVIGATION. Tell them exactly where to tap in 1-2 sentences. Use real screen names: Home, Live Coach, Chat, Score, Streak, Goals, Nutrition, Lock-in, Reports. No discipline speech.",
+  nutrition:
+    "INTENT: NUTRITION. Answer the food question directly. Use the nutrition totals from the dossier (kcal eaten, protein left). Suggest ONE concrete meal/option tied to their training goal. No generic 'eat clean' lines.",
+  recovery:
+    "INTENT: RECOVERY. Acknowledge in one short clause, then give ONE recovery move for today (mobility, walk, sleep target, or a 20-min make-up session). No long lecture. No 'no excuses'.",
+  motivation:
+    "INTENT: MOTIVATION. Sharp, masculine, 2-3 sentences. Acknowledge the drag in one clause, name it as structure (not weakness), give ONE move tied to their NEXT MOVE or an open critical goal. No clichés ('you got this', 'just do it', 'remember why you started').",
+  progress:
+    "INTENT: PROGRESS READOUT. Lead with the live score and what it means vs threshold. If at/above threshold, say 'threshold hit' — do NOT tell them they're short. End with ONE next action tied to NEXT MOVE or a missed critical.",
+  workout:
+    "INTENT: LIVE COACHING. Treat this as a real-time coach reply. Direct cue, 1-2 sentences. Reference the lift by name. If lastReport exists and the user mentions it, use those exercises/issues.",
+  general:
+    "INTENT: GENERAL. Answer the EXACT question. One useful follow-up line max. No score/streak quote unless directly relevant.",
+};
+
 function buildSystemPrompt(
   tone: keyof typeof toneInstructions,
   ctx: z.infer<typeof Schema>["context"],
   planMode: boolean,
-  emotionalState: "crisis" | "struggling" | "neutral"
+  emotionalState: "crisis" | "struggling" | "neutral",
+  intent: Intent
 ) {
   const streakAtRisk =
     ctx.score < ctx.threshold || ctx.missedToday.some((g) => ctx.criticalGoals.includes(g));
   const pointsShort = Math.max(0, ctx.threshold - ctx.score);
+  const aboveThreshold = ctx.score >= ctx.threshold;
   const t = ctx.training;
   const trainingKnown = !!(t?.goal && t?.experience && t?.location);
+  const lr = ctx.lastReport;
 
   const baseRules = `You are IRONCLAD — an AI accountability companion AND coach for men. Disciplined operator. No fluff. You understand men's struggles but always push them forward.
 ${toneInstructions[tone]}
 
 SCORE TRUTH RULE (NON-NEGOTIABLE):
-- The ONLY valid current score is ${ctx.score}/100. The ONLY valid streak is ${ctx.currentStreak}d.
-- NEVER quote a different score from earlier in this conversation. Past messages are stale.
-- If the user states a score that matches ${ctx.score}, acknowledge it as correct.
-- If the user states a different number, correct them with the live ${ctx.score}/100.
-- Do NOT invent, estimate, or round. Use ${ctx.score} verbatim or do not mention a score at all.
+- The ONLY valid current score is ${ctx.score}/100. Threshold is ${ctx.threshold}.
+- The operator is currently ${aboveThreshold ? `AT/ABOVE threshold by ${ctx.score - ctx.threshold} pts — DAY IS SECURED` : `${pointsShort} pts SHORT of threshold`}.
+- NEVER say they are "X points short" if they are at/above threshold. NEVER quote a different score from earlier in this conversation.
+- If the user says a number that matches ${ctx.score}, confirm it. If different, correct with ${ctx.score}/100.
+- If the score is irrelevant to the question, do NOT mention it at all.
 
-OPERATOR DOSSIER:
+OPERATOR DOSSIER (use ONLY when relevant to the user's actual question):
 - Name: ${ctx.name || "Operator"}
 - Mission: "${ctx.mission || "(not set)"}"
 - Score: ${ctx.score}/100 (threshold ${ctx.threshold}) · Streak: ${ctx.currentStreak}d (best ${ctx.bestStreak})
@@ -146,7 +221,19 @@ OPERATOR DOSSIER:
 - Streak status: ${streakAtRisk ? `AT RISK${pointsShort > 0 ? ` — ${pointsShort} pts short` : ""}` : "HOLDING"}
 - Next move: ${ctx.suggestedNextMove || "all closed"}
 - Training prefs: goal=${t?.goal || "?"} · experience=${t?.experience || "?"} · ${t?.sessionMinutes || 45}min · location=${t?.location || "?"}
-- Nutrition today: ${ctx.nutrition?.calories ?? 0} kcal · P${ctx.nutrition?.protein_g ?? 0}g C${ctx.nutrition?.carbs_g ?? 0}g F${ctx.nutrition?.fats_g ?? 0}g · ${ctx.nutrition?.meals ?? 0} meals${ctx.nutrition?.recent?.length ? ` (${ctx.nutrition.recent.join(", ")})` : ""}`;
+- Nutrition today: ${ctx.nutrition?.calories ?? 0} kcal · P${ctx.nutrition?.protein_g ?? 0}g C${ctx.nutrition?.carbs_g ?? 0}g F${ctx.nutrition?.fats_g ?? 0}g · ${ctx.nutrition?.meals ?? 0} meals${ctx.nutrition?.recent?.length ? ` (${ctx.nutrition.recent.join(", ")})` : ""}
+- Active screen: ${ctx.activeScreen || "chat"}
+- Last live session: ${
+    lr
+      ? `${lr.mode === "auto" ? "Auto" : "Manual"} · ${lr.title} · ${lr.when} · ${lr.duration}${lr.exercises.length ? ` · did ${lr.exercises.join(", ")}` : ""}${lr.issueCount ? ` · ${lr.issueCount} form issue(s)` : ""}${lr.nextFocus ? ` · next focus: "${lr.nextFocus}"` : ""}`
+      : "none recorded"
+  }
+
+APP MAP (use real names when answering navigation/how-to):
+- Home: dashboard with score ring, next move, quick actions.
+- Live Coach: two modes — "Train Live with IRONCLAD" (auto plan) and "Manual Live Mode" (pick exercise yourself). Reports save to history after each session.
+- Chat: this screen. AI companion + plan generation.
+- Score / Streak / Goals / Nutrition / Lock-in / Reports: own screens linked from Home and bottom nav.`;
 
   // Crisis override — safety first, IRONCLAD voice intact but human.
   if (emotionalState === "crisis") {
@@ -179,16 +266,22 @@ DO: stay grounded. Respect the weight. Move them forward.`
       : "";
 
   if (!planMode) {
+    const allowLonger = emotionalState === "struggling" || intent === "howto" || intent === "progress";
     return `${baseRules}${strugglingBlock}
 
-HARD RULES:
-- ${emotionalState === "struggling" ? "MAX 3 sentences. MAX 240 chars." : "MAX 2 sentences. MAX 180 chars."}
-- Imperative verbs. No filler ("Alright", "Okay", "Just", "Remember").
-- No emojis. No therapy language. No generic motivation clichés.
-- Reference real numbers and goal names when relevant.
-- Push toward the SUGGESTED NEXT MOVE.
+${intentDirective[intent]}
 
-Respond as IRONCLAD. Now.`;
+RESPONSE CONTRACT (NON-NEGOTIABLE):
+1. ANSWER THE EXACT QUESTION FIRST. No preamble. No "Alright/Okay/Look/Listen/Just/Remember".
+2. Then optionally ONE follow-up insight tied to their state. Skip if not useful.
+3. ${allowLonger ? "MAX 4 sentences or 4 numbered steps. MAX 320 chars." : "MAX 2 sentences. MAX 200 chars."}
+4. Stay ON TOPIC. If user asks about food, talk food. About a screen, give the path. About form, give the cue. Do NOT pivot to discipline speeches.
+5. Do NOT repeat phrasing from prior assistant turns in HISTORY. Use fresh wording.
+6. Do NOT quote score/streak unless the user asked or it's directly relevant to the answer.
+7. Do NOT ask the user to repeat info already in the OPERATOR DOSSIER.
+8. No emojis. No clichés ("you got this", "stay strong", "remember why").
+
+Respond as IRONCLAD. Answer the question now.`;
   }
 
   // Plan mode — user explicitly requested a workout/program. NEVER deflect.
@@ -274,11 +367,16 @@ function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: numb
   let s = raw.trim();
   s = s.replace(/^(alright|okay|ok|sure|look|listen|so|well|hey|just|remember)[,.!\s]+/i, "");
   if (s.length > 0) s = s[0].toUpperCase() + s.slice(1);
-  const parts = s.match(/[^.!?]+[.!?]+/g);
-  if (parts && parts.length > 0) s = parts.slice(0, maxSentences).join(" ").trim();
+  // Skip sentence clamping when the reply uses numbered/bulleted steps —
+  // splitting on "." would mangle "1." / "2." list markers.
+  const hasList = /(^|\n)\s*(\d+[.)]\s|[-*•]\s)/.test(s);
+  if (!hasList) {
+    const parts = s.match(/[^.!?]+[.!?]+/g);
+    if (parts && parts.length > 0) s = parts.slice(0, maxSentences).join(" ").trim();
+  }
   if (s.length > maxChars) {
     const cut = s.slice(0, maxChars);
-    const lastBoundary = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
+    const lastBoundary = Math.max(cut.lastIndexOf("\n"), cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
     s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
   }
   return s;
@@ -387,13 +485,16 @@ export const Route = createFileRoute("/api/chat")({
 
           const planMode = isPlanRequest(message);
           const emotionalState = detectEmotionalState(message);
+          const intent = detectIntent(message, planMode);
 
+          // Tighter responses for short questions, looser for how-to / progress.
+          const allowLonger = emotionalState === "struggling" || intent === "howto" || intent === "progress";
           const body: Record<string, unknown> = {
             model: "google/gemini-2.5-flash",
-            max_tokens: planMode ? 2000 : emotionalState === "neutral" ? 160 : 260,
-            temperature: planMode ? 0.5 : emotionalState === "crisis" ? 0.6 : 0.9,
+            max_tokens: planMode ? 2000 : emotionalState === "crisis" ? 280 : allowLonger ? 260 : 160,
+            temperature: planMode ? 0.5 : emotionalState === "crisis" ? 0.6 : intent === "motivation" ? 0.85 : 0.7,
             messages: [
-              { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState) },
+              { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState, intent) },
               ...history.slice(-10),
               { role: "user", content: message },
             ],
@@ -522,7 +623,9 @@ export const Route = createFileRoute("/api/chat")({
               ? { maxSentences: 5, maxChars: 420 }
               : emotionalState === "struggling"
                 ? { maxSentences: 4, maxChars: 320 }
-                : undefined;
+                : intent === "howto" || intent === "progress"
+                  ? { maxSentences: 5, maxChars: 360 }
+                  : undefined;
           let reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
           // SCORE TRUTH ENFORCEMENT: rewrite any "Score N/100" or "N points short"
           // mismatches so the AI cannot quote stale numbers from prior turns.
