@@ -312,6 +312,8 @@ function ProgressPage() {
           </div>
         </>
       )}
+
+      {tour.show && <MiniTour tourKey="progress" onFinish={tour.dismiss} />}
     </div>
   );
 }
