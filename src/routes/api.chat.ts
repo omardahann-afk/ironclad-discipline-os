@@ -21,6 +21,7 @@ const Schema = z.object({
     criticalGoals: z.array(z.string().max(60)).max(20),
     completedToday: z.array(z.string().max(60)).max(20),
     missedToday: z.array(z.string().max(60)).max(20),
+    suggestedNextMove: z.string().max(120).nullable().optional(),
   }),
   history: z
     .array(
