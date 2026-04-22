@@ -76,7 +76,33 @@ function Home() {
         </Link>
       </div>
 
-      {/* ring */}
+      {/* warning banner — shown when streak is in real danger */}
+      {(status === "FAILING" || status === "OFF TRACK") && (
+        <div
+          className="mt-5 rounded-2xl p-4 flex items-center gap-3 animate-fade-in"
+          style={{
+            background:
+              "linear-gradient(135deg, oklch(0.32 0.18 25 / 0.55) 0%, oklch(0.18 0.02 25 / 0.85) 100%)",
+            border: "1px solid oklch(0.58 0.24 25 / 0.6)",
+            boxShadow: "0 0 24px -8px oklch(0.58 0.24 25 / 0.6)",
+          }}
+        >
+          <div
+            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 pulse"
+            style={{ background: "oklch(0.58 0.24 25 / 0.25)", color: "oklch(0.85 0.18 30)" }}
+          >
+            <AlertTriangle size={20} strokeWidth={2.5} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-stencil text-[10px]" style={{ color: "oklch(0.85 0.18 30)" }}>
+              {status === "FAILING" ? "Streak Failing" : "Streak Exposed"}
+            </div>
+            <div className="text-display text-base mt-0.5 leading-tight">
+              You are about to lose your streak.
+            </div>
+          </div>
+        </div>
+      )}
       <div className="mt-6 card-iron p-6 flex flex-col items-center">
         <ScoreRing score={score} threshold={state.threshold} />
         {/* live status pill */}
