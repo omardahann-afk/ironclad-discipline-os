@@ -36,6 +36,8 @@ import {
 import { CameraView, type VisionEvent } from "../components/CameraView";
 import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 import { isSupportedForVision } from "../lib/formAnalysis";
+import { isManualSessionPending } from "../lib/liveCoachLaunch";
+import { ManualLiveCoach } from "../components/ManualLiveCoach";
 
 export const Route = createFileRoute("/livecoach")({
   head: () => ({
