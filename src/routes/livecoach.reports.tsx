@@ -10,6 +10,8 @@ import {
 } from "../lib/workoutReport";
 import { supabase } from "../integrations/supabase/client";
 import { AuthGate } from "../components/AuthGate";
+import { useFeatureTip } from "../hooks/useTutorial";
+import { FeatureIntroSheet } from "../components/tutorial/FeatureIntroSheet";
 
 export const Route = createFileRoute("/livecoach/reports")({
   head: () => ({
