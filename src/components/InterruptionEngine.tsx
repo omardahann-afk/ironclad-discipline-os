@@ -167,17 +167,31 @@ export function InterruptionEngine() {
     return null;
   }, [state.goals, state.threshold, now, dismissedAt]);
 
-  // De-dupe per id within a 10-minute window — so the same inactivity nudge
-  // doesn't reappear seconds after dismissal.
-  const shownLog = readJson<Record<string, number>>(SHOWN_KEY) ?? {};
-  if (interruption && shownLog[interruption.id] && now - shownLog[interruption.id] < PER_ID_REPEAT_MS) {
-    return null;
-  }
-  if (interruption) {
-    writeJson(SHOWN_KEY, { ...shownLog, [interruption.id]: now });
-  }
+  // De-dupe per id within a 10-minute window — read once per interruption id
+  // change. CRITICAL: never write to localStorage during render — that mutates
+  // module-external state on every re-render and, combined with parent state
+  // updates, can drive React/TanStack-Router into a max-update-depth loop.
+  const shownLog = useMemo<Record<string, number>>(
+    () => readJson<Record<string, number>>(SHOWN_KEY) ?? {},
+    // Recompute when the active interruption id changes — not on every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [interruption?.id]
+  );
+  const suppressed =
+    !!interruption &&
+    !!shownLog[interruption.id] &&
+    now - shownLog[interruption.id] < PER_ID_REPEAT_MS;
 
-  if (!interruption) return null;
+  // Persist "shown" stamp in an effect, not in render.
+  useEffect(() => {
+    if (!interruption || suppressed) return;
+    const next = { ...(readJson<Record<string, number>>(SHOWN_KEY) ?? {}), [interruption.id]: Date.now() };
+    writeJson(SHOWN_KEY, next);
+    // Only re-run when the active interruption id changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interruption?.id]);
+
+  if (!interruption || suppressed) return null;
 
   const palette = {
     danger: {
