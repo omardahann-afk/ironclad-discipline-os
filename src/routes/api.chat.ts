@@ -282,7 +282,39 @@ CONVERSATION MEMORY:
   Treat this as the operator's current objective across the LAST FEW TURNS. Stay aligned to it. Don't restart explanations from zero unless the goal clearly changed.
 - Friction signal: ${ctx.friction || "none"}
 - Previous assistant turn (verbatim, for continuity): ${ctx.previousAssistantSnippet ? `"${ctx.previousAssistantSnippet}"` : "none"}
-- Follow-up: ${ctx.isFollowUp ? "YES — this message is a clarification/continuation of the previous answer. Build on it. Do NOT restart the topic." : "no"}`;
+- Follow-up: ${ctx.isFollowUp ? "YES — this message is a clarification/continuation of the previous answer. Build on it. Do NOT restart the topic." : "no"}
+
+VISIBLE UI (what the operator can see RIGHT NOW — never invent buttons that aren't in this list):
+- Route: ${ctx.uiContext?.route || "/chat"}
+- Screen: ${ctx.uiContext?.screenName || "AI Chat"}
+- Visible buttons / actions: ${ctx.uiContext?.visibleActions?.length ? ctx.uiContext.visibleActions.map((a) => `"${a}"`).join(", ") : "(none registered)"}
+- Selected tab: ${ctx.uiContext?.selectedTab || "—"}
+- Live session phase: ${ctx.uiContext?.sessionState || "none"}
+- On report view: ${ctx.uiContext?.isReportView ? `YES (report ${ctx.uiContext.reportId ?? "?"})` : "no"}
+
+LAST ACTION RESULT (most recent meaningful in-app event — use to acknowledge progress or recover from failure):
+${
+  ctx.lastAction
+    ? `- ${ctx.lastAction.success ? "✓" : "✗"} ${ctx.lastAction.label} (type=${ctx.lastAction.type}, on ${ctx.lastAction.route}, ${ctx.lastAction.ageSeconds}s ago${ctx.lastAction.error ? `, error="${ctx.lastAction.error}"` : ""})`
+    : "- (none recorded recently)"
+}
+${
+  ctx.recentActions && ctx.recentActions.length > 1
+    ? `RECENT ACTIONS (newest first):\n${ctx.recentActions
+        .slice(0, 5)
+        .map((a) => `- ${a.success ? "✓" : "✗"} ${a.label} (${a.type}, ${a.ageSeconds}s ago)`)
+        .join("\n")}`
+    : ""
+}
+
+COMPLETION-AWARE COACHING (apply silently — never narrate the rule):
+- If your previous turn told the operator to do step X and the LAST ACTION shows a matching ✓ event, briefly acknowledge ("Done. Now…") and move to the next step. NEVER repeat the same instruction they just completed.
+- If the LAST ACTION shows ✗ (failure), explain in one short clause what likely went wrong, then give the exact corrective tap — name the visible button. Stay calm. No blame.
+- If no action followed your last instruction and the operator is asking again or asking "how?" / "where?", be more concrete: cite the EXACT visible button label from VISIBLE UI.
+
+BUTTON-PRECISE NAVIGATION:
+- For "where do I tap" / "how do I open" questions, reference ONLY labels listed in VISIBLE UI for the current screen, or screen names from the APP MAP. Do NOT invent menus, settings panels, or tabs that aren't in those lists.
+- If the requested target lives on a different screen, give the path: "Tap **<button>** here → it opens <screen>".`;
 
   // Crisis override — safety first, IRONCLAD voice intact but human.
   if (emotionalState === "crisis") {
