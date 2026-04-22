@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { useApp, computeScore, aiReply, type ChatMessage } from "../lib/store";
+import { useApp, computeScore, type ChatMessage } from "../lib/store";
 import { useState, useRef, useEffect } from "react";
-import { Send, ArrowLeft } from "lucide-react";
+import { Send, ArrowLeft, AlertCircle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
 
@@ -16,6 +16,7 @@ function Chat() {
   const { state, setState } = useApp();
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
+  const [warn, setWarn] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -24,21 +25,79 @@ function Chat() {
 
   if (!state.onboarded) return <Navigate to="/" />;
 
-  const send = () => {
+  const send = async () => {
     const txt = draft.trim();
-    if (!txt) return;
+    if (!txt || typing) return;
+
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: txt, timestamp: Date.now() };
     setState((s) => ({ ...s, messages: [...s.messages, userMsg] }));
     setDraft("");
     setTyping(true);
-    setTimeout(() => {
-      const score = computeScore(state.goals);
-      const missed = state.goals.filter((g) => !g.completed).map((g) => g.title);
-      const reply = aiReply(state.tone, txt, score, state.currentStreak, missed);
-      const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "ai", content: reply, timestamp: Date.now() };
-      setState((s) => ({ ...s, messages: [...s.messages, aiMsg] }));
-      setTyping(false);
-    }, 1200);
+    setWarn(null);
+
+    const score = computeScore(state.goals);
+    const activeGoals = state.goals.map((g) => g.title);
+    const criticalGoals = state.goals.filter((g) => g.critical).map((g) => g.title);
+    const completedToday = state.goals.filter((g) => g.completed).map((g) => g.title);
+    const missedToday = state.goals.filter((g) => !g.completed).map((g) => g.title);
+
+    const history = [...state.messages, userMsg].slice(-10).map((m) => ({
+      role: (m.role === "ai" ? "assistant" : "user") as "assistant" | "user",
+      content: m.content,
+    }));
+
+    let replyText = "";
+    let fallback = false;
+    let warnMsg: string | null = null;
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: txt,
+          tone: state.tone,
+          context: {
+            name: state.name,
+            mission: state.mission,
+            threshold: state.threshold,
+            currentStreak: state.currentStreak,
+            bestStreak: state.bestStreak,
+            score,
+            activeGoals,
+            criticalGoals,
+            completedToday,
+            missedToday,
+          },
+          history: history.slice(0, -1),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (data?.reply) {
+        replyText = data.reply as string;
+        fallback = !!data.fallback;
+        if (data.rateLimited) warnMsg = "Rate limited — slow your fire.";
+        else if (data.paymentRequired) warnMsg = "AI credits exhausted — top up workspace usage.";
+        else if (fallback) warnMsg = "Offline reply — AI gateway unreachable.";
+      } else {
+        replyText = "Comms failed. Don't wait — execute the next task.";
+        fallback = true;
+        warnMsg = "Network error.";
+      }
+    } catch {
+      replyText = "Comms failed. Don't wait — execute the next task.";
+      fallback = true;
+      warnMsg = "Network error.";
+    }
+
+    setWarn(warnMsg);
+    const aiMsg: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: "ai",
+      content: replyText,
+      timestamp: Date.now(),
+    };
+    setState((s) => ({ ...s, messages: [...s.messages, aiMsg] }));
+    setTyping(false);
   };
 
   const fmt = (ts: number) => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
