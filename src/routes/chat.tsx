@@ -1,6 +1,6 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { useApp, computeScore, type ChatMessage } from "../lib/store";
-import { useState, useRef, useEffect } from "react";
+import { useApp, computeScore, nextMove, type ChatMessage } from "../lib/store";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Send, ArrowLeft, AlertCircle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
