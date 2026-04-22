@@ -185,6 +185,9 @@ export function useSupabaseSync() {
           supabase
             .from("user_goals")
             .update({
+              title: g.title,
+              target: g.target,
+              icon: g.icon,
               weight: g.weight,
               critical: g.critical,
               completed_on: g.completed ? today : null,
@@ -213,6 +216,9 @@ function serializeForPersist(s: AppState): string {
     startDate: s.startDate,
     goals: s.goals.map((g) => ({
       id: g.id,
+      title: g.title,
+      target: g.target,
+      icon: g.icon,
       weight: g.weight,
       critical: g.critical,
       completed: g.completed,
