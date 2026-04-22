@@ -788,7 +788,7 @@ export const Route = createFileRoute("/api/chat")({
                     ? 0.55
                     : 0.7,
             messages: [
-              { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState, intent) },
+              { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState, intent, message) },
               // Up to 14 prior turns of short-term memory (server caps at 20 via Zod).
               ...history.slice(-14),
               { role: "user", content: message },
