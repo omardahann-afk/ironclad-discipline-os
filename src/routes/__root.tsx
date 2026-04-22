@@ -73,7 +73,8 @@ function RootComponent() {
     state.onboarded &&
     !isAuthRoute &&
     loc.pathname !== "/onboarding" &&
-    loc.pathname !== "/lockin";
+    loc.pathname !== "/lockin" &&
+    loc.pathname !== "/livecoach";
 
   return (
     <AppCtx.Provider value={{ state, setState }}>

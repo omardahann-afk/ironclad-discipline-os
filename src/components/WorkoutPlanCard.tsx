@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Download, ChevronDown, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Download, ChevronDown, Image as ImageIcon, Loader2, Mic } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import type { WorkoutPlan, Exercise } from "../lib/workoutPlan";
 import { downloadPlanAsXlsx } from "../lib/workoutPlan";
 
