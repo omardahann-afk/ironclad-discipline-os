@@ -160,8 +160,12 @@ function Chat() {
         <BrandMark size={20} />
       </div>
 
-      {/* messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6 pb-32 space-y-4">
+      {/* messages — bottom padding clears chips + input + nav */}
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto px-4 py-6 space-y-4"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 220px)" }}
+      >
         {state.messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"} slide-up`}>
             <div className="max-w-[80%]">
@@ -206,35 +210,41 @@ function Chat() {
             </div>
           </div>
         )}
-        {!typing && quickReplies.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-1 slide-up">
-            {quickReplies.map((q) => (
-              <button
-                key={q}
-                onClick={() => send(q)}
-                className="text-mono text-[11px] px-3 py-1.5 rounded-full transition active:scale-95"
-                style={{
-                  background: "oklch(0.18 0.008 270)",
-                  border: "1px solid oklch(0.32 0.01 270)",
-                  color: "oklch(0.85 0.02 80)",
-                }}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* input */}
+      {/* input dock — sits above the bottom nav (nav is ~92px tall incl. safe area) */}
       <div
-        className="fixed bottom-0 inset-x-0 z-30 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-xl border-t"
-        style={{ background: "oklch(0.13 0.005 270 / 0.9)", borderColor: "var(--color-border)" }}
+        className="fixed inset-x-0 z-30 px-4 pt-3 pb-3 backdrop-blur-xl border-t"
+        style={{
+          bottom: "calc(env(safe-area-inset-bottom) + 84px)",
+          background: "oklch(0.13 0.005 270 / 0.92)",
+          borderColor: "var(--color-border)",
+        }}
       >
-        <div className="mx-auto max-w-md">
+        <div className="mx-auto max-w-md space-y-2">
+          {/* quick reply chips above the input */}
+          {!typing && quickReplies.length > 0 && (
+            <div className="flex flex-wrap gap-2 slide-up">
+              {quickReplies.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => send(q)}
+                  className="text-mono text-[11px] px-3 py-1.5 rounded-full transition active:scale-95"
+                  style={{
+                    background: "oklch(0.18 0.008 270)",
+                    border: "1px solid oklch(0.32 0.01 270)",
+                    color: "oklch(0.85 0.02 80)",
+                  }}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+
           {warn && (
             <div
-              className="mb-2 flex items-center gap-2 text-[11px] text-mono px-3 py-1.5 rounded-lg"
+              className="flex items-center gap-2 text-[11px] text-mono px-3 py-1.5 rounded-lg"
               style={{
                 background: "oklch(0.30 0.15 25 / 0.18)",
                 color: "oklch(0.85 0.15 30)",
@@ -244,20 +254,27 @@ function Chat() {
               <AlertCircle size={12} /> {warn}
             </div>
           )}
+
           <div className="flex items-center gap-2">
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && send()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
               maxLength={500}
               disabled={typing}
-              placeholder={typing ? "IRONCLAD is responding…" : "Report in…"}
+              placeholder={typing ? "IRONCLAD is responding…" : "Report in. No excuses."}
               className="flex-1 card-iron px-4 py-3 outline-none focus:ember-glow text-[15px] disabled:opacity-60"
             />
             <button
               onClick={() => send()}
               disabled={!draft.trim() || typing}
-              className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40 transition"
+              aria-label="Send message"
+              className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40 transition active:scale-95"
               style={{
                 background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
                 color: "oklch(0.13 0.005 270)",
@@ -268,6 +285,5 @@ function Chat() {
           </div>
         </div>
       </div>
-    </div>
   );
 }
