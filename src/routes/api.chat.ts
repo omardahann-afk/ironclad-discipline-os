@@ -367,11 +367,16 @@ function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: numb
   let s = raw.trim();
   s = s.replace(/^(alright|okay|ok|sure|look|listen|so|well|hey|just|remember)[,.!\s]+/i, "");
   if (s.length > 0) s = s[0].toUpperCase() + s.slice(1);
-  const parts = s.match(/[^.!?]+[.!?]+/g);
-  if (parts && parts.length > 0) s = parts.slice(0, maxSentences).join(" ").trim();
+  // Skip sentence clamping when the reply uses numbered/bulleted steps —
+  // splitting on "." would mangle "1." / "2." list markers.
+  const hasList = /(^|\n)\s*(\d+[.)]\s|[-*•]\s)/.test(s);
+  if (!hasList) {
+    const parts = s.match(/[^.!?]+[.!?]+/g);
+    if (parts && parts.length > 0) s = parts.slice(0, maxSentences).join(" ").trim();
+  }
   if (s.length > maxChars) {
     const cut = s.slice(0, maxChars);
-    const lastBoundary = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
+    const lastBoundary = Math.max(cut.lastIndexOf("\n"), cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
     s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
   }
   return s;
