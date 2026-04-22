@@ -23,6 +23,36 @@ function Chat() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [state.messages, typing]);
 
+  const suggested = useMemo(() => nextMove(state.goals), [state.goals]);
+  const score = computeScore(state.goals);
+  const allCriticalsDone =
+    state.goals.filter((g) => g.critical).length > 0 &&
+    state.goals.filter((g) => g.critical).every((g) => g.completed);
+  const streakAtRisk =
+    score < state.threshold || state.goals.some((g) => g.critical && !g.completed);
+
+  // Build quick replies based on the LAST AI message + live state.
+  const lastAi = [...state.messages].reverse().find((m) => m.role === "ai");
+  const quickReplies = useMemo<string[]>(() => {
+    if (!lastAi || typing) return [];
+    const t = lastAi.content.toLowerCase();
+    const chips: string[] = [];
+    // Always offer the next-move ask if there's still open work
+    if (suggested) chips.push("What should I do next?");
+    // If AI mentioned missed/open work or it's actually missed
+    if (
+      state.goals.some((g) => !g.completed) &&
+      (t.includes("missed") || t.includes("open") || t.includes("close") || chips.length === 1)
+    ) {
+      if (!chips.includes("Show missed tasks")) chips.push("Show missed tasks");
+    }
+    if (streakAtRisk) chips.push("Protect my streak");
+    if (suggested) chips.push("I finished it");
+    if (allCriticalsDone) chips.push("Give me the next move");
+    // Dedupe + cap
+    return Array.from(new Set(chips)).slice(0, 4);
+  }, [lastAi, typing, suggested, streakAtRisk, allCriticalsDone, state.goals]);
+
   if (!state.onboarded) return <Navigate to="/" />;
 
   const send = async () => {
