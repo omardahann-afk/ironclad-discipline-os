@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Clock, Dumbbell, FileText, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Clock, Dumbbell, FileText, X, AlertTriangle, ChevronRight } from "lucide-react";
 import {
   formatDuration,
-  formatReportDate,
+  formatRelativeDate,
   listReports,
+  reportSummary,
   type WorkoutReport,
 } from "../lib/workoutReport";
 
@@ -26,35 +27,50 @@ function ReportsPage() {
     setReports(listReports());
   }, []);
 
+  const stats = useMemo(() => {
+    if (!reports || reports.length === 0) return null;
+    const totalSec = reports.reduce((s, r) => s + r.durationSec, 0);
+    const totalSets = reports.reduce(
+      (s, r) => s + r.exercises.reduce((a, e) => a + e.setsCompleted, 0),
+      0,
+    );
+    return { count: reports.length, totalSec, totalSets };
+  }, [reports]);
+
   return (
-    <div className="min-h-dvh" style={{ background: "oklch(0.10 0.005 270)" }}>
+    <div className="min-h-dvh" style={{ background: "oklch(0.09 0.005 270)" }}>
       <header
-        className="px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3 flex items-center justify-between"
-        style={{ borderBottom: "1px solid oklch(0.22 0.01 270)" }}
+        className="px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3 grid grid-cols-3 items-center"
+        style={{ borderBottom: "1px solid oklch(0.20 0.01 270)" }}
       >
         <button
-          onClick={() => navigate({ to: "/home" })}
-          className="w-9 h-9 rounded-full flex items-center justify-center"
+          onClick={() => navigate({ to: "/livecoach" })}
+          className="w-9 h-9 rounded-full flex items-center justify-center justify-self-start active:scale-95 transition"
           style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.30 0.01 270)" }}
+          aria-label="Back"
         >
           <ArrowLeft size={16} />
         </button>
-        <div>
-          <div className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
-            LIVE COACH
+        <div className="text-center">
+          <div
+            className="text-stencil text-[10px] tracking-[0.2em]"
+            style={{ color: "var(--color-ember)" }}
+          >
+            ARCHIVE
           </div>
-          <div className="text-display text-sm leading-tight text-center">Past Sessions</div>
+          <div className="text-display text-sm leading-tight">Past Sessions</div>
         </div>
         <Link
-          to="/livecoach"
-          className="w-9 h-9 rounded-full flex items-center justify-center"
+          to="/home"
+          className="w-9 h-9 rounded-full flex items-center justify-center justify-self-end active:scale-95 transition"
           style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.30 0.01 270)" }}
+          aria-label="Close"
         >
           <X size={16} />
         </Link>
       </header>
 
-      <main className="px-4 py-5 max-w-xl mx-auto">
+      <main className="px-4 py-5 max-w-xl mx-auto pb-[max(env(safe-area-inset-bottom),24px)]">
         {reports === null && (
           <div className="text-mono text-[11px] text-muted-foreground text-center py-12">
             Loading…
@@ -73,15 +89,16 @@ function ReportsPage() {
               <FileText size={24} className="text-muted-foreground" />
             </div>
             <div className="text-display text-base">No sessions yet</div>
-            <div className="text-mono text-[11px] text-muted-foreground max-w-[240px]">
+            <div className="text-mono text-[11px] text-muted-foreground max-w-[260px]">
               Run a Live Coach session — IRONCLAD will generate a report when you're done.
             </div>
             <Link
               to="/livecoach"
-              className="mt-3 px-5 py-2.5 rounded-lg text-mono text-[11px]"
+              className="mt-3 px-5 py-3 rounded-xl text-stencil text-[11px] tracking-[0.18em]"
               style={{
-                background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                background: "linear-gradient(180deg, oklch(0.82 0.16 60), oklch(0.62 0.22 40))",
                 color: "oklch(0.13 0.005 270)",
+                boxShadow: "0 10px 24px -12px oklch(0.62 0.22 40 / 0.6)",
               }}
             >
               START LIVE COACH
@@ -90,59 +107,134 @@ function ReportsPage() {
         )}
 
         {reports && reports.length > 0 && (
-          <div className="space-y-2">
-            {reports.map((r) => (
-              <Link
-                key={r.id}
-                to="/livecoach/report/$id"
-                params={{ id: r.id }}
-                className="block rounded-xl p-4 active:scale-[0.99] transition"
+          <>
+            {/* Summary strip */}
+            {stats && (
+              <div
+                className="grid grid-cols-3 gap-2 mb-4 rounded-2xl p-3"
                 style={{
-                  background: "oklch(0.14 0.006 270)",
-                  border: "1px solid oklch(0.26 0.01 270)",
+                  background: "oklch(0.13 0.006 270)",
+                  border: "1px solid oklch(0.24 0.01 270)",
                 }}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="text-stencil text-[9px] px-1.5 py-0.5 rounded"
-                        style={{
-                          background: r.mode === "auto"
-                            ? "oklch(0.62 0.22 40 / 0.18)"
-                            : "oklch(0.20 0.01 270)",
-                          color: r.mode === "auto" ? "var(--color-ember)" : "var(--color-iron)",
-                        }}
-                      >
-                        {r.mode === "auto" ? "AUTO" : "MANUAL"}
-                      </span>
-                      <span className="text-mono text-[10px] text-muted-foreground">
-                        {formatReportDate(r.startedAt)}
-                      </span>
-                    </div>
-                    <div className="text-display text-sm mt-1.5 truncate">{r.title}</div>
-                    <div className="flex items-center gap-3 mt-1.5 text-mono text-[10px] text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Clock size={10} />
-                        {formatDuration(r.durationSec)}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Dumbbell size={10} />
-                        {r.exercises.reduce((s, e) => s + e.setsCompleted, 0)} sets
-                      </span>
-                      {r.issues.length > 0 && (
-                        <span style={{ color: "var(--color-ember)" }}>
-                          {r.issues.length} note{r.issues.length === 1 ? "" : "s"}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+                <SummaryStat label="SESSIONS" value={String(stats.count)} />
+                <SummaryStat label="SETS" value={String(stats.totalSets)} />
+                <SummaryStat label="TIME" value={formatDuration(stats.totalSec)} />
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {reports.map((r) => (
+                <ReportCard key={r.id} report={r} />
+              ))}
+            </div>
+          </>
         )}
       </main>
     </div>
+  );
+}
+
+function SummaryStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="text-center">
+      <div className="text-stencil text-[9px] text-muted-foreground tracking-[0.15em]">
+        {label}
+      </div>
+      <div className="text-display text-base mt-0.5 tabular-nums">{value}</div>
+    </div>
+  );
+}
+
+function ReportCard({ report }: { report: WorkoutReport }) {
+  const sets = report.exercises.reduce((s, e) => s + e.setsCompleted, 0);
+  const isAuto = report.mode === "auto";
+  const summary = reportSummary(report);
+  const issueCount = report.issues.length;
+
+  return (
+    <Link
+      to="/livecoach/report/$id"
+      params={{ id: report.id }}
+      className="block rounded-2xl p-4 active:scale-[0.995] transition group"
+      style={{
+        background: "oklch(0.135 0.006 270)",
+        border: "1px solid oklch(0.24 0.01 270)",
+      }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          {/* Top row: mode + date */}
+          <div className="flex items-center gap-2">
+            <span
+              className="text-stencil text-[9px] tracking-[0.18em] px-2 py-[3px] rounded"
+              style={
+                isAuto
+                  ? {
+                      background:
+                        "linear-gradient(180deg, oklch(0.82 0.16 60), oklch(0.62 0.22 40))",
+                      color: "oklch(0.13 0.005 270)",
+                    }
+                  : {
+                      background: "oklch(0.20 0.01 270)",
+                      color: "oklch(0.85 0.01 270)",
+                      border: "1px solid oklch(0.32 0.01 270)",
+                    }
+              }
+            >
+              {isAuto ? "AUTO" : "MANUAL"}
+            </span>
+            <span className="text-mono text-[10px] text-muted-foreground">
+              {formatRelativeDate(report.startedAt)}
+            </span>
+          </div>
+
+          {/* Title */}
+          <div className="text-display text-[15px] mt-2 leading-tight truncate">
+            {report.title}
+          </div>
+
+          {/* Coach summary */}
+          <div className="text-mono text-[11px] text-muted-foreground mt-1 leading-snug line-clamp-2">
+            {summary}
+          </div>
+
+          {/* Bottom meta row */}
+          <div className="flex items-center gap-3 mt-2.5 text-mono text-[10px] text-muted-foreground">
+            <MetaItem icon={Clock} value={formatDuration(report.durationSec)} />
+            <MetaItem icon={Dumbbell} value={`${sets} set${sets === 1 ? "" : "s"}`} />
+            {issueCount > 0 && (
+              <span
+                className="flex items-center gap-1"
+                style={{ color: "var(--color-ember)" }}
+              >
+                <AlertTriangle size={10} />
+                {issueCount} fix{issueCount === 1 ? "" : "es"}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <ChevronRight
+          size={16}
+          className="text-muted-foreground shrink-0 mt-1 group-active:translate-x-0.5 transition"
+        />
+      </div>
+    </Link>
+  );
+}
+
+function MetaItem({
+  icon: Icon,
+  value,
+}: {
+  icon: React.ComponentType<{ size?: number }>;
+  value: string;
+}) {
+  return (
+    <span className="flex items-center gap-1 tabular-nums">
+      <Icon size={10} />
+      {value}
+    </span>
   );
 }

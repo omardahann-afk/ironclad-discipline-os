@@ -1,14 +1,21 @@
-// Live Coach landing screen — clean two-mode chooser.
+// Live Coach landing — premium mode chooser.
 // Surfaced when /livecoach is opened directly without a queued session.
 
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Bot, Mic, History, ArrowRight, Radio } from "lucide-react";
+import { Bot, Mic, History, ArrowRight, Radio, Sparkles, Hand } from "lucide-react";
 import { useApp, computeScore } from "../lib/store";
 import { startAutoLiveCoach, startManualLiveCoach } from "../lib/liveCoachLaunch";
+import { listReports } from "../lib/workoutReport";
 
 export function LiveModeChooser() {
   const navigate = useNavigate();
   const { state } = useApp();
+  const [reportCount, setReportCount] = useState(0);
+
+  useEffect(() => {
+    setReportCount(listReports().length);
+  }, []);
 
   const launchAuto = () => {
     startAutoLiveCoach({
@@ -16,7 +23,6 @@ export function LiveModeChooser() {
       score: computeScore(state.goals),
       streak: state.currentStreak,
     });
-    // Force a rerender of /livecoach so it picks up the queued session.
     if (typeof window !== "undefined") window.location.reload();
   };
 
@@ -28,31 +34,29 @@ export function LiveModeChooser() {
   return (
     <div
       className="min-h-dvh flex flex-col"
-      style={{ background: "oklch(0.10 0.005 270)" }}
+      style={{ background: "oklch(0.09 0.005 270)" }}
     >
+      {/* Top bar */}
       <header
         className="px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3 flex items-center justify-between"
-        style={{ borderBottom: "1px solid oklch(0.22 0.01 270)" }}
+        style={{ borderBottom: "1px solid oklch(0.20 0.01 270)" }}
       >
-        <div>
-          <div className="flex items-center gap-1.5">
-            <Radio
-              size={11}
-              className="animate-pulse"
-              style={{ color: "var(--color-ember)" }}
-            />
-            <div
-              className="text-stencil text-[10px]"
-              style={{ color: "var(--color-ember)" }}
-            >
-              IRONCLAD LIVE
-            </div>
+        <div className="flex items-center gap-1.5">
+          <Radio
+            size={11}
+            className="animate-pulse"
+            style={{ color: "var(--color-ember)" }}
+          />
+          <div
+            className="text-stencil text-[10px] tracking-[0.2em]"
+            style={{ color: "var(--color-ember)" }}
+          >
+            IRONCLAD LIVE
           </div>
-          <div className="text-display text-sm leading-tight">Choose your mode</div>
         </div>
         <button
           onClick={() => navigate({ to: "/home" })}
-          className="text-stencil text-[10px] px-3 py-2 rounded-lg"
+          className="text-stencil text-[10px] px-3 py-2 rounded-lg active:scale-95 transition"
           style={{
             background: "oklch(0.18 0.008 270)",
             border: "1px solid oklch(0.30 0.01 270)",
@@ -62,103 +66,138 @@ export function LiveModeChooser() {
         </button>
       </header>
 
-      <main className="flex-1 px-4 py-6 space-y-3 max-w-xl mx-auto w-full">
-        {/* AUTO — premium */}
+      <main className="flex-1 px-4 pt-8 pb-6 max-w-xl mx-auto w-full flex flex-col">
+        {/* Headline */}
+        <div className="mb-6">
+          <h1 className="text-display text-[28px] leading-[1.05]">
+            Choose your <br />
+            <span style={{ color: "var(--color-ember)" }}>training mode.</span>
+          </h1>
+          <p className="text-mono text-[11px] text-muted-foreground mt-2 max-w-[320px]">
+            Both modes end with a coaching report. Pick how you want to be guided today.
+          </p>
+        </div>
+
+        {/* AUTO — primary premium path */}
         <button
           onClick={launchAuto}
-          className="block w-full text-left rounded-2xl p-5 relative overflow-hidden active:scale-[0.995] transition"
+          className="relative block w-full text-left rounded-[20px] p-5 active:scale-[0.995] transition overflow-hidden"
           style={{
             background:
-              "linear-gradient(135deg, oklch(0.24 0.08 50) 0%, oklch(0.14 0.01 270) 70%)",
-            border: "1px solid oklch(0.55 0.18 40 / 0.6)",
-            boxShadow: "0 18px 40px -18px oklch(0.62 0.22 40 / 0.55)",
+              "linear-gradient(140deg, oklch(0.30 0.10 50) 0%, oklch(0.16 0.02 60) 45%, oklch(0.12 0.008 270) 100%)",
+            border: "1px solid oklch(0.62 0.20 45 / 0.55)",
+            boxShadow:
+              "0 24px 50px -22px oklch(0.62 0.22 40 / 0.55), inset 0 1px 0 oklch(0.85 0.05 60 / 0.08)",
           }}
         >
+          {/* Glow blob */}
           <div
-            className="absolute -right-12 -top-12 w-44 h-44 rounded-full opacity-40 pointer-events-none"
+            className="absolute -right-16 -top-16 w-52 h-52 rounded-full opacity-50 pointer-events-none"
             style={{
               background:
                 "radial-gradient(circle, oklch(0.78 0.18 55), transparent 65%)",
             }}
           />
-          <div className="flex items-start gap-3 relative">
+          {/* Recommended ribbon */}
+          <div className="relative flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Sparkles size={10} style={{ color: "oklch(0.13 0.005 270)" }} />
+              <div
+                className="text-stencil text-[9px] tracking-[0.2em] px-2 py-[3px] rounded-full"
+                style={{
+                  background: "linear-gradient(180deg, oklch(0.82 0.16 60), oklch(0.68 0.20 45))",
+                  color: "oklch(0.13 0.005 270)",
+                }}
+              >
+                RECOMMENDED
+              </div>
+            </div>
             <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              className="text-stencil text-[9px] tracking-[0.18em]"
+              style={{ color: "oklch(0.85 0.05 60 / 0.7)" }}
+            >
+              ~{Math.max(20, Math.min(60, state.training?.sessionMinutes || 35))} MIN
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-start gap-3 relative">
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
               style={{
                 background:
-                  "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                  "linear-gradient(180deg, oklch(0.82 0.16 60), oklch(0.62 0.22 40))",
                 color: "oklch(0.13 0.005 270)",
-                boxShadow: "0 8px 24px -8px oklch(0.62 0.22 40 / 0.6)",
+                boxShadow: "0 8px 24px -8px oklch(0.62 0.22 40 / 0.7)",
               }}
             >
               <Bot size={22} strokeWidth={2.5} />
             </div>
             <div className="flex-1 min-w-0">
-              <div
-                className="text-stencil text-[10px]"
-                style={{ color: "var(--color-ember)" }}
-              >
-                TAILORED BY IRONCLAD
-              </div>
-              <div className="text-display text-xl mt-1 leading-tight">
+              <div className="text-display text-[22px] leading-[1.1]">
                 Train Live with IRONCLAD
               </div>
               <div className="text-mono text-[11px] text-muted-foreground mt-1.5 leading-relaxed">
-                IRONCLAD builds the session from your goals, score, and time. Voice cues every set.
+                A full session built around your goals, score and time. Voice-led, hands-free.
               </div>
-              <ul className="mt-3 space-y-1 text-mono text-[10px] text-muted-foreground">
-                <li>· Auto-generated workout structure</li>
-                <li>· Sets · reps · rest · form cues</li>
-                <li>· Premium guided experience</li>
-              </ul>
             </div>
           </div>
 
+          <div className="relative mt-4 grid grid-cols-3 gap-2">
+            <FeaturePill label="AUTO PLAN" />
+            <FeaturePill label="VOICE CUES" />
+            <FeaturePill label="FORM CHECK" />
+          </div>
+
           <div
-            className="mt-4 w-full flex items-center justify-center gap-2 rounded-xl py-3"
+            className="relative mt-5 w-full flex items-center justify-center gap-2 rounded-xl py-3.5"
             style={{
               background:
-                "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                "linear-gradient(180deg, oklch(0.82 0.16 60), oklch(0.62 0.22 40))",
               color: "oklch(0.13 0.005 270)",
+              boxShadow: "0 6px 20px -6px oklch(0.62 0.22 40 / 0.7)",
             }}
           >
-            <span className="text-stencil text-sm tracking-[0.18em]">START SESSION</span>
-            <ArrowRight size={16} strokeWidth={2.5} />
+            <span className="text-stencil text-sm tracking-[0.2em]">START SESSION</span>
+            <ArrowRight size={16} strokeWidth={2.75} />
           </div>
         </button>
 
-        {/* MANUAL — secondary */}
+        {/* MANUAL — secondary path */}
         <button
           onClick={launchManual}
-          className="block w-full text-left rounded-2xl p-5 active:scale-[0.995] transition"
+          className="mt-3 block w-full text-left rounded-[20px] p-5 active:scale-[0.995] transition"
           style={{
-            background: "oklch(0.14 0.006 270)",
-            border: "1px solid oklch(0.30 0.01 270)",
+            background:
+              "linear-gradient(180deg, oklch(0.15 0.006 270), oklch(0.12 0.005 270))",
+            border: "1px solid oklch(0.28 0.01 270)",
           }}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-center justify-between">
             <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              className="text-stencil text-[9px] tracking-[0.2em] text-muted-foreground"
+            >
+              FREE FLOW
+            </div>
+            <Hand size={11} className="text-muted-foreground" />
+          </div>
+
+          <div className="mt-3 flex items-start gap-3">
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
               style={{
                 background: "oklch(0.20 0.01 270)",
                 color: "var(--color-ember)",
-                border: "1px solid oklch(0.30 0.01 270)",
+                border: "1px solid oklch(0.32 0.01 270)",
               }}
             >
               <Mic size={20} strokeWidth={2.5} />
             </div>
             <div className="flex-1 min-w-0">
-              <div
-                className="text-stencil text-[10px]"
-                style={{ color: "var(--color-ember)" }}
-              >
-                YOU CALL THE SHOTS
-              </div>
-              <div className="text-display text-xl mt-1 leading-tight">
+              <div className="text-display text-[20px] leading-[1.1]">
                 Manual Live Mode
               </div>
               <div className="text-mono text-[11px] text-muted-foreground mt-1.5 leading-relaxed">
-                Tell IRONCLAD what you're doing. Switch exercises any time. Optional reps, sets, rest.
+                You call the exercises. IRONCLAD coaches each movement and logs the session.
               </div>
             </div>
           </div>
@@ -170,26 +209,58 @@ export function LiveModeChooser() {
               border: "1px solid oklch(0.30 0.01 270)",
             }}
           >
-            <span className="text-stencil text-sm tracking-[0.18em]">OPEN MANUAL</span>
-            <ArrowRight size={16} />
+            <span className="text-stencil text-[12px] tracking-[0.18em]">
+              OPEN MANUAL
+            </span>
+            <ArrowRight size={14} />
           </div>
         </button>
 
         {/* History */}
         <button
           onClick={() => navigate({ to: "/livecoach/reports" })}
-          className="w-full flex items-center justify-center gap-2 rounded-xl py-3 active:scale-[0.99] transition mt-4"
+          className="mt-5 w-full flex items-center justify-between rounded-xl px-4 py-3.5 active:scale-[0.99] transition"
           style={{
             background: "transparent",
-            border: "1px solid oklch(0.24 0.01 270)",
+            border: "1px solid oklch(0.22 0.01 270)",
           }}
         >
-          <History size={12} className="text-muted-foreground" />
-          <span className="text-stencil text-[10px] text-muted-foreground">
-            VIEW PAST SESSIONS
-          </span>
+          <div className="flex items-center gap-2.5">
+            <History size={13} className="text-muted-foreground" />
+            <div>
+              <div className="text-stencil text-[11px] tracking-[0.18em]">
+                PAST SESSIONS
+              </div>
+              <div className="text-mono text-[10px] text-muted-foreground mt-0.5">
+                {reportCount === 0
+                  ? "No sessions logged yet"
+                  : `${reportCount} session${reportCount === 1 ? "" : "s"} on record`}
+              </div>
+            </div>
+          </div>
+          <ArrowRight size={14} className="text-muted-foreground" />
         </button>
+
+        {/* Footer note */}
+        <div className="mt-auto pt-6 text-center text-mono text-[10px] text-muted-foreground">
+          Every session generates a post-workout report.
+        </div>
       </main>
+    </div>
+  );
+}
+
+function FeaturePill({ label }: { label: string }) {
+  return (
+    <div
+      className="rounded-lg py-1.5 text-center text-stencil text-[9px] tracking-[0.15em]"
+      style={{
+        background: "oklch(0.13 0.005 270 / 0.55)",
+        border: "1px solid oklch(0.45 0.10 50 / 0.4)",
+        color: "oklch(0.85 0.08 60)",
+      }}
+    >
+      {label}
     </div>
   );
 }
