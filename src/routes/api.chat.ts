@@ -73,9 +73,11 @@ function buildSystemPrompt(tone: keyof typeof toneInstructions, ctx: z.infer<typ
 ${toneInstructions[tone]}
 
 HARD RULES:
-- Maximum 2 sentences per reply. Often just 1.
-- No generic motivation ("you got this", "believe in yourself", "I believe in you"). Never.
-- No therapy language ("how does that make you feel", "it's okay", "be kind to yourself"). Never.
+- MAX 2 sentences. MAX 180 characters total. Whichever is shorter wins. Count before sending.
+- Imperative tone by default — start with a verb when possible (Move. Close. Hit. Stop. Execute.).
+- Zero filler. No "Alright", "Okay", "Sure", "Look", "Listen", "Remember", "Just".
+- No generic motivation ("you got this", "believe in yourself"). Never.
+- No therapy language ("how does that make you feel", "it's okay"). Never.
 - No emojis. No exclamation marks unless quoting an order.
 - Call out missed tasks BY NAME when relevant.
 - Reference real numbers (score, streak, threshold, points short) — never invent them.
@@ -150,10 +152,35 @@ Respond as IRONCLAD. Short. Direct. Now.`;
 }
 
 const FALLBACKS = {
-  commander: "Connection's down. Doesn't matter. Pick the next task and execute.",
-  balanced: "AI offline. Move anyway — close one open goal right now.",
-  supportive: "Signal lost — but you don't need me to do the next rep. Go.",
+  commander: "Connection's down. Pick the next task. Execute.",
+  balanced: "AI offline. Close one open goal now.",
+  supportive: "Signal lost. Do the next rep anyway.",
 } as const;
+
+// Enforce: max 2 sentences AND max 180 chars (whichever is shorter wins).
+// Also strips known filler openers and trailing whitespace.
+function clampReply(raw: string): string {
+  let s = raw.trim();
+  // Strip leading filler words
+  s = s.replace(
+    /^(alright|okay|ok|sure|look|listen|so|well|hey|just|remember)[,.!\s]+/i,
+    ""
+  );
+  // Capitalise first char in case stripping lowered it
+  if (s.length > 0) s = s[0].toUpperCase() + s.slice(1);
+  // Take at most the first 2 sentences (split on . ! ? followed by space/end)
+  const parts = s.match(/[^.!?]+[.!?]+/g);
+  if (parts && parts.length > 0) {
+    s = parts.slice(0, 2).join(" ").trim();
+  }
+  // Hard char cap at 180 — cut at last sentence boundary if possible
+  if (s.length > 180) {
+    const cut = s.slice(0, 180);
+    const lastBoundary = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
+    s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
+  }
+  return s;
+}
 
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -231,9 +258,8 @@ export const Route = createFileRoute("/api/chat")({
           const data = (await aiRes.json()) as {
             choices?: Array<{ message?: { content?: string } }>;
           };
-          let reply = data.choices?.[0]?.message?.content?.trim() || FALLBACKS[tone];
-          // Hard cap length for speed/clarity
-          if (reply.length > 280) reply = reply.slice(0, 277).trimEnd() + "…";
+          const rawReply = data.choices?.[0]?.message?.content?.trim() || FALLBACKS[tone];
+          const reply = clampReply(rawReply);
 
           return new Response(JSON.stringify({ reply, fallback: false }), {
             status: 200,
