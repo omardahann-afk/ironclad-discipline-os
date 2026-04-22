@@ -181,7 +181,7 @@ function ProgressPage() {
       </div>
 
       {/* === Weekly Summary === */}
-      <div className="mt-5 grid grid-cols-3 gap-2">
+      <div className="mt-5 grid grid-cols-3 gap-2" data-tutorial="progress-weekly">
         <Stat icon={Activity} label="WORKOUTS" value={totals.workoutsWeek} sub="this wk" />
         <Stat icon={Flame} label="STREAK" value={totals.streak} sub="days" accent />
         <Stat icon={Dumbbell} label="SETS" value={totals.setsWeek} sub="this wk" />
@@ -234,7 +234,7 @@ function ProgressPage() {
       ) : (
         <>
           {/* === 14-day bar chart === */}
-          <div className="mt-5 card-iron p-4">
+          <div className="mt-5 card-iron p-4" data-tutorial="progress-trend">
             <div className="flex items-center justify-between">
               <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground">
                 ACTIVITY · 14 DAYS
@@ -247,7 +247,7 @@ function ProgressPage() {
           </div>
 
           {/* === 28-day calendar grid === */}
-          <div className="mt-4 card-iron p-4">
+          <div className="mt-4 card-iron p-4" data-tutorial="progress-calendar">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CalIcon size={12} style={{ color: "var(--color-ember)" }} />
