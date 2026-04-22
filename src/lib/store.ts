@@ -104,6 +104,15 @@ export const computeScore = (goals: Goal[]) =>
 export const totalPossible = (goals: Goal[]) =>
   goals.reduce((sum, g) => sum + g.weight, 0);
 
+// Best next action: highest-weight incomplete CRITICAL goal first, then highest-weight incomplete goal overall.
+export const nextMove = (goals: Goal[]): Goal | null => {
+  const open = goals.filter((g) => !g.completed);
+  if (!open.length) return null;
+  const criticals = open.filter((g) => g.critical).sort((a, b) => b.weight - a.weight);
+  if (criticals.length) return criticals[0];
+  return [...open].sort((a, b) => b.weight - a.weight)[0];
+};
+
 export const streakHeld = (goals: Goal[], threshold: number) => {
   const score = computeScore(goals);
   const criticalsDone = goals.filter((g) => g.critical).every((g) => g.completed);
