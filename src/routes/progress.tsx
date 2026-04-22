@@ -453,6 +453,7 @@ function buildActivityLog(
   sched: ScheduleDay[],
   weights: WeightLog[],
   foods: { eaten_on: string; name?: string }[],
+  synced: SyncedActivity[],
 ): ActivityRow[] {
   const rows: ActivityRow[] = [];
   for (const s of sched.filter((x) => x.completed)) {
@@ -479,7 +480,24 @@ function buildActivityLog(
       subtitle: "Food diary",
     });
   }
+  for (const a of synced) {
+    const dur = a.duration_minutes ? `${a.duration_minutes} min` : "";
+    const cal = a.calories ? ` · ${a.calories} kcal` : "";
+    const dist = a.distance_km ? ` · ${a.distance_km} km` : "";
+    const provider = (a.provider || "wearable").toString().replace("-", " ");
+    rows.push({
+      iso: isoToLocalDate(a.started_at),
+      kind: "synced",
+      title: capitalize(a.activity_type || "Workout"),
+      subtitle: `${dur}${cal}${dist} · ${provider}`.trim(),
+      autoSynced: true,
+    });
+  }
   return rows.sort((a, b) => (a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : 0));
+}
+
+function capitalize(s: string): string {
+  return s.length ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
 // ============= Subcomponents =============
