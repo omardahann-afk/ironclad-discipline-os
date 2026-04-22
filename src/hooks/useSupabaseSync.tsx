@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { supabase } from "../integrations/supabase/client";
 import { useApp, todayStr, type AppState, type Goal, type ChatMessage, type AiTone } from "../lib/store";
+import type { Meal } from "../lib/nutrition";
 
 /**
  * Bridges Supabase data into the AppCtx (which the rest of the app already reads
@@ -24,7 +25,7 @@ export function useSupabaseSync() {
       hydratedRef.current = false;
 
       const today = todayStr();
-      const [profileRes, goalsRes, historyRes, messagesRes] = await Promise.all([
+      const [profileRes, goalsRes, historyRes, messagesRes, mealsRes] = await Promise.all([
         supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle(),
         supabase.from("user_goals").select("*").eq("user_id", userId).order("position"),
         supabase
@@ -39,6 +40,12 @@ export function useSupabaseSync() {
           .eq("user_id", userId)
           .order("created_at", { ascending: true })
           .limit(100),
+        supabase
+          .from("meals" as any)
+          .select("*")
+          .eq("user_id", userId)
+          .eq("date", today)
+          .order("created_at", { ascending: false }),
       ]);
 
       if (!alive) return;
