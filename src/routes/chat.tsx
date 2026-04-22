@@ -174,6 +174,16 @@ function Chat() {
         }
       : null;
 
+    // ----- Short-term conversational memory -----
+    // Compute these BEFORE we build the request so they reflect the user's
+    // latest turn (and the assistant's most recent answer).
+    const priorMessages = state.messages; // before the new user message is appended
+    const newGoal = inferConversationGoal(priorMessages, txt, conversationGoalRef.current);
+    conversationGoalRef.current = newGoal;
+    const friction = detectFriction(txt, priorMessages);
+    const followUp = isFollowUp(txt);
+    const previousAssistantSnippet = lastAssistantSnippet(priorMessages);
+
     const ctx = {
       name: state.name,
       mission: state.mission,
@@ -194,10 +204,17 @@ function Chat() {
       },
       activeScreen: "chat",
       lastReport,
+      // Memory signals — keep replies on-topic across multiple turns.
+      conversationGoal: conversationGoalLabel[newGoal],
+      friction,
+      isFollowUp: followUp,
+      previousAssistantSnippet,
     };
 
+    // 14 turns of recent history give the model genuine continuity without
+    // blowing up token cost. Server caps at 20 via Zod for safety.
     const baseMsgs = isRetry ? state.messages : [...state.messages, { role: "user", content: txt } as ChatMessage];
-    const history = baseMsgs.slice(-10).map((m) => ({
+    const history = baseMsgs.slice(-14).map((m) => ({
       role: (m.role === "ai" ? "assistant" : "user") as "assistant" | "user",
       content: m.content,
     }));
