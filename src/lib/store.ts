@@ -19,6 +19,13 @@ export type ChatMessage = {
   timestamp: number;
 };
 
+export type TrainingPrefs = {
+  goal: string; // "fat loss" | "muscle gain" | "discipline" | "" (unset)
+  experience: string; // "beginner" | "intermediate" | "advanced" | ""
+  sessionMinutes: number; // 20 | 45 | 60 | custom
+  location: string; // "gym" | "home" | "hybrid" | ""
+};
+
 export type AppState = {
   onboarded: boolean;
   name: string;
@@ -32,6 +39,7 @@ export type AppState = {
   messages: ChatMessage[];
   lastLockInDate: string | null; // YYYY-MM-DD of last lock-in
   startDate: string; // YYYY-MM-DD when user onboarded — drives day count
+  training: TrainingPrefs;
 };
 
 export const defaultGoals: Goal[] = [
@@ -74,6 +82,7 @@ export const initialState: AppState = {
   messages: initialMessages,
   lastLockInDate: null,
   startDate: new Date().toISOString().slice(0, 10),
+  training: { goal: "", experience: "", sessionMinutes: 45, location: "" },
 };
 
 export const todayStr = () => new Date().toISOString().slice(0, 10);
