@@ -416,6 +416,9 @@ function Home() {
                       Crit
                     </span>
                   )}
+                  {!g.completed && next?.id === g.id && (
+                    <EscalationBadge taskId={g.id} size="xs" />
+                  )}
                 </div>
                 <div className="text-xs text-muted-foreground">{g.target} · {g.weight} pts</div>
               </div>
