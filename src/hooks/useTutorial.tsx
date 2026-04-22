@@ -12,10 +12,12 @@ import { useCallback, useEffect, useState } from "react";
 import {
   hasCompletedAutoWalkthrough,
   hasSeenFeatureTip,
+  hasSeenMiniTour,
   isTutorialPrimed,
   markFeatureTipSeen,
   primeTutorialUid,
   type FeatureTipKey,
+  type MiniTourKey,
 } from "../lib/tutorialState";
 
 /** Subscribe to in-tab tutorial state changes (replay / reset). */
