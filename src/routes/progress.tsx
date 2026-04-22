@@ -96,23 +96,31 @@ function ProgressPage() {
       }
       try {
         const isoToday = isoDaysAgo(0);
-        const isoStart14 = isoDaysAgo(13);
         const isoStart28 = isoDaysAgo(27);
+        const isoStart7 = isoDaysAgo(6);
 
-        const [sched, weights, foods] = await Promise.all([
+        const [sched, weights, foods, synced] = await Promise.all([
           listSchedule(isoStart28, isoToday),
           listWeights(200),
           listFoodEntriesRange(isoStart28, isoToday),
+          listSyncedActivitiesInRange(isoStart28, isoToday),
         ]);
         if (cancelled) return;
 
         // Build day buckets.
         const points28 = buildDayBuckets(isoStart28, 28);
         const idxByIso28 = new Map(points28.map((p, i) => [p.iso, i]));
+
+        // Track which (iso) days a manual scheduled workout already exists,
+        // so a synced workout on the same day doesn't double-count.
+        const manualWorkoutDays = new Set<string>();
         for (const s of sched) {
           if (s.completed) {
             const i = idxByIso28.get(s.scheduled_date);
-            if (i !== undefined) points28[i].workouts += 1;
+            if (i !== undefined) {
+              points28[i].workouts += 1;
+              manualWorkoutDays.add(s.scheduled_date);
+            }
           }
         }
         for (const f of foods) {
@@ -124,6 +132,18 @@ function ProgressPage() {
           const i = idxByIso28.get(w.performed_on);
           if (i !== undefined) points28[i].workouts += 0; // counted via sets metric, not workout count
         }
+        // Fold synced activities — dedupe against same-day manual workouts.
+        const syncedDayCounted = new Set<string>();
+        for (const a of synced) {
+          const dateISO = isoToLocalDate(a.started_at);
+          const i = idxByIso28.get(dateISO);
+          if (i === undefined) continue;
+          if (manualWorkoutDays.has(dateISO)) continue;
+          if (syncedDayCounted.has(dateISO)) continue;
+          points28[i].workouts += 1;
+          syncedDayCounted.add(dateISO);
+        }
+
         setDays28(points28);
         setDays14(points28.slice(-14));
 
@@ -131,8 +151,19 @@ function ProgressPage() {
         const last7 = points28.slice(-7);
         const workoutsWeek = last7.reduce((s, d) => s + d.workouts, 0);
         const workouts14 = points28.slice(-14).reduce((s, d) => s + d.workouts, 0);
-        const setsWeek = countWithin(weights, isoDaysAgo(6), isoToday);
+        const setsWeek = countWithin(weights, isoStart7, isoToday);
         const streak = computeStreak(points28);
+
+        // Synced totals for the visible week.
+        let syncedWeek = 0;
+        let syncedMinutesWeek = 0;
+        for (const a of synced) {
+          const dateISO = isoToLocalDate(a.started_at);
+          if (dateISO >= isoStart7 && dateISO <= isoToday) {
+            syncedWeek += 1;
+            syncedMinutesWeek += a.duration_minutes || 0;
+          }
+        }
 
         setTotals({
           workoutsWeek,
@@ -140,10 +171,12 @@ function ProgressPage() {
           setsWeek,
           streak,
           weeklyTarget: 4,
+          syncedWeek,
+          syncedMinutesWeek,
         });
 
         // Recent activity log (top 10 across sources).
-        setRecent(buildActivityLog(sched, weights, foods).slice(0, 10));
+        setRecent(buildActivityLog(sched, weights, foods, synced).slice(0, 10));
 
         // Strength progression — top 3 exercises by recency.
         const series = buildWeightSeries(weights);
@@ -151,9 +184,22 @@ function ProgressPage() {
       } finally {
         if (!cancelled) setLoading(false);
       }
-    })();
+    };
+
+    load();
+
+    // Refetch when synced activities change (e.g. user imports a workout).
+    const off = onSyncedActivitiesChanged(() => {
+      if (reloadTimer) clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => {
+        if (!cancelled) load();
+      }, 150);
+    });
+
     return () => {
       cancelled = true;
+      if (reloadTimer) clearTimeout(reloadTimer);
+      off();
     };
   }, [nav]);
 
