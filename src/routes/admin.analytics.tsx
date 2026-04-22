@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   Eye,
   Target as TargetIcon,
+  Flame,
+  Repeat,
 } from "lucide-react";
 import {
   ResponsiveContainer,
