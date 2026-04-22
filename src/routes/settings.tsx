@@ -175,6 +175,8 @@ function Settings() {
       <p className="mt-8 text-center text-[11px] text-mono text-muted-foreground">
         IRONCLAD v1.0
       </p>
+
+      {tour.show && <MiniTour tourKey="watchSync" onFinish={tour.dismiss} />}
     </div>
   );
 }
