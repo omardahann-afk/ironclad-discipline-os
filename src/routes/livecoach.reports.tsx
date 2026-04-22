@@ -8,6 +8,8 @@ import {
   reportSummary,
   type WorkoutReport,
 } from "../lib/workoutReport";
+import { supabase } from "../integrations/supabase/client";
+import { AuthGate } from "../components/AuthGate";
 
 export const Route = createFileRoute("/livecoach/reports")({
   head: () => ({
@@ -16,15 +18,30 @@ export const Route = createFileRoute("/livecoach/reports")({
       { name: "description", content: "Review past Live Coach sessions." },
     ],
   }),
-  component: ReportsPage,
+  component: () => (
+    <AuthGate>
+      <ReportsPage />
+    </AuthGate>
+  ),
 });
 
 function ReportsPage() {
   const navigate = useNavigate();
   const [reports, setReports] = useState<WorkoutReport[] | null>(null);
 
+  // Wait for auth to hydrate before reading reports — the storage key
+  // is scoped per signed-in user, so reading too early returns nothing.
   useEffect(() => {
-    setReports(listReports());
+    let alive = true;
+    const refresh = () => {
+      if (alive) setReports(listReports());
+    };
+    supabase.auth.getSession().then(() => refresh());
+    const { data: sub } = supabase.auth.onAuthStateChange(() => refresh());
+    return () => {
+      alive = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   const stats = useMemo(() => {
