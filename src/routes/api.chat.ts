@@ -240,7 +240,8 @@ function buildSystemPrompt(
   ctx: z.infer<typeof Schema>["context"],
   planMode: boolean,
   emotionalState: "crisis" | "struggling" | "neutral",
-  intent: Intent
+  intent: Intent,
+  userMessage: string
 ) {
   const streakAtRisk =
     ctx.score < ctx.threshold || ctx.missedToday.some((g) => ctx.criticalGoals.includes(g));
@@ -477,7 +478,7 @@ DO: stay grounded. Respect the weight. Move them forward.`
       3: "You're choosing not to do it.",
       4: "You're breaking your system.",
     };
-    const wantsExplanation = /\b(why|how come|explain|what (do you|does that) mean|walk me through|break (it |this )down|clarify|what's the (reason|point)|tell me more)\b/i.test(message);
+    const wantsExplanation = /\b(why|how come|explain|what (do you|does that) mean|walk me through|break (it |this )down|clarify|what's the (reason|point)|tell me more)\b/i.test(userMessage);
     const decisionLockBlock = ctx.suggestedNextMove
       ? `\n\nDECISION LOCK (HARDEST RULE — overrides style):
 - A real next move exists: "${ctx.suggestedNextMove}".
