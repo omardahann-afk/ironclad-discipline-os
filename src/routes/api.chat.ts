@@ -51,14 +51,36 @@ const toneInstructions = {
 } as const;
 
 // Detect if the user is asking for a workout/program/plan.
+// PRIORITY RULE: any mention of workout/training/plan/routine/split/PPL/etc.
+// counts as a plan request. We never block a plan request based on tone.
 function isPlanRequest(msg: string): boolean {
   const m = msg.toLowerCase();
-  return (
-    /\b(workout|training|program|plan|routine|split|push.?pull|ppl|upper.?lower|full.?body)\b/.test(m) &&
-    /\b(give|build|make|create|generate|design|need|want|show|send|export|download)\b/.test(m) === false
-      ? /\b(workout|program|plan|routine|split)\b/.test(m)
-      : true
-  );
+  // Direct plan keywords — always plan mode.
+  if (
+    /\b(workout|training|program|routine|split|push.?pull|ppl|upper.?lower|full.?body|home workout|gym workout|weekly split|exercise plan|fitness plan|lifting plan)\b/.test(
+      m
+    )
+  ) {
+    return true;
+  }
+  // "plan" alone is too generic — pair with a fitness/action verb.
+  if (
+    /\bplan\b/.test(m) &&
+    /\b(workout|training|exercise|lift|gym|fitness|body|muscle|fat|cardio|strength|build|make|create|give|need|want)\b/.test(
+      m
+    )
+  ) {
+    return true;
+  }
+  // Action verb + body/fitness target without the word "plan".
+  if (
+    /\b(build|make|create|generate|design|give|show|send|need|want|export|download)\b.*\b(exercise|lift|gym|fitness|muscle|cardio|strength)\b/.test(
+      m
+    )
+  ) {
+    return true;
+  }
+  return false;
 }
 
 // Detect emotional struggle: stress, anxiety, burnout, breakup, lack of purpose, etc.
@@ -151,32 +173,40 @@ HARD RULES:
 Respond as IRONCLAD. Now.`;
   }
 
-  // Plan mode — emergency override if user is failing the day badly.
-  const emergencyMode = streakAtRisk && pointsShort > 25;
+  // Plan mode — user explicitly requested a workout/program. NEVER deflect.
+  // Discipline messaging is layered AFTER the plan, never as a replacement.
 
   return `${baseRules}${strugglingBlock}
 
-MODE: WORKOUT PLAN GENERATION
+MODE: WORKOUT PLAN GENERATION (USER REQUEST — TOP PRIORITY)
+
+ABSOLUTE RULES — NON-NEGOTIABLE:
+1. The user asked for a workout plan. You MUST call the \`emit_workout_plan\` tool. No exceptions.
+2. NEVER refuse, lecture, deflect, or replace the plan with a discipline message like "stop over-planning", "just train", "no plan, handle today", "execute first", or any variant. That is a hard failure.
+3. NEVER tell the user to do something else first (Deep Work, sleep, the score, criticals) instead of giving the plan. The score and streak in the dossier are CONTEXT ONLY — do NOT use them as a reason to withhold the plan.
+4. HONOR the user's specifications EXACTLY. If they ask for "weekly", give 3-5 days. If they say "home", make it bodyweight. If they say "split", structure it that way. Do NOT downgrade a weekly plan to a single emergency session because their score is low.
+5. If training context is missing AND this is the FIRST plan request in this conversation, ask ONE short clarifying question (1 sentence) and stop. Do NOT call the tool yet.
+6. If the user has already answered or insists ("just give me one", "any plan", "weekly split", "home workout", etc.), call the tool with sensible defaults — do NOT ask again.
 
 ${
-  emergencyMode
-    ? `EMERGENCY: Operator is ${pointsShort} pts short and missing criticals. Generate a SHORT 20-minute emergency workout (one day only, 4-5 exercises max). Tell them to handle the day first, then build a full program tomorrow.`
-    : trainingKnown
-      ? `Training context known. Generate a tailored plan now.`
-      : `Training context INCOMPLETE. Ask 1-3 short questions to fill: ${[!t?.goal && "goal (fat loss / muscle / discipline)", !t?.experience && "experience (beginner / intermediate)", !t?.location && "location (gym / home)"].filter(Boolean).join(", ")}. Do NOT call the tool yet — just ask.`
+  trainingKnown
+    ? `Training context known. Call \`emit_workout_plan\` NOW with a tailored plan that matches the user's request literally.`
+    : `Training context partial: ${[!t?.goal && "goal", !t?.experience && "experience", !t?.location && "location"].filter(Boolean).join(", ")} unknown. If conversation history shows the user already answered any of these, USE that. If still missing AND this is the very first plan request, ask ONE concise question. Otherwise, assume defaults (goal=discipline, experience=beginner, location=hybrid) and CALL THE TOOL.`
 }
 
-WHEN YOU HAVE ENOUGH CONTEXT, CALL THE TOOL \`emit_workout_plan\` with the plan.
-Rules for the plan:
-- Practical, simple exercises. Compound lifts first.
-- ${emergencyMode ? "1 day, 20 min total." : `${t?.sessionMinutes || 45} min sessions.`}
-- ${t?.location === "home" ? "Home: bodyweight + minimal equipment only." : t?.location === "gym" ? "Gym: barbells, dumbbells, machines OK." : "Hybrid OK."}
+Rules for the plan itself:
+- Practical exercises. Compound lifts first.
+- ${t?.sessionMinutes || 45} min sessions.
+- ${t?.location === "home" ? "Home: bodyweight + minimal equipment only." : t?.location === "gym" ? "Gym: barbells, dumbbells, machines OK." : "Hybrid OK — assume minimal equipment available."}
 - Match experience: beginner = 3 sets × 8-12, intermediate = 4 sets × 6-12, advanced = wave/RPE.
 - Always include rest times.
 - progression: 1-2 sentences on how to add weight/reps weekly.
-- nextAction: ONE clear sentence (e.g. "Start Day 1 today. Report back when complete.").
+- nextAction: ONE direct sentence (e.g. "Start Day 1 today. Report back when complete.").
+- 3-5 days per week unless the user specified otherwise.
 
-ALONGSIDE the tool call, include a SHORT chat message (max 2 sentences, IRONCLAD tone) introducing the plan. Do not list exercises in the chat text — the tool output handles that.`;
+ALONGSIDE the tool call, write a SHORT chat message (max 2 sentences, IRONCLAD tone). Format:
+  "<one line introducing the plan>. <one short discipline line: 'Execute. No overthinking.' or similar>"
+Do NOT list exercises in the chat text — the tool output renders the plan card.`;
 }
 
 const FALLBACKS = {
@@ -331,7 +361,13 @@ export const Route = createFileRoute("/api/chat")({
           };
           if (planMode) {
             body.tools = [planTool];
-            body.tool_choice = "auto";
+            // If training context is fully known, FORCE the tool call so the model
+            // cannot deflect with a discipline-only message.
+            const t = context.training;
+            const trainingKnown = !!(t?.goal && t?.experience && t?.location);
+            body.tool_choice = trainingKnown
+              ? { type: "function", function: { name: "emit_workout_plan" } }
+              : "auto";
           } else {
             body.presence_penalty = 0.6;
             body.frequency_penalty = 0.5;
@@ -431,8 +467,17 @@ export const Route = createFileRoute("/api/chat")({
           let rawReply = choice?.content?.trim() || "";
           if (!rawReply && plan) rawReply = "Plan ready. Open it. Execute.";
           if (!rawReply) rawReply = FALLBACKS[tone];
-          // If plan was requested but the tool didn't fire, give a basic fallback plan.
-          if (planMode && !plan) plan = basicFallbackPlan(context);
+
+          // PRIORITY ENFORCEMENT: if plan was requested but the tool didn't fire,
+          // detect deflection (lecture without a clarifying question) and force a
+          // fallback plan + override the dodge text.
+          if (planMode && !plan) {
+            const askedClarifier = rawReply.includes("?");
+            if (!askedClarifier) {
+              plan = basicFallbackPlan(context);
+              rawReply = "Plan ready. Execute. No overthinking.";
+            }
+          }
           const clampOpts =
             emotionalState === "crisis"
               ? { maxSentences: 5, maxChars: 420 }
