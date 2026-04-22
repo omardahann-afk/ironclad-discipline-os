@@ -305,3 +305,30 @@ function Onboarding() {
     </div>
   );
 }
+
+function BriefRow({
+  index,
+  title,
+  body,
+}: {
+  index: string;
+  title: string;
+  body: string;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <div
+        className="text-stencil text-[11px] tabular-nums tracking-[0.18em] pt-0.5"
+        style={{ color: "var(--color-ember)" }}
+      >
+        {index}
+      </div>
+      <div className="flex-1">
+        <div className="text-display text-base leading-tight">{title}</div>
+        <div className="text-xs text-muted-foreground mt-0.5 leading-snug">
+          {body}
+        </div>
+      </div>
+    </div>
+  );
+}
