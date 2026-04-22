@@ -325,7 +325,7 @@ function Home() {
       </div>
 
       {/* Next Move — sticky, dominant. Sits under score/AI, hovers above goals. */}
-      <div data-tour="next-move" className="sticky top-2 z-30 mt-4 -mx-1 px-1">
+      <div data-tour="next-move" data-tutorial="home-next-move" className="sticky top-2 z-30 mt-4 -mx-1 px-1">
         {next ? (
           <div
             className="rounded-2xl p-4 backdrop-blur-md shadow-2xl"
@@ -575,6 +575,23 @@ function Home() {
       {showFirstAction && (
         <FirstActionTrigger onDismiss={() => setShowFirstAction(false)} />
       )}
+
+      {/* Auto Quick Walkthrough — fires on first Home entry after onboarding */}
+      {autoWalk.show && <AutoWalkthrough onFinish={autoWalk.dismiss} />}
+
+      {/* First-tap feature intros */}
+      <FeatureIntroSheet
+        open={scoreTip.tipOpen}
+        featureKey="score"
+        onClose={scoreTip.closeTip}
+        onConfirm={scoreTip.confirmTip}
+      />
+      <FeatureIntroSheet
+        open={aiTip.tipOpen}
+        featureKey="aiCoach"
+        onClose={aiTip.closeTip}
+        onConfirm={aiTip.confirmTip}
+      />
     </div>
   );
 }
