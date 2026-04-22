@@ -97,41 +97,38 @@ function Chat() {
       .insert({ user_id: uid, role: m.role, content: packMessage(m.content, m.plan) });
   };
 
-  const callChatApi = useCallback(
-    async (
-      txt: string,
-      history: Array<{ role: "user" | "assistant"; content: string }>,
-      ctx: Record<string, unknown>,
-      attempt: number
-    ): Promise<Response> => {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 45000);
-      try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({
-            message: txt,
-            tone: state.tone,
-            context: ctx,
-            history,
-          }),
-          signal: controller.signal,
-        });
-        return res;
-      } catch (err) {
-        if (attempt < 2) {
-          await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
-          return callChatApi(txt, history, ctx, attempt + 1);
-        }
-        throw err;
-      } finally {
-        clearTimeout(timeout);
+  const callChatApi = async (
+    txt: string,
+    history: Array<{ role: "user" | "assistant"; content: string }>,
+    ctx: Record<string, unknown>,
+    attempt: number
+  ): Promise<Response> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          message: txt,
+          tone: state.tone,
+          context: ctx,
+          history,
+        }),
+        signal: controller.signal,
+      });
+      return res;
+    } catch (err) {
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+        return callChatApi(txt, history, ctx, attempt + 1);
       }
-    },
-    [state.tone]
-  );
+      throw err;
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
 
   const send = async (override?: string, isRetry = false) => {
     const txt = (override ?? draft).trim();
