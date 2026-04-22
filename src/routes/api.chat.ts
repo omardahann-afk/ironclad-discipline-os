@@ -30,6 +30,16 @@ const Schema = z.object({
         location: z.string().max(20).default(""),
       })
       .optional(),
+    nutrition: z
+      .object({
+        calories: z.number().int().min(0).max(20000).default(0),
+        protein_g: z.number().int().min(0).max(2000).default(0),
+        carbs_g: z.number().int().min(0).max(2000).default(0),
+        fats_g: z.number().int().min(0).max(2000).default(0),
+        meals: z.number().int().min(0).max(50).default(0),
+        recent: z.array(z.string().max(80)).max(10).default([]),
+      })
+      .optional(),
   }),
   history: z
     .array(
@@ -128,7 +138,8 @@ OPERATOR DOSSIER:
 - Missed today: ${ctx.missedToday.join(", ") || "nothing"}
 - Streak status: ${streakAtRisk ? `AT RISK${pointsShort > 0 ? ` — ${pointsShort} pts short` : ""}` : "HOLDING"}
 - Next move: ${ctx.suggestedNextMove || "all closed"}
-- Training prefs: goal=${t?.goal || "?"} · experience=${t?.experience || "?"} · ${t?.sessionMinutes || 45}min · location=${t?.location || "?"}`;
+- Training prefs: goal=${t?.goal || "?"} · experience=${t?.experience || "?"} · ${t?.sessionMinutes || 45}min · location=${t?.location || "?"}
+- Nutrition today: ${ctx.nutrition?.calories ?? 0} kcal · P${ctx.nutrition?.protein_g ?? 0}g C${ctx.nutrition?.carbs_g ?? 0}g F${ctx.nutrition?.fats_g ?? 0}g · ${ctx.nutrition?.meals ?? 0} meals${ctx.nutrition?.recent?.length ? ` (${ctx.nutrition.recent.join(", ")})` : ""}`;
 
   // Crisis override — safety first, IRONCLAD voice intact but human.
   if (emotionalState === "crisis") {
