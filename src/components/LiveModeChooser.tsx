@@ -7,17 +7,23 @@ import { Bot, Mic, History, ArrowRight, Radio, Sparkles, Hand } from "lucide-rea
 import { useApp, computeScore } from "../lib/store";
 import { startAutoLiveCoach, startManualLiveCoach } from "../lib/liveCoachLaunch";
 import { listReports } from "../lib/workoutReport";
+import { useFeatureTip } from "../hooks/useTutorial";
+import { FeatureIntroSheet } from "./tutorial/FeatureIntroSheet";
 
 export function LiveModeChooser() {
   const navigate = useNavigate();
   const { state } = useApp();
   const [reportCount, setReportCount] = useState(0);
 
+  const trainLiveTip = useFeatureTip("trainLive");
+  const manualTip = useFeatureTip("manualMode");
+  const historyTip = useFeatureTip("pastSessions");
+
   useEffect(() => {
     setReportCount(listReports().length);
   }, []);
 
-  const launchAuto = () => {
+  const doAuto = () => {
     startAutoLiveCoach({
       training: state.training,
       score: computeScore(state.goals),
@@ -26,10 +32,14 @@ export function LiveModeChooser() {
     if (typeof window !== "undefined") window.location.reload();
   };
 
-  const launchManual = () => {
+  const doManual = () => {
     startManualLiveCoach();
     if (typeof window !== "undefined") window.location.reload();
   };
+
+  const launchAuto = () => trainLiveTip.guard(doAuto);
+  const launchManual = () => manualTip.guard(doManual);
+  const openHistory = () => historyTip.guard(() => navigate({ to: "/livecoach/reports" }));
 
   return (
     <div
@@ -218,7 +228,7 @@ export function LiveModeChooser() {
 
         {/* History */}
         <button
-          onClick={() => navigate({ to: "/livecoach/reports" })}
+          onClick={openHistory}
           className="mt-5 w-full flex items-center justify-between rounded-xl px-4 py-3.5 active:scale-[0.99] transition"
           style={{
             background: "transparent",
@@ -246,6 +256,25 @@ export function LiveModeChooser() {
           Every session generates a post-workout report.
         </div>
       </main>
+
+      <FeatureIntroSheet
+        open={trainLiveTip.tipOpen}
+        featureKey="trainLive"
+        onClose={trainLiveTip.closeTip}
+        onConfirm={trainLiveTip.confirmTip}
+      />
+      <FeatureIntroSheet
+        open={manualTip.tipOpen}
+        featureKey="manualMode"
+        onClose={manualTip.closeTip}
+        onConfirm={manualTip.confirmTip}
+      />
+      <FeatureIntroSheet
+        open={historyTip.tipOpen}
+        featureKey="pastSessions"
+        onClose={historyTip.closeTip}
+        onConfirm={historyTip.confirmTip}
+      />
     </div>
   );
 }
