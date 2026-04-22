@@ -9,6 +9,8 @@ import {
   type WeightLog,
 } from "../lib/weights";
 import { supabase } from "../integrations/supabase/client";
+import { useMiniTour } from "../hooks/useTutorial";
+import { MiniTour } from "../components/tutorial/MiniTour";
 
 export const Route = createFileRoute("/weights")({
   head: () => ({
@@ -33,6 +35,7 @@ function WeightsPage() {
   const [reps, setReps] = useState("");
   const [sets, setSets] = useState("");
   const [busy, setBusy] = useState(false);
+  const tour = useMiniTour("weights", { enabled: !loading });
 
   useEffect(() => {
     let cancelled = false;
@@ -139,7 +142,7 @@ function WeightsPage() {
         </p>
       </div>
 
-      <form onSubmit={submit} className="mt-5 space-y-3">
+      <form onSubmit={submit} className="mt-5 space-y-3" data-tutorial="weights-input">
         <input
           value={exercise}
           onChange={(e) => setExercise(e.target.value)}
@@ -187,7 +190,7 @@ function WeightsPage() {
       </form>
 
       {/* Per-exercise summary */}
-      <div className="mt-6">
+      <div className="mt-6" data-tutorial="weights-history">
         <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mb-2">
           BY EXERCISE
         </div>
@@ -260,6 +263,8 @@ function WeightsPage() {
           ))}
         </div>
       </div>
+
+      {tour.show && <MiniTour tourKey="weights" onFinish={tour.dismiss} />}
     </div>
   );
 }
