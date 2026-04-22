@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   Volume2,
@@ -113,11 +113,16 @@ function reducer(state: SessionState, action: Action): SessionState {
 }
 
 function LiveCoachPage() {
+  // When a child route is matched (e.g. /livecoach/reports), render only the
+  // child outlet — this route file lives at /livecoach but acts as a layout.
+  const { pathname } = useLocation();
   // Decide rendering mode once on mount: manual (free-flow) vs plan-based.
   const [mode, setMode] = useState<"loading" | "manual" | "plan">("loading");
   useEffect(() => {
     setMode(isManualSessionPending() ? "manual" : "plan");
   }, []);
+
+  if (pathname !== "/livecoach") return <Outlet />;
   if (mode === "loading") return null;
   if (mode === "manual") return <ManualLiveCoach />;
   return <PlanLiveCoachPage />;
