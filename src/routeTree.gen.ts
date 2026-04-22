@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WeightsRouteImport } from './routes/weights'
+import { Route as TrackRouteImport } from './routes/track'
 import { Route as StreakRouteImport } from './routes/streak'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ScoreRouteImport } from './routes/score'
@@ -37,6 +38,11 @@ import { Route as LivecoachReportIdRouteImport } from './routes/livecoach.report
 const WeightsRoute = WeightsRouteImport.update({
   id: '/weights',
   path: '/weights',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackRoute = TrackRouteImport.update({
+  id: '/track',
+  path: '/track',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StreakRoute = StreakRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/score': typeof ScoreRoute
   '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
+  '/track': typeof TrackRoute
   '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
@@ -197,6 +204,7 @@ export interface FileRoutesByTo {
   '/score': typeof ScoreRoute
   '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
+  '/track': typeof TrackRoute
   '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/score': typeof ScoreRoute
   '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
+  '/track': typeof TrackRoute
   '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/score'
     | '/settings'
     | '/streak'
+    | '/track'
     | '/weights'
     | '/admin/analytics'
     | '/api/analyze-food'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/score'
     | '/settings'
     | '/streak'
+    | '/track'
     | '/weights'
     | '/admin/analytics'
     | '/api/analyze-food'
@@ -304,6 +315,7 @@ export interface FileRouteTypes {
     | '/score'
     | '/settings'
     | '/streak'
+    | '/track'
     | '/weights'
     | '/admin/analytics'
     | '/api/analyze-food'
@@ -331,6 +343,7 @@ export interface RootRouteChildren {
   ScoreRoute: typeof ScoreRoute
   SettingsRoute: typeof SettingsRoute
   StreakRoute: typeof StreakRoute
+  TrackRoute: typeof TrackRoute
   WeightsRoute: typeof WeightsRoute
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   ApiAnalyzeFoodRoute: typeof ApiAnalyzeFoodRoute
@@ -347,6 +360,13 @@ declare module '@tanstack/react-router' {
       path: '/weights'
       fullPath: '/weights'
       preLoaderRoute: typeof WeightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/track': {
+      id: '/track'
+      path: '/track'
+      fullPath: '/track'
+      preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/streak': {
@@ -543,6 +563,7 @@ const rootRouteChildren: RootRouteChildren = {
   ScoreRoute: ScoreRoute,
   SettingsRoute: SettingsRoute,
   StreakRoute: StreakRoute,
+  TrackRoute: TrackRoute,
   WeightsRoute: WeightsRoute,
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   ApiAnalyzeFoodRoute: ApiAnalyzeFoodRoute,

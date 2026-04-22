@@ -1,14 +1,34 @@
+// 5-tab bottom navigation: Home / Train / Track / Progress / Profile.
+// "Train" launches Live Coach immediately (most-used flow); Manual is reachable
+// from Home + inside Live. "Track" opens a chooser grouping Food + Weights.
+// All items expose stable `data-tutorial` selectors for the walkthrough.
+
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Home, LineChart, Calendar, Settings as SettingsIcon, Mic } from "lucide-react";
+import { Home, LineChart, ClipboardList, User, Mic } from "lucide-react";
 import { useApp } from "../lib/store";
 import { buildDefaultSession, startLiveCoach } from "../lib/liveCoachLaunch";
 
-const items = [
-  { to: "/home", label: "Home", icon: Home, tutorial: undefined },
-  { to: "/schedule", label: "Plan", icon: Calendar, tutorial: "nav-schedule" },
+type LeftItem = {
+  to: "/home" | "/track";
+  label: string;
+  icon: typeof Home;
+  tutorial: string;
+};
+type RightItem = {
+  to: "/progress" | "/settings";
+  label: string;
+  icon: typeof Home;
+  tutorial: string;
+};
+
+const left: LeftItem[] = [
+  { to: "/home", label: "Home", icon: Home, tutorial: "nav-home" },
+  { to: "/track", label: "Track", icon: ClipboardList, tutorial: "nav-track" },
+];
+const right: RightItem[] = [
   { to: "/progress", label: "Progress", icon: LineChart, tutorial: "nav-progress" },
-  { to: "/settings", label: "Account", icon: SettingsIcon, tutorial: "nav-settings" },
-] as const;
+  { to: "/settings", label: "Profile", icon: User, tutorial: "nav-profile" },
+];
 
 export function BottomNav() {
   const loc = useLocation();
@@ -34,7 +54,7 @@ export function BottomNav() {
               "0 20px 40px -20px oklch(0 0 0 / 0.8), 0 0 0 1px oklch(1 0 0 / 0.03) inset",
           }}
         >
-          {items.slice(0, 2).map(({ to, label, icon: Icon, tutorial }) => {
+          {left.map(({ to, label, icon: Icon, tutorial }) => {
             const active = loc.pathname === to || (to === "/home" && loc.pathname === "/");
             return (
               <NavItem
@@ -48,12 +68,12 @@ export function BottomNav() {
             );
           })}
 
-          {/* Center: Live Coach quick-launch */}
+          {/* Center: Train → Live Coach quick-launch */}
           <button
             onClick={launchLive}
-            aria-label="Start Live Coach"
+            aria-label="Start Live Training"
             data-tour="live"
-            data-tutorial="nav-live"
+            data-tutorial="nav-train"
             className="flex-1 flex flex-col items-center justify-center -mt-6"
           >
             <div
@@ -73,11 +93,11 @@ export function BottomNav() {
               className="text-[10px] text-stencil mt-1"
               style={{ color: liveActive ? "var(--color-ember)" : "var(--color-foreground)" }}
             >
-              Live
+              Train
             </span>
           </button>
 
-          {items.slice(2).map(({ to, label, icon: Icon, tutorial }) => {
+          {right.map(({ to, label, icon: Icon, tutorial }) => {
             const active = loc.pathname === to;
             return (
               <NavItem
@@ -103,7 +123,7 @@ function NavItem({
   active,
   tutorial,
 }: {
-  to: "/home" | "/schedule" | "/progress" | "/settings";
+  to: "/home" | "/track" | "/progress" | "/settings";
   label: string;
   Icon: React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>;
   active: boolean;
