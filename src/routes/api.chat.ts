@@ -57,6 +57,10 @@ const Schema = z.object({
     // Short-term conversational memory signals (computed client-side).
     conversationGoal: z.string().max(60).optional(),
     friction: z.enum(["confused", "frustrated", "low_energy", "repeating", "none"]).optional(),
+    mood: z
+      .enum(["stressed", "overwhelmed", "procrastinating", "low_energy", "confused", "high_performance", "neutral"])
+      .optional(),
+    depth: z.enum(["short", "normal", "deep"]).optional(),
     isFollowUp: z.boolean().optional(),
     previousAssistantSnippet: z.string().max(260).nullable().optional(),
     // Screen-action awareness — what the operator is looking at + what
