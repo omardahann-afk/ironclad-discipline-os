@@ -30,6 +30,8 @@ export type AppState = {
   bestStreak: number;
   scoreHistory: { day: string; score: number }[];
   messages: ChatMessage[];
+  lastLockInDate: string | null; // YYYY-MM-DD of last lock-in
+  startDate: string; // YYYY-MM-DD when user onboarded — drives day count
 };
 
 export const defaultGoals: Goal[] = [
@@ -70,6 +72,17 @@ export const initialState: AppState = {
     { day: "Sun", score: 0 }, // today, builds live
   ],
   messages: initialMessages,
+  lastLockInDate: null,
+  startDate: new Date().toISOString().slice(0, 10),
+};
+
+export const todayStr = () => new Date().toISOString().slice(0, 10);
+
+export const dayCount = (startDate: string) => {
+  const start = new Date(startDate + "T00:00:00");
+  const now = new Date(todayStr() + "T00:00:00");
+  const diff = Math.floor((now.getTime() - start.getTime()) / 86400000);
+  return Math.max(1, diff + 1);
 };
 
 export type Ctx = {
