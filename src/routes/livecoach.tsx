@@ -109,6 +109,17 @@ function reducer(state: SessionState, action: Action): SessionState {
 }
 
 function LiveCoachPage() {
+  // Decide rendering mode once on mount: manual (free-flow) vs plan-based.
+  const [mode, setMode] = useState<"loading" | "manual" | "plan">("loading");
+  useEffect(() => {
+    setMode(isManualSessionPending() ? "manual" : "plan");
+  }, []);
+  if (mode === "loading") return null;
+  if (mode === "manual") return <ManualLiveCoach />;
+  return <PlanLiveCoachPage />;
+}
+
+function PlanLiveCoachPage() {
   const navigate = useNavigate();
   const [stored, setStored] = useState<StoredSession | null>(null);
   const [muted, setMuted] = useState(false);
