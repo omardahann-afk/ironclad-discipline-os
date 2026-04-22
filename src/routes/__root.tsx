@@ -1,10 +1,11 @@
 import { Outlet, createRootRoute, HeadContent, Scripts, useLocation } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import appCss from "../styles.css?url";
 import { AppCtx, initialState, type AppState } from "../lib/store";
 import { BottomNav } from "../components/BottomNav";
 import { Toaster } from "../components/ui/sonner";
 import { useAiEvents } from "../hooks/useAiEvents";
+import { useSupabaseSync } from "../hooks/useSupabaseSync";
 
 function NotFoundComponent() {
   return (
