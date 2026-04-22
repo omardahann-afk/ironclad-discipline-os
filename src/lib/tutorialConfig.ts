@@ -417,4 +417,25 @@ export const MINI_TOURS: Record<MiniTourKey, MiniTour> = {
       },
     ],
   },
+  watchSync: {
+    key: "watchSync",
+    steps: [
+      {
+        target: "watch-sync-card",
+        title: "Connect Your Watch",
+        whatItIs: "Manage wearable sync from this card.",
+        whyItMatters: "Reduce manual logging once a device is linked.",
+        whatToDoNext: "Tap Connect Watch to choose a provider.",
+        prefer: "top",
+      },
+      {
+        target: "watch-sync-status",
+        title: "Sync Status",
+        whatItIs: "Connection state and last synced time.",
+        whyItMatters: "Confirms data is flowing into Progress.",
+        whatToDoNext: "Tap Sync Now once connected.",
+        prefer: "top",
+      },
+    ],
+  },
 };
