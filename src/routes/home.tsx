@@ -71,6 +71,21 @@ function Home() {
       {/* ring */}
       <div className="mt-6 card-iron p-6 flex flex-col items-center">
         <ScoreRing score={score} threshold={state.threshold} />
+        {/* live status pill */}
+        <div
+          className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-stencil text-[10px]"
+          style={{
+            background: `color-mix(in oklab, ${statusColor} 14%, transparent)`,
+            color: statusColor,
+            border: `1px solid color-mix(in oklab, ${statusColor} 45%, transparent)`,
+          }}
+        >
+          <span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ background: statusColor, boxShadow: `0 0 8px ${statusColor}` }}
+          />
+          {status}
+        </div>
         <div className="mt-5 grid grid-cols-2 gap-3 w-full">
           <div className="rounded-xl p-3" style={{ background: "oklch(0.21 0.008 270)" }}>
             <div className="flex items-center gap-1.5 text-stencil text-[10px] text-muted-foreground">
