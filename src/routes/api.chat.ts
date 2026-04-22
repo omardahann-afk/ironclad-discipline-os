@@ -280,13 +280,14 @@ export const Route = createFileRoute("/api/chat")({
           }
 
           const planMode = isPlanRequest(message);
+          const emotionalState = detectEmotionalState(message);
 
           const body: Record<string, unknown> = {
             model: "google/gemini-2.5-flash",
-            max_tokens: planMode ? 2000 : 160,
-            temperature: planMode ? 0.5 : 0.95,
+            max_tokens: planMode ? 2000 : emotionalState === "neutral" ? 160 : 260,
+            temperature: planMode ? 0.5 : emotionalState === "crisis" ? 0.6 : 0.9,
             messages: [
-              { role: "system", content: buildSystemPrompt(tone, context, planMode) },
+              { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState) },
               ...history.slice(-10),
               { role: "user", content: message },
             ],
