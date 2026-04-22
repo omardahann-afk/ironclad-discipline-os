@@ -48,6 +48,137 @@ export const conversationGoalLabel: Record<ConversationGoal, string> = {
 export type Friction = "confused" | "frustrated" | "low_energy" | "repeating" | "none";
 
 /**
+ * Operator mood — broader than friction. Drives WHICH response playbook the
+ * AI follows (stress, procrastination, high-performance, etc.). Friction
+ * still controls reply *style* (tone, brevity); mood controls *substance*.
+ *
+ * Order of precedence is enforced in detectMood():
+ *   stressed > overwhelmed > procrastinating > low_energy > confused >
+ *   high_performance > neutral
+ */
+export type OperatorMood =
+  | "stressed"        // anxiety / pressure / can't think straight
+  | "overwhelmed"     // too much, split attention, freezing
+  | "procrastinating" // delaying, "later", avoiding the task
+  | "low_energy"      // tired, drained, no fuel
+  | "confused"        // doesn't understand the system / what to do
+  | "high_performance"// crushing it — push for the finish
+  | "neutral";
+
+export const operatorMoodLabel: Record<OperatorMood, string> = {
+  stressed: "stressed / under pressure",
+  overwhelmed: "overwhelmed / split focus",
+  procrastinating: "procrastinating / delaying",
+  low_energy: "low energy / drained",
+  confused: "confused / unclear",
+  high_performance: "high performance / momentum",
+  neutral: "neutral",
+};
+
+/**
+ * Infer the operator's mood from the latest message + live system state.
+ * `score` and `threshold` come from the dossier; if the operator is well
+ * above threshold AND uses positive/momentum language we tag high_performance.
+ */
+export function detectMood(
+  latest: string,
+  ctx: { score: number; threshold: number; missedCriticals: number }
+): OperatorMood {
+  const m = latest.trim().toLowerCase();
+
+  // STRESSED — explicit anxiety / pressure language.
+  if (
+    /\b(stress(ed)?|anxious|anxiety|panic|overthink|spiral|spiraling|losing it|too much pressure|breaking down|on edge|wired|can'?t breathe|heart racing)\b/.test(
+      m
+    )
+  ) {
+    return "stressed";
+  }
+
+  // OVERWHELMED — too much, split, frozen.
+  if (
+    /\b(overwhelm|too much|so much|don'?t know where to start|where do i (even )?(start|begin)|frozen|paralyz|can'?t think|head'?s spinning|all at once|drowning|buried)\b/.test(
+      m
+    )
+  ) {
+    return "overwhelmed";
+  }
+
+  // PROCRASTINATING — delaying, later, avoiding.
+  if (
+    /\b(later|tomorrow|in a bit|in a minute|after (this|lunch|dinner)|don'?t feel like|not in the mood|avoid|put(ting)? off|delay|skip(ping)? (today|it)|been meaning to|haven'?t (started|done))\b/.test(
+      m
+    )
+  ) {
+    return "procrastinating";
+  }
+
+  // LOW ENERGY — tired, drained.
+  if (
+    /\b(tired|exhausted|drained|no energy|wiped|fried|dead|burnt? ?out|low energy|can'?t move|sluggish|heavy)\b/.test(
+      m
+    )
+  ) {
+    return "low_energy";
+  }
+
+  // CONFUSED — same patterns as friction.confused but broader.
+  if (
+    /\b(don'?t (get|understand)|confused|not sure|unclear|lost|how does (this|the system) work|what do i do|what'?s next|huh\??)\b/.test(
+      m
+    )
+  ) {
+    return "confused";
+  }
+
+  // HIGH PERFORMANCE — only when score is comfortably above threshold AND
+  // language signals momentum. We require both so we don't falsely hype.
+  const wellAhead = ctx.score >= ctx.threshold + 10 && ctx.missedCriticals === 0;
+  if (
+    wellAhead &&
+    /\b(crush(ing|ed)?|locked in|in the zone|on fire|killing it|smash(ing|ed)?|momentum|feeling good|strong day|dialed|flow|finished early|ahead)\b/.test(
+      m
+    )
+  ) {
+    return "high_performance";
+  }
+
+  return "neutral";
+}
+
+/**
+ * Classify the user's intent depth — used to allow longer replies when
+ * the user explicitly wants depth, and keep them short otherwise.
+ *   - short: one-line question, casual check-in
+ *   - normal: standard question
+ *   - deep: explicit ask for explanation, breakdown, or "why"
+ */
+export type ResponseDepth = "short" | "normal" | "deep";
+
+export function detectDepth(latest: string): ResponseDepth {
+  const m = latest.trim().toLowerCase();
+  // Deep intent — explicit ask for explanation / structure / depth.
+  if (
+    /\b(explain|break (it|this) down|walk me through|in depth|deep dive|step by step|why (does|is|am|do|should)|how does (this|that|it) work|tell me more|give me the full|spell it out|elaborate)\b/.test(
+      m
+    ) ||
+    m.length > 240
+  ) {
+    return "deep";
+  }
+  // Short intent — terse / single-token / yes-no shape.
+  if (
+    m.length <= 25 ||
+    /^(yes|no|yep|nope|ok|okay|sure|got it|cool|fine|maybe|huh\??|why\??|how\??|where\??|what\??|when\??)$/.test(
+      m.replace(/[.!?]+$/, "")
+    )
+  ) {
+    return "short";
+  }
+  return "normal";
+}
+
+/**
  * Infer the conversation goal from the most recent user messages.
  * We weight the latest message most, then up to 3 prior user turns.
  * Returns `general_help` only when nothing matches.
