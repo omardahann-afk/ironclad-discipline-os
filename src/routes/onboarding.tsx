@@ -170,63 +170,6 @@ function Onboarding() {
 
         {step === 3 && (
           <div className="slide-up">
-            <h2 className="text-display text-3xl">Pick your battles.</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Toggle goals on or off. Total weight must be 100. Critical goals are required for the streak.
-            </p>
-            <div className="mt-2 text-mono text-xs">
-              Total:{" "}
-              <span style={{ color: goals.reduce((s, g) => s + g.weight, 0) === 100 ? "var(--color-success)" : "var(--color-ember)" }}>
-                {goals.reduce((s, g) => s + g.weight, 0)} / 100
-              </span>
-            </div>
-            <div className="mt-4 space-y-2">
-              {goals.map((g) => (
-                <div key={g.id} className="card-iron p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-display">{g.title}</span>
-                        {g.critical && (
-                          <span
-                            className="text-stencil text-[9px] px-1.5 py-0.5 rounded"
-                            style={{ background: "oklch(0.62 0.22 25 / 0.2)", color: "oklch(0.78 0.2 30)" }}
-                          >
-                            Critical
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-muted-foreground">{g.target}</div>
-                    </div>
-                    <input
-                      type="number"
-                      value={g.weight}
-                      min={0}
-                      max={50}
-                      onChange={(e) =>
-                        setGoals((arr) =>
-                          arr.map((x) => (x.id === g.id ? { ...x, weight: Math.max(0, Math.min(50, +e.target.value || 0)) } : x))
-                        )
-                      }
-                      className="w-14 text-center bg-secondary rounded-md py-1.5 text-display tabular-nums outline-none"
-                    />
-                    <button
-                      onClick={() =>
-                        setGoals((arr) => arr.map((x) => (x.id === g.id ? { ...x, critical: !x.critical } : x)))
-                      }
-                      className="text-[10px] text-stencil px-2 py-1 rounded border border-border"
-                    >
-                      {g.critical ? "Crit ✓" : "Crit"}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {step === 4 && (
-          <div className="slide-up">
             <h2 className="text-display text-3xl">Where's the line?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Minimum daily score to keep your streak alive. Below this — you broke.
@@ -254,7 +197,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 5 && (
+        {step === 4 && (
           <div className="slide-up">
             <h2 className="text-display text-3xl">Pick the voice.</h2>
             <p className="mt-2 text-sm text-muted-foreground">
