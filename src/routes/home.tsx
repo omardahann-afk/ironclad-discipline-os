@@ -536,6 +536,21 @@ function Home() {
           />
         </SheetContent>
       </Sheet>
+
+      {/* Walkthrough overlay (first signup only) */}
+      {showWalk && (
+        <Walkthrough
+          onFinish={() => {
+            setShowWalk(false);
+            if (!hasSeenFirstAction()) setShowFirstAction(true);
+          }}
+        />
+      )}
+
+      {/* Auto first-action prompt — fires immediately after walkthrough */}
+      {showFirstAction && (
+        <FirstActionTrigger onDismiss={() => setShowFirstAction(false)} />
+      )}
     </div>
   );
 }
