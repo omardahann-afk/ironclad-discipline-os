@@ -237,14 +237,19 @@ function LiveCoachPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.phase, session.exerciseIndex, session.setIndex, started]);
 
-  // Mid-set encouragement (every ~12s while active)
+  // Mid-set encouragement (every ~12s while active) — exercise-aware form cues
   useEffect(() => {
     if (session.phase !== "active" || paused || muted) return;
     const id = window.setInterval(() => {
-      sayRef.current(pickCue("midSet"));
+      if (currentExercise) {
+        const type = detectExerciseType(currentExercise.name);
+        sayRef.current(pickFormCue(type));
+      } else {
+        sayRef.current(pickCue("midSet"));
+      }
     }, 12000);
     return () => window.clearInterval(id);
-  }, [session.phase, paused, muted]);
+  }, [session.phase, paused, muted, currentExercise]);
 
   // Preset countdown voice (3-2-1)
   useEffect(() => {
@@ -275,16 +280,15 @@ function LiveCoachPage() {
   const handleStart = () => {
     if (!day) return;
     setStarted(true);
-    // user gesture unlocks audio on iOS
-    speak(" ", { volume: 0.01, interrupt: true });
+    // user gesture unlocks audio on iOS for both WebSpeech & ElevenLabs
+    unlockAudio();
     setTimeout(() => {
-      // first cue
       sayRef.current(pickCue("workoutStart", stored!.plan.title), true);
       setTimeout(() => {
         const ex = day.exercises[0];
         if (ex) sayRef.current(pickCue("exerciseIntro", ex));
-      }, 2200);
-      setTimeout(() => dispatch({ type: "START_PRESET" }), 5000);
+      }, 2400);
+      setTimeout(() => dispatch({ type: "START_PRESET" }), 5400);
     }, 200);
   };
 
