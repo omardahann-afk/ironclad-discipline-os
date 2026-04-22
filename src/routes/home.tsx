@@ -26,19 +26,23 @@ function Home() {
   const next = nextMove(state.goals);
   const missedCriticals = state.goals.filter((g) => g.critical && !g.completed);
 
-  // Status: OFF TRACK if any critical missed and score well below threshold,
-  // AT RISK if criticals open OR score below threshold, ON TRACK otherwise.
-  const status: "OFF TRACK" | "AT RISK" | "ON TRACK" = (() => {
-    if (missedCriticals.length > 0 && score < state.threshold * 0.6) return "OFF TRACK";
+  // Status: FAILING when score is far below threshold AND a critical is open.
+  // OFF TRACK when criticals open or below threshold (less severe).
+  // AT RISK when slightly below threshold. ON TRACK otherwise.
+  const status: "FAILING" | "OFF TRACK" | "AT RISK" | "ON TRACK" = (() => {
+    if (missedCriticals.length > 0 && score < state.threshold * 0.4) return "FAILING";
+    if (missedCriticals.length > 0 && score < state.threshold * 0.75) return "OFF TRACK";
     if (missedCriticals.length > 0 || score < state.threshold) return "AT RISK";
     return "ON TRACK";
   })();
   const statusColor =
-    status === "OFF TRACK"
-      ? "oklch(0.62 0.22 25)" // red
-      : status === "AT RISK"
-        ? "oklch(0.72 0.20 55)" // ember
-        : "oklch(0.74 0.16 150)"; // success green
+    status === "FAILING"
+      ? "oklch(0.58 0.24 25)" // deep red
+      : status === "OFF TRACK"
+        ? "oklch(0.65 0.22 35)" // red-orange
+        : status === "AT RISK"
+          ? "oklch(0.72 0.20 55)" // ember
+          : "oklch(0.74 0.16 150)"; // success green
 
   const toggle = (id: string) =>
     setState((s) => ({
