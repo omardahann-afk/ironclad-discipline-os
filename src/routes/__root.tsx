@@ -63,23 +63,16 @@ function RootComponent() {
   const [state, setState] = useState<AppState>(initialState);
   const loc = useLocation();
 
-  // Persist locally so refresh doesn't lose mock data
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("ironclad");
-      if (saved) setState(JSON.parse(saved));
-    } catch {}
-  }, []);
-  useEffect(() => {
-    try {
-      localStorage.setItem("ironclad", JSON.stringify(state));
-    } catch {}
-  }, [state]);
-
-  const showNav = state.onboarded && loc.pathname !== "/" && loc.pathname !== "/onboarding" && loc.pathname !== "/lockin";
+  const isAuthRoute = loc.pathname === "/" || loc.pathname === "/auth";
+  const showNav =
+    state.onboarded &&
+    !isAuthRoute &&
+    loc.pathname !== "/onboarding" &&
+    loc.pathname !== "/lockin";
 
   return (
     <AppCtx.Provider value={{ state, setState }}>
+      <SupabaseSyncBridge />
       <AiEventsBridge />
       <div className="mx-auto max-w-md min-h-dvh">
         <div className={showNav ? "pb-28" : ""}>
@@ -105,5 +98,10 @@ function RootComponent() {
 // Must live inside AppCtx.Provider to read state via useApp().
 function AiEventsBridge() {
   useAiEvents();
+  return null;
+}
+
+function SupabaseSyncBridge() {
+  useSupabaseSync();
   return null;
 }
