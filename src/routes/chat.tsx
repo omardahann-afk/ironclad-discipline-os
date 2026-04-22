@@ -15,6 +15,8 @@ import {
   inferConversationGoal,
   conversationGoalLabel,
   detectFriction,
+  detectMood,
+  detectDepth,
   isFollowUp,
   lastAssistantSnippet,
   type ConversationGoal,
