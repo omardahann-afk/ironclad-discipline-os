@@ -417,7 +417,21 @@ function Chat() {
                 border: "1px solid oklch(0.55 0.20 25 / 0.4)",
               }}
             >
-              <AlertCircle size={12} /> {warn}
+              <AlertCircle size={12} />
+              <span className="flex-1">{warn}</span>
+              {lastFailedMessage && !typing && (
+                <button
+                  onClick={() => send(lastFailedMessage, true)}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded transition active:scale-95"
+                  style={{
+                    background: "oklch(0.55 0.20 25 / 0.35)",
+                    color: "oklch(0.95 0.05 80)",
+                    border: "1px solid oklch(0.65 0.20 25 / 0.6)",
+                  }}
+                >
+                  <RotateCw size={11} /> Retry
+                </button>
+              )}
             </div>
           )}
 
