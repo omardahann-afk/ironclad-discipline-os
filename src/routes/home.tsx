@@ -180,6 +180,35 @@ function Home() {
         </div>
       </Link>
 
+      {/* Live Coach — flagship feature card */}
+      <div className="mt-4">
+        <LiveCoachCard variant="hero" />
+        {showLiveHint && (
+          <div
+            className="mt-2 flex items-start gap-2 rounded-xl px-3 py-2 animate-fade-in"
+            style={{
+              background: "oklch(0.18 0.008 270 / 0.7)",
+              border: "1px dashed oklch(0.55 0.18 40 / 0.5)",
+            }}
+          >
+            <Mic size={12} className="mt-0.5 shrink-0" style={{ color: "var(--color-ember)" }} />
+            <div className="flex-1 text-mono text-[10px] text-muted-foreground leading-relaxed">
+              New: Live Coach talks you through every set in real time.
+            </div>
+            <button
+              onClick={() => {
+                markHintSeen();
+                setShowLiveHint(false);
+              }}
+              aria-label="Dismiss"
+              className="shrink-0 -mr-1 -mt-0.5 p-1 text-muted-foreground active:scale-95"
+            >
+              <XIcon size={12} />
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Nutrition widget */}
       <div className="mt-4">
         <NutritionWidget />
