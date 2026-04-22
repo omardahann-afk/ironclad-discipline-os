@@ -180,10 +180,45 @@ ALONGSIDE the tool call, include a SHORT chat message (max 2 sentences, IRONCLAD
 }
 
 const FALLBACKS = {
-  commander: "Connection's down. Pick the next task. Execute.",
-  balanced: "AI offline. Close one open goal now.",
-  supportive: "Signal lost. Do the next rep anyway.",
+  commander: "Signal's down. Pick the next task. Execute. Try again in a moment.",
+  balanced: "AI offline for a beat. Close one open goal, then retry.",
+  supportive: "Comms hiccup. Do the next rep — then send again.",
 } as const;
+
+function basicFallbackPlan(ctx: z.infer<typeof Schema>["context"]): unknown {
+  const t = ctx.training;
+  const isHome = t?.location === "home";
+  const mins = t?.sessionMinutes || 30;
+  return {
+    title: isHome ? "Bodyweight Starter" : "Full-Body Starter",
+    goal: t?.goal || "discipline",
+    weeks: 2,
+    sessionMinutes: mins,
+    location: t?.location || "hybrid",
+    experience: t?.experience || "beginner",
+    progression: "Add 1-2 reps per set each week. When you hit the top of every range, add a set or weight.",
+    nextAction: "Run Day 1 today. Report back when complete.",
+    days: [
+      {
+        day: "Day 1 — Full Body",
+        focus: "Compound push/pull/legs",
+        exercises: isHome
+          ? [
+              { name: "Push-ups", sets: 3, reps: "8-15", rest: "60s", weight: "bodyweight" },
+              { name: "Bodyweight squats", sets: 3, reps: "12-20", rest: "60s", weight: "bodyweight" },
+              { name: "Inverted rows (table/bar)", sets: 3, reps: "8-12", rest: "60s", weight: "bodyweight" },
+              { name: "Plank", sets: 3, reps: "30-45s", rest: "45s", weight: "bodyweight" },
+            ]
+          : [
+              { name: "Goblet squat", sets: 3, reps: "8-12", rest: "90s", weight: "moderate" },
+              { name: "Dumbbell bench press", sets: 3, reps: "8-12", rest: "90s", weight: "moderate" },
+              { name: "One-arm dumbbell row", sets: 3, reps: "8-12 ea", rest: "75s", weight: "moderate" },
+              { name: "Plank", sets: 3, reps: "30-45s", rest: "45s", weight: "bodyweight" },
+            ],
+      },
+    ],
+  };
+}
 
 function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: number }): string {
   const maxSentences = opts?.maxSentences ?? 2;
