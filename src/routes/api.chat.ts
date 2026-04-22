@@ -266,16 +266,22 @@ DO: stay grounded. Respect the weight. Move them forward.`
       : "";
 
   if (!planMode) {
+    const allowLonger = emotionalState === "struggling" || intent === "howto" || intent === "progress";
     return `${baseRules}${strugglingBlock}
 
-HARD RULES:
-- ${emotionalState === "struggling" ? "MAX 3 sentences. MAX 240 chars." : "MAX 2 sentences. MAX 180 chars."}
-- Imperative verbs. No filler ("Alright", "Okay", "Just", "Remember").
-- No emojis. No therapy language. No generic motivation clichés.
-- Reference real numbers and goal names when relevant.
-- Push toward the SUGGESTED NEXT MOVE.
+${intentDirective[intent]}
 
-Respond as IRONCLAD. Now.`;
+RESPONSE CONTRACT (NON-NEGOTIABLE):
+1. ANSWER THE EXACT QUESTION FIRST. No preamble. No "Alright/Okay/Look/Listen/Just/Remember".
+2. Then optionally ONE follow-up insight tied to their state. Skip if not useful.
+3. ${allowLonger ? "MAX 4 sentences or 4 numbered steps. MAX 320 chars." : "MAX 2 sentences. MAX 200 chars."}
+4. Stay ON TOPIC. If user asks about food, talk food. About a screen, give the path. About form, give the cue. Do NOT pivot to discipline speeches.
+5. Do NOT repeat phrasing from prior assistant turns in HISTORY. Use fresh wording.
+6. Do NOT quote score/streak unless the user asked or it's directly relevant to the answer.
+7. Do NOT ask the user to repeat info already in the OPERATOR DOSSIER.
+8. No emojis. No clichés ("you got this", "stay strong", "remember why").
+
+Respond as IRONCLAD. Answer the question now.`;
   }
 
   // Plan mode — user explicitly requested a workout/program. NEVER deflect.
