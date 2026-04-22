@@ -246,6 +246,22 @@ function ProgressPage() {
         <Stat icon={Dumbbell} label="SETS" value={totals.setsWeek} sub="this wk" />
       </div>
 
+      {totals.syncedWeek > 0 && (
+        <div
+          className="mt-2 rounded-xl px-3 py-2 flex items-center gap-2"
+          style={{
+            background: "oklch(0.18 0.04 50 / 0.35)",
+            border: "1px solid oklch(0.32 0.04 50 / 0.6)",
+          }}
+        >
+          <Watch size={12} style={{ color: "var(--color-ember)" }} />
+          <span className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground">
+            AUTO SYNCED · {totals.syncedWeek} WORKOUT{totals.syncedWeek === 1 ? "" : "S"}
+            {totals.syncedMinutesWeek > 0 ? ` · ${totals.syncedMinutesWeek} MIN` : ""}
+          </span>
+        </div>
+      )}
+
       {/* === Weekly Goal === */}
       <div
         className="mt-3 rounded-2xl p-4"
