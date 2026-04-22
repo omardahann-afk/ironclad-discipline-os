@@ -4,12 +4,18 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { Send, ArrowLeft, AlertCircle, Zap } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
+import { AuthGate } from "../components/AuthGate";
+import { supabase } from "../integrations/supabase/client";
 
 export const Route = createFileRoute("/chat")({
   head: () => ({
     meta: [{ title: "AI Companion — IRONCLAD" }, { name: "description", content: "Talk to your accountability companion." }],
   }),
-  component: Chat,
+  component: () => (
+    <AuthGate>
+      <Chat />
+    </AuthGate>
+  ),
 });
 
 function Chat() {

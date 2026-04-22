@@ -2,12 +2,17 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore, streakHeld, todayStr, dayCount } from "../lib/store";
 import { useEffect, useState, useMemo } from "react";
 import { Flame, ArrowRight } from "lucide-react";
+import { AuthGate } from "../components/AuthGate";
 
 export const Route = createFileRoute("/lockin")({
   head: () => ({
     meta: [{ title: "Lock In — IRONCLAD" }, { name: "description", content: "Daily lock-in. Hold the line." }],
   }),
-  component: LockIn,
+  component: () => (
+    <AuthGate>
+      <LockIn />
+    </AuthGate>
+  ),
 });
 
 const LINES = ["Hold the line.", "Protect the standard.", "No one's coming.", "Execute."];

@@ -6,12 +6,17 @@ import { ScoreRing } from "../components/ScoreRing";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/sheet";
 import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap, ShieldCheck, AlertTriangle } from "lucide-react";
 import * as Lucide from "lucide-react";
+import { AuthGate } from "../components/AuthGate";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
     meta: [{ title: "Home — IRONCLAD" }, { name: "description", content: "Your daily discipline dashboard." }],
   }),
-  component: Home,
+  component: () => (
+    <AuthGate>
+      <Home />
+    </AuthGate>
+  ),
 });
 
 function Home() {
