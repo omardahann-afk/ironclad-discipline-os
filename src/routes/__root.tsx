@@ -73,7 +73,7 @@ function RootComponent() {
     } catch {}
   }, [state]);
 
-  const showNav = state.onboarded && loc.pathname !== "/" && loc.pathname !== "/onboarding";
+  const showNav = state.onboarded && loc.pathname !== "/" && loc.pathname !== "/onboarding" && loc.pathname !== "/lockin";
 
   return (
     <AppCtx.Provider value={{ state, setState }}>
