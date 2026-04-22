@@ -211,8 +211,10 @@ function PlanLiveCoachPage() {
 
   // Vision-driven coaching: rep callouts + form corrections.
   const handleVisionEvent = (e: VisionEvent) => {
+    if (e.qualityOk) reportRef.current.markVisionUsed();
     if (e.newRep) {
       setLiveReps(e.reps);
+      lastVisionRepsRef.current = e.reps;
       const target = currentExercise ? parseRepTarget(currentExercise.reps) : null;
       if (target?.kind === "count" && target.value > 0) {
         const left = target.value - e.reps;
@@ -223,6 +225,7 @@ function PlanLiveCoachPage() {
     }
     if (e.issue && session.phase === "active" && !paused && !muted) {
       sayRef.current(e.issue.message);
+      reportRef.current.logIssue(e.issue.code, e.issue.message);
     }
   };
 
