@@ -10,7 +10,7 @@ export const Route = createFileRoute("/lockin")({
   component: LockIn,
 });
 
-const LINES = ["Hold the line.", "Protect the standard.", "No one's coming."];
+const LINES = ["Hold the line.", "Protect the standard.", "No one's coming.", "Execute."];
 
 function LockIn() {
   const { state, setState } = useApp();
