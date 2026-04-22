@@ -498,7 +498,7 @@ DO: stay grounded. Respect the weight. Move them forward.`
           ? "MAX 1 sentence. MAX 120 chars. No preamble."
           : "MAX 3 sentences OR 4 numbered steps. MAX 240 chars.";
 
-    return `${baseRules}${strugglingBlock}${moodBlock}${frictionBlock}${followUpBlock}
+    return `${baseRules}${strugglingBlock}${moodBlock}${frictionBlock}${followUpBlock}${decisionLockBlock}
 
 ${intentDirective[intent]}
 
