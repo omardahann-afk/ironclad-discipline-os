@@ -186,6 +186,18 @@ function Chat() {
     const followUp = isFollowUp(txt);
     const previousAssistantSnippet = lastAssistantSnippet(priorMessages);
 
+    // ----- UI awareness -----
+    // Build a compact snapshot of the current screen + recent meaningful
+    // actions so the AI can reference real visible buttons and acknowledge
+    // steps the operator has already completed.
+    const recentActionRows = getRecentActions(5);
+    const ui = buildUiContext(
+      typeof window !== "undefined" ? window.location.pathname : "/chat",
+      recentActionRows
+    );
+    const lastAction = recentActionRows[0] ? summariseAction(recentActionRows[0]) : null;
+    const recentActionsCompact = recentActionRows.slice(0, 5).map(summariseAction);
+
     const ctx = {
       name: state.name,
       mission: state.mission,
@@ -204,13 +216,18 @@ function Chat() {
         meals: todayMeals.length,
         recent: todayMeals.slice(0, 5).map((m) => m.name),
       },
-      activeScreen: "chat",
+      activeScreen: ui.screenName,
       lastReport,
       // Memory signals — keep replies on-topic across multiple turns.
       conversationGoal: conversationGoalLabel[newGoal],
       friction,
       isFollowUp: followUp,
       previousAssistantSnippet,
+      // Screen-action awareness — what the operator can see and what
+      // just happened in the app.
+      uiContext: ui,
+      lastAction,
+      recentActions: recentActionsCompact,
     };
 
     // 14 turns of recent history give the model genuine continuity without
