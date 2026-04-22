@@ -174,6 +174,11 @@ function Home() {
         </div>
       </Link>
 
+      {/* Nutrition widget */}
+      <div className="mt-4">
+        <NutritionWidget />
+      </div>
+
       {/* Next Move — sticky, dominant. Sits under score/AI, hovers above goals. */}
       <div className="sticky top-2 z-30 mt-4 -mx-1 px-1">
         {next ? (
