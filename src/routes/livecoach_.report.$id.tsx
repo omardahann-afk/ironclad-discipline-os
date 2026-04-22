@@ -23,7 +23,7 @@ import {
   type WorkoutReport,
 } from "../lib/workoutReport";
 
-export const Route = createFileRoute("/livecoach/report/$id")({
+export const Route = createFileRoute("/livecoach_/report/$id")({
   head: () => ({
     meta: [
       { title: "Workout Report — IRONCLAD" },

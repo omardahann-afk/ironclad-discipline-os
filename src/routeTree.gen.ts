@@ -20,14 +20,14 @@ import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LivecoachReportsRouteImport } from './routes/livecoach.reports'
+import { Route as LivecoachReportsRouteImport } from './routes/livecoach_.reports'
 import { Route as ApiTtsRouteImport } from './routes/api.tts'
 import { Route as ApiLockinRouteImport } from './routes/api.lockin'
 import { Route as ApiExerciseImageRouteImport } from './routes/api.exercise-image'
 import { Route as ApiChatRouteImport } from './routes/api.chat'
 import { Route as ApiAnalyzeFoodRouteImport } from './routes/api.analyze-food'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
-import { Route as LivecoachReportIdRouteImport } from './routes/livecoach.report.$id'
+import { Route as LivecoachReportIdRouteImport } from './routes/livecoach_.report.$id'
 
 const StreakRoute = StreakRouteImport.update({
   id: '/streak',
@@ -85,9 +85,9 @@ const IndexRoute = IndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const LivecoachReportsRoute = LivecoachReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => LivecoachRoute,
+  id: '/livecoach_/reports',
+  path: '/livecoach/reports',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTtsRoute = ApiTtsRouteImport.update({
   id: '/api/tts',
@@ -120,9 +120,9 @@ const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const LivecoachReportIdRoute = LivecoachReportIdRouteImport.update({
-  id: '/report/$id',
-  path: '/report/$id',
-  getParentRoute: () => LivecoachRoute,
+  id: '/livecoach_/report/$id',
+  path: '/livecoach/report/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -131,7 +131,7 @@ export interface FileRoutesByFullPath {
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
-  '/livecoach': typeof LivecoachRouteWithChildren
+  '/livecoach': typeof LivecoachRoute
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
@@ -152,7 +152,7 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
-  '/livecoach': typeof LivecoachRouteWithChildren
+  '/livecoach': typeof LivecoachRoute
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
@@ -174,7 +174,7 @@ export interface FileRoutesById {
   '/chat': typeof ChatRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
-  '/livecoach': typeof LivecoachRouteWithChildren
+  '/livecoach': typeof LivecoachRoute
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
@@ -186,8 +186,8 @@ export interface FileRoutesById {
   '/api/exercise-image': typeof ApiExerciseImageRoute
   '/api/lockin': typeof ApiLockinRoute
   '/api/tts': typeof ApiTtsRoute
-  '/livecoach/reports': typeof LivecoachReportsRoute
-  '/livecoach/report/$id': typeof LivecoachReportIdRoute
+  '/livecoach_/reports': typeof LivecoachReportsRoute
+  '/livecoach_/report/$id': typeof LivecoachReportIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -251,8 +251,8 @@ export interface FileRouteTypes {
     | '/api/exercise-image'
     | '/api/lockin'
     | '/api/tts'
-    | '/livecoach/reports'
-    | '/livecoach/report/$id'
+    | '/livecoach_/reports'
+    | '/livecoach_/report/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -261,7 +261,7 @@ export interface RootRouteChildren {
   ChatRoute: typeof ChatRoute
   GoalsRoute: typeof GoalsRoute
   HomeRoute: typeof HomeRoute
-  LivecoachRoute: typeof LivecoachRouteWithChildren
+  LivecoachRoute: typeof LivecoachRoute
   LockinRoute: typeof LockinRoute
   NutritionRoute: typeof NutritionRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -273,6 +273,8 @@ export interface RootRouteChildren {
   ApiExerciseImageRoute: typeof ApiExerciseImageRoute
   ApiLockinRoute: typeof ApiLockinRoute
   ApiTtsRoute: typeof ApiTtsRoute
+  LivecoachReportsRoute: typeof LivecoachReportsRoute
+  LivecoachReportIdRoute: typeof LivecoachReportIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -354,12 +356,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/livecoach/reports': {
-      id: '/livecoach/reports'
-      path: '/reports'
+    '/livecoach_/reports': {
+      id: '/livecoach_/reports'
+      path: '/livecoach/reports'
       fullPath: '/livecoach/reports'
       preLoaderRoute: typeof LivecoachReportsRouteImport
-      parentRoute: typeof LivecoachRoute
+      parentRoute: typeof rootRouteImport
     }
     '/api/tts': {
       id: '/api/tts'
@@ -403,29 +405,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/livecoach/report/$id': {
-      id: '/livecoach/report/$id'
-      path: '/report/$id'
+    '/livecoach_/report/$id': {
+      id: '/livecoach_/report/$id'
+      path: '/livecoach/report/$id'
       fullPath: '/livecoach/report/$id'
       preLoaderRoute: typeof LivecoachReportIdRouteImport
-      parentRoute: typeof LivecoachRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
-
-interface LivecoachRouteChildren {
-  LivecoachReportsRoute: typeof LivecoachReportsRoute
-  LivecoachReportIdRoute: typeof LivecoachReportIdRoute
-}
-
-const LivecoachRouteChildren: LivecoachRouteChildren = {
-  LivecoachReportsRoute: LivecoachReportsRoute,
-  LivecoachReportIdRoute: LivecoachReportIdRoute,
-}
-
-const LivecoachRouteWithChildren = LivecoachRoute._addFileChildren(
-  LivecoachRouteChildren,
-)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -433,7 +421,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRoute,
   GoalsRoute: GoalsRoute,
   HomeRoute: HomeRoute,
-  LivecoachRoute: LivecoachRouteWithChildren,
+  LivecoachRoute: LivecoachRoute,
   LockinRoute: LockinRoute,
   NutritionRoute: NutritionRoute,
   OnboardingRoute: OnboardingRoute,
@@ -445,6 +433,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExerciseImageRoute: ApiExerciseImageRoute,
   ApiLockinRoute: ApiLockinRoute,
   ApiTtsRoute: ApiTtsRoute,
+  LivecoachReportsRoute: LivecoachReportsRoute,
+  LivecoachReportIdRoute: LivecoachReportIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
