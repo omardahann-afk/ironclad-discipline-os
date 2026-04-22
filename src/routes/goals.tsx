@@ -141,6 +141,27 @@ function Goals() {
         </div>
       </div>
 
+      {state.goals.length === 0 && (
+        <button
+          onClick={() => setEditingId(NEW_GOAL_ID)}
+          className="mt-5 w-full card-iron p-8 flex flex-col items-center gap-3 text-center"
+          style={{ borderStyle: "dashed", borderColor: "oklch(0.32 0.04 50)" }}
+        >
+          <div
+            className="w-12 h-12 rounded-xl flex items-center justify-center"
+            style={{ background: "oklch(0.72 0.20 55 / 0.15)", color: "var(--color-ember)" }}
+          >
+            <Target size={22} />
+          </div>
+          <div>
+            <div className="text-display text-base">No goals yet</div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Tap to create your first goal. Set the line. Hold it.
+            </div>
+          </div>
+        </button>
+      )}
+
       <div className="mt-5 space-y-2">
         {state.goals.map((g) => {
           const Icon = (Lucide as any)[g.icon] ?? Lucide.Circle;
