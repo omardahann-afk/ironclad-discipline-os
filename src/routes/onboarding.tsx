@@ -154,6 +154,8 @@ function Onboarding() {
         )}
 
         {step === 2 && (
+          <div className="slide-up">
+            <h2 className="text-display text-3xl">Why are you here?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               One sentence. The reason you'll come back when it gets hard.
             </p>
@@ -169,6 +171,8 @@ function Onboarding() {
         )}
 
         {step === 3 && (
+          <div className="slide-up">
+            <h2 className="text-display text-3xl">Pick your battles.</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Toggle goals on or off. Total weight must be 100. Critical goals are required for the streak.
             </p>
