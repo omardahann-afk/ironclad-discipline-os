@@ -102,6 +102,12 @@ export function useSupabaseSync() {
             ],
         lastLockInDate: profile?.last_lockin_date ?? null,
         startDate: profile?.start_date ?? today,
+        training: {
+          goal: (profile as any)?.training_goal ?? "",
+          experience: (profile as any)?.experience ?? "",
+          sessionMinutes: (profile as any)?.session_minutes ?? 45,
+          location: (profile as any)?.training_location ?? "",
+        },
       };
 
       setState(next);
@@ -126,6 +132,7 @@ export function useSupabaseSync() {
         messages: [],
         lastLockInDate: null,
         startDate: todayStr(),
+        training: { goal: "", experience: "", sessionMinutes: 45, location: "" },
       });
     };
 
@@ -175,7 +182,11 @@ export function useSupabaseSync() {
           best_streak: state.bestStreak,
           last_lockin_date: state.lastLockInDate,
           start_date: state.startDate,
-        })
+          training_goal: state.training.goal,
+          experience: state.training.experience,
+          session_minutes: state.training.sessionMinutes,
+          training_location: state.training.location,
+        } as any)
         .eq("user_id", uid);
 
       // Persist goal weights/critical flags + today's completion state
@@ -214,6 +225,7 @@ function serializeForPersist(s: AppState): string {
     bestStreak: s.bestStreak,
     lastLockInDate: s.lastLockInDate,
     startDate: s.startDate,
+    training: s.training,
     goals: s.goals.map((g) => ({
       id: g.id,
       title: g.title,
