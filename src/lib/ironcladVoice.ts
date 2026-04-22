@@ -94,6 +94,10 @@ export type FuelStatus = {
   level: "ok" | "low_protein" | "critical";
   headline: string;
   detail: string;
+  /** Up to 3 short consequence bullets — what fails if ignored. */
+  consequences: string[];
+  /** One-line "what happens if ignored" punch. */
+  ifIgnored: string;
 };
 
 export function fuelStatus({ meals, calories, protein_g }: FuelInput): FuelStatus {
@@ -102,6 +106,12 @@ export function fuelStatus({ meals, calories, protein_g }: FuelInput): FuelStatu
       level: "critical",
       headline: "Fuel missing",
       detail: "System unfueled · score at risk",
+      consequences: [
+        "Recovery stalls — yesterday's training doesn't compound",
+        "Training output drops — strength + focus collapse by afternoon",
+        "Score ceiling capped — Fuel goal stays open",
+      ],
+      ifIgnored: "Skip fuel today and tomorrow's session is borrowed energy.",
     };
   }
   if (protein_g < 60) {
@@ -109,12 +119,19 @@ export function fuelStatus({ meals, calories, protein_g }: FuelInput): FuelStatu
       level: "low_protein",
       headline: `${calories} kcal`,
       detail: `Recovery compromised · only ${protein_g}g protein`,
+      consequences: [
+        "Muscle repair under-supplied — gains leak overnight",
+        `Need ${Math.max(60 - protein_g, 0)}g more protein to clear the floor`,
+      ],
+      ifIgnored: "Low protein = soft recovery. Add a protein-led meal now.",
     };
   }
   return {
     level: "ok",
     headline: `${calories} kcal`,
     detail: `${protein_g}g protein · ${meals} meal${meals === 1 ? "" : "s"}`,
+    consequences: [],
+    ifIgnored: "",
   };
 }
 

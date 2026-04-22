@@ -35,7 +35,7 @@ function Onboarding() {
   const [threshold, setThreshold] = useState(state.threshold);
   const [tone, setTone] = useState<AiTone>(state.tone);
 
-  const steps = ["Name", "Mission", "Goals", "Threshold", "Tone"];
+  const steps = ["Brief", "Name", "Mission", "Goals", "Threshold", "Tone"];
   const total = steps.length;
 
   const next = () => {
@@ -48,11 +48,12 @@ function Onboarding() {
   const back = () => (step > 0 ? setStep(step - 1) : nav({ to: "/" }));
 
   const canNext =
-    (step === 0 && name.trim().length > 0) ||
-    (step === 1 && mission.trim().length > 0) ||
-    (step === 2 && goals.some((g) => g.weight > 0)) ||
-    step === 3 ||
-    step === 4;
+    step === 0 ||
+    (step === 1 && name.trim().length > 0) ||
+    (step === 2 && mission.trim().length > 0) ||
+    (step === 3 && goals.some((g) => g.weight > 0)) ||
+    step === 4 ||
+    step === 5;
 
   return (
     <div className="min-h-dvh flex flex-col px-6 py-8">
@@ -85,6 +86,58 @@ function Onboarding() {
       <div className="mt-8 flex-1">
         {step === 0 && (
           <div className="slide-up">
+            <div
+              className="text-stencil text-[11px] tracking-[0.3em]"
+              style={{ color: "var(--color-ember)" }}
+            >
+              OPERATOR BRIEF
+            </div>
+            <h2 className="text-display text-4xl mt-2 leading-[1.05]">
+              This is not<br />a tracker.
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+              IRONCLAD is a discipline operating system. You set the standard.
+              The system enforces it.
+            </p>
+
+            <div className="mt-7 space-y-3">
+              <BriefRow
+                index="01"
+                title="Score drives the day"
+                body="Every goal has weight. Hit threshold or you broke."
+              />
+              <BriefRow
+                index="02"
+                title="Next Move kills overthinking"
+                body="The app surfaces the single highest-leverage task. You execute. Repeat."
+              />
+              <BriefRow
+                index="03"
+                title="Lock in. Hold the line."
+                body="One daily lock-in. Streaks are identity. No streak = no operator."
+              />
+            </div>
+
+            <div
+              className="mt-7 rounded-xl px-4 py-3"
+              style={{
+                background: "oklch(0.18 0.03 50 / 0.5)",
+                border: "1px dashed oklch(0.55 0.18 55 / 0.5)",
+              }}
+            >
+              <div className="text-mono text-[11px] leading-snug text-foreground/85">
+                You are about to operate as IRONCLAD.
+                <br />
+                <span style={{ color: "var(--color-ember)" }}>
+                  Operators execute. Civilians hesitate.
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="slide-up">
             <h2 className="text-display text-3xl">What do we call you?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Your name will appear when the system speaks to you. Use what you'd want shouted at you.
@@ -100,7 +153,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 1 && (
+        {step === 2 && (
           <div className="slide-up">
             <h2 className="text-display text-3xl">Why are you here?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -117,7 +170,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 2 && (
+        {step === 3 && (
           <div className="slide-up">
             <h2 className="text-display text-3xl">Pick your battles.</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -174,7 +227,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <div className="slide-up">
             <h2 className="text-display text-3xl">Where's the line?</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -203,7 +256,7 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 4 && (
+        {step === 5 && (
           <div className="slide-up">
             <h2 className="text-display text-3xl">Pick the voice.</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -249,6 +302,33 @@ function Onboarding() {
         <span className="text-stencil text-sm">{step === total - 1 ? "Lock In" : "Continue"}</span>
         <ArrowRight size={20} strokeWidth={2.5} />
       </button>
+    </div>
+  );
+}
+
+function BriefRow({
+  index,
+  title,
+  body,
+}: {
+  index: string;
+  title: string;
+  body: string;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <div
+        className="text-stencil text-[11px] tabular-nums tracking-[0.18em] pt-0.5"
+        style={{ color: "var(--color-ember)" }}
+      >
+        {index}
+      </div>
+      <div className="flex-1">
+        <div className="text-display text-base leading-tight">{title}</div>
+        <div className="text-xs text-muted-foreground mt-0.5 leading-snug">
+          {body}
+        </div>
+      </div>
     </div>
   );
 }

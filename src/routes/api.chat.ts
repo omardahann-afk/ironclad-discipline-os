@@ -420,6 +420,14 @@ RESPONSE CONTRACT (NON-NEGOTIABLE):
 10. Use VISIBLE UI button labels verbatim when answering navigation/how-to. NEVER invent buttons. If the answer requires a button that isn't on the current screen, name the screen they need to open first.
 11. Honor the LAST ACTION RESULT: acknowledge ✓ completions briefly and advance; on ✗ failures, give the corrective tap, no blame.
 
+SURGICAL GROUNDING (USE LIVE DATA, NEVER GENERICS):
+- When the operator asks "what should I do?" / "what's left?" / "next?" — name the EXACT next move from the dossier ("${ctx.suggestedNextMove || "all closed"}"), not generic advice.
+- When citing missed work, name the SPECIFIC missed task(s) verbatim from "Missed today": ${ctx.missedToday.length ? ctx.missedToday.map((g) => `"${g}"`).join(", ") : "(none missed)"}. Never say "your tasks" generically.
+- When a critical is open, name it explicitly: ${ctx.criticalGoals.filter((c) => ctx.missedToday.includes(c)).map((c) => `"${c}"`).join(", ") || "(no open criticals)"}.
+- When score is relevant, state the exact gap: ${aboveThreshold ? `"+${ctx.score - ctx.threshold} over the line"` : `"${pointsShort} pts to ${ctx.threshold}"`}.
+- If a single completion would close the gap, say which goal closes it (the highest-weight item in Missed today is the strongest lever).
+- NEVER give general gym/diet/discipline advice when the dossier already shows the exact missing action — use the action.
+
 Respond as IRONCLAD. Answer the question now.`;
   }
 
