@@ -621,7 +621,13 @@ function LegendDot({ tone }: { tone: "empty" | "lit" | "hot" }) {
 
 function ActivityItem({ row }: { row: ActivityRow }) {
   const Icon =
-    row.kind === "workout" ? Activity : row.kind === "weights" ? Dumbbell : Flame;
+    row.kind === "workout"
+      ? Activity
+      : row.kind === "weights"
+        ? Dumbbell
+        : row.kind === "synced"
+          ? Watch
+          : Flame;
   return (
     <div className="card-iron p-3 flex items-center gap-3">
       <div
@@ -631,8 +637,22 @@ function ActivityItem({ row }: { row: ActivityRow }) {
         <Icon size={14} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-display text-sm truncate">{row.title}</div>
-        <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mt-0.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className="text-display text-sm truncate">{row.title}</div>
+          {row.autoSynced && (
+            <span
+              className="text-stencil text-[8px] tracking-[0.2em] px-1.5 py-0.5 rounded shrink-0"
+              style={{
+                color: "var(--color-ember)",
+                background: "oklch(0.18 0.04 50 / 0.6)",
+                border: "1px solid oklch(0.40 0.06 50 / 0.6)",
+              }}
+            >
+              AUTO SYNCED
+            </span>
+          )}
+        </div>
+        <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mt-0.5 truncate">
           {row.subtitle}
         </div>
       </div>
