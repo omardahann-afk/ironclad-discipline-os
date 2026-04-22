@@ -117,6 +117,8 @@ function Analytics() {
     const now = Date.now();
     const cutoff7 = now - 7 * 86_400_000;
     const cutoff30 = now - 30 * 86_400_000;
+    const today = isoDay(new Date());
+    const sevenDaysAgoISO = isoDay(daysAgo(7));
 
     const totalUsers = profiles.length;
     const newLast7 = profiles.filter((p) => new Date(p.created_at).getTime() >= cutoff7).length;
@@ -125,9 +127,38 @@ function Analytics() {
     const proUsers = profiles.filter((p) => p.plan_status === "pro").length;
     const freeUsers = totalUsers - proUsers;
 
+    // Build a per-user check-in date map ONCE — reused for active, activation,
+    // and retention. Using Set for O(1) lookups and unique day counts.
+    const userCheckinDays = new Map<string, Set<string>>();
+    for (const c of checkins) {
+      const set = userCheckinDays.get(c.user_id) ?? new Set<string>();
+      set.add(c.date);
+      userCheckinDays.set(c.user_id, set);
+    }
+
     // Active = has any daily check-in in the last 7 days.
-    const activeUserIds = new Set(checkins.map((c) => c.user_id));
-    const active7 = activeUserIds.size;
+    let active7 = 0;
+    for (const [, days] of userCheckinDays) {
+      for (const d of days) {
+        if (d >= sevenDaysAgoISO) {
+          active7++;
+          break;
+        }
+      }
+    }
+
+    // Activation: % of registered users who have completed at least 1 check-in
+    // ever. The honest "did this product actually start working for them?" rate.
+    const activatedUsers = userCheckinDays.size;
+    const activationRate = totalUsers > 0 ? (activatedUsers / totalUsers) * 100 : 0;
+
+    // Retention: of activated users, % who have at least 2 distinct check-in
+    // days (i.e. they came back at least once after their first session).
+    let returnedUsers = 0;
+    for (const [, days] of userCheckinDays) {
+      if (days.size >= 2) returnedUsers++;
+    }
+    const retentionRate = activatedUsers > 0 ? (returnedUsers / activatedUsers) * 100 : 0;
 
     // Distinct visitor sessions in last 30 days (proxy for visitors).
     const visitorTokens = new Set(pageViews.map((v) => v.session_token));
@@ -153,6 +184,11 @@ function Analytics() {
       label: date.slice(5), // MM-DD
     }));
 
+    // Today's signups vs yesterday's — for the small trend pill.
+    const todayCount = signupsByDay.get(today) ?? 0;
+    const yesterdayCount = signupsByDay.get(isoDay(daysAgo(1))) ?? 0;
+    const dayDelta = todayCount - yesterdayCount;
+
     return {
       totalUsers,
       newLast7,
@@ -163,6 +199,11 @@ function Analytics() {
       visitors30,
       conversion,
       trend,
+      activatedUsers,
+      activationRate,
+      returnedUsers,
+      retentionRate,
+      dayDelta,
     };
   }, [profiles, checkins, pageViews]);
 
