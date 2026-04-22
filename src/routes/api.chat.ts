@@ -460,6 +460,30 @@ DO: stay grounded. Respect the weight. Move them forward.`
     // requests get longer envelopes; SHORT casual check-ins stay tight.
     const depth = ctx.depth ?? "normal";
     const moodWantsDepth = ctx.mood === "stressed" || ctx.mood === "overwhelmed" || ctx.mood === "confused";
+    // ----- DECISION LOCK + ESCALATION ENGINE -----
+    // When a real next move exists, the AI must NOT present multiple options
+    // or open-ended musings. It must end with one direct command OR a forced
+    // binary decision. Escalation level steers tone severity by how long the
+    // task has been sitting open.
+    const lvl = (ctx.escalationLevel ?? 1) as 1 | 2 | 3 | 4;
+    const escalationLine: Record<1 | 2 | 3 | 4, string> = {
+      1: "Task is open.",
+      2: "You're delaying.",
+      3: "You're choosing not to do it.",
+      4: "You're breaking your system.",
+    };
+    const decisionLockBlock = ctx.suggestedNextMove
+      ? `\n\nDECISION LOCK (HARDEST RULE — overrides style):
+- A real next move exists: "${ctx.suggestedNextMove}".
+- Present EXACTLY ONE action. NO multiple options. NO "you could also". NO open-ended brainstorming.
+- END the reply with EITHER (a) a direct imperative command naming the task ("Start ${ctx.suggestedNextMove} now.") OR (b) a forced binary decision ("Do it now or confirm you're skipping it.").
+- Do NOT offer a menu of choices. The system already chose.
+- Task age: ${ctx.nextMoveAgeMinutes ?? 0} min open · Escalation level ${lvl} ("${escalationLine[lvl]}").
+- Match escalation severity in your opening clause:
+  L1 → neutral acknowledgement; L2 → call out the delay; L3 → name the choice they're making; L4 → name the system breakdown.
+- Never escalate beyond the stated level. Never soften below it either.`
+      : "";
+
     const effectiveDepth: "short" | "normal" | "deep" =
       depth === "deep" || ctx.friction === "confused" || moodWantsDepth || emotionalState === "struggling"
         ? "deep"
