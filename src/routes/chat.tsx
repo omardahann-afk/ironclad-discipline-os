@@ -207,6 +207,14 @@ function Chat() {
     const lastAction = recentActionRows[0] ? summariseAction(recentActionRows[0]) : null;
     const recentActionsCompact = recentActionRows.slice(0, 5).map(summariseAction);
 
+    // Decision Lock + Escalation tracking — measure how long the current
+    // open task has been surfaced. Mark BEFORE reading age so the first turn
+    // shows level 1 (0 min).
+    const nextMoveId = suggested?.id ?? null;
+    markTaskSurfaced(nextMoveId);
+    const nextMoveAgeMinutes = getTaskAgeMinutes(nextMoveId);
+    const escLevel = escalationLevel(nextMoveAgeMinutes);
+
     const ctx = {
       name: state.name,
       mission: state.mission,
@@ -239,6 +247,10 @@ function Chat() {
       uiContext: ui,
       lastAction,
       recentActions: recentActionsCompact,
+      // Decision Lock + Escalation Engine signals.
+      nextMoveId,
+      nextMoveAgeMinutes,
+      escalationLevel: escLevel,
     };
 
     // 14 turns of recent history give the model genuine continuity without
