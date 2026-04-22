@@ -14,8 +14,6 @@ export const Route = createFileRoute("/chat")({
 
 function Chat() {
   const { state, setState } = useApp();
-  if (!state.onboarded) return <Navigate to="/" />;
-
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -23,6 +21,8 @@ function Chat() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [state.messages, typing]);
+
+  if (!state.onboarded) return <Navigate to="/" />;
 
   const send = () => {
     const txt = draft.trim();
