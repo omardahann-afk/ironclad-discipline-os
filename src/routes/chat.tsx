@@ -180,25 +180,41 @@ function Chat() {
         className="fixed bottom-0 inset-x-0 z-30 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-xl border-t"
         style={{ background: "oklch(0.13 0.005 270 / 0.9)", borderColor: "var(--color-border)" }}
       >
-        <div className="mx-auto max-w-md flex items-center gap-2">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && send()}
-            placeholder="Report in…"
-            className="flex-1 card-iron px-4 py-3 outline-none focus:ember-glow text-[15px]"
-          />
-          <button
-            onClick={send}
-            disabled={!draft.trim()}
-            className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40 transition"
-            style={{
-              background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-              color: "oklch(0.13 0.005 270)",
-            }}
-          >
-            <Send size={18} strokeWidth={2.5} />
-          </button>
+        <div className="mx-auto max-w-md">
+          {warn && (
+            <div
+              className="mb-2 flex items-center gap-2 text-[11px] text-mono px-3 py-1.5 rounded-lg"
+              style={{
+                background: "oklch(0.30 0.15 25 / 0.18)",
+                color: "oklch(0.85 0.15 30)",
+                border: "1px solid oklch(0.55 0.20 25 / 0.4)",
+              }}
+            >
+              <AlertCircle size={12} /> {warn}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && send()}
+              maxLength={500}
+              disabled={typing}
+              placeholder={typing ? "IRONCLAD is responding…" : "Report in…"}
+              className="flex-1 card-iron px-4 py-3 outline-none focus:ember-glow text-[15px] disabled:opacity-60"
+            />
+            <button
+              onClick={send}
+              disabled={!draft.trim() || typing}
+              className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40 transition"
+              style={{
+                background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                color: "oklch(0.13 0.005 270)",
+              }}
+            >
+              <Send size={18} strokeWidth={2.5} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
