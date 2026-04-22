@@ -93,7 +93,6 @@ function Home() {
 
         const line = rewardForGoalCompletion({
           title: target.title,
-          slug: target.slug,
           critical: target.critical,
           thresholdJustCleared,
           streakJustSaved,
