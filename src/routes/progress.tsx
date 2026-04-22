@@ -24,6 +24,7 @@ import { listWeights, type WeightLog } from "../lib/weights";
 import { listSchedule, type ScheduleDay } from "../lib/schedule";
 import { useMiniTour } from "../hooks/useTutorial";
 import { MiniTour } from "../components/tutorial/MiniTour";
+import { WatchSyncCard } from "../components/WatchSyncCard";
 
 export const Route = createFileRoute("/progress")({
   head: () => ({
@@ -309,6 +310,14 @@ function ProgressPage() {
                 ))}
               </div>
             )}
+          </div>
+
+          {/* === Auto Sync (secondary entry; primary lives in Profile) === */}
+          <div className="mt-4">
+            <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mb-2">
+              DEVICES
+            </div>
+            <WatchSyncCard />
           </div>
         </>
       )}
