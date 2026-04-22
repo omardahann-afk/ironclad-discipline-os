@@ -280,6 +280,12 @@ export function ManualLiveCoach() {
       route: "/livecoach",
       details: { exercise: active.name, set: setNum, reps: reps ?? null },
     });
+    // Progress signal — first logged set softens any standing
+    // escalation and spikes a contextual reward.
+    if (setNum === 1) {
+      softenEscalation(45);
+      toast.success(rewardForCategory("training"), { duration: 2200 });
+    }
     if (restNum) {
       setTimeout(() => {
         sayRef.current(`Rest. ${restNum} seconds. Breathe.`);
