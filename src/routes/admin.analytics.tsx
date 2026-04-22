@@ -312,7 +312,30 @@ function Analytics() {
             />
           </div>
 
-          {/* Trend chart */}
+          {/* Activation + Retention */}
+          <section className="card-iron px-5 py-5 mb-4">
+            <div className="flex items-center gap-2 text-stencil text-[10px] text-muted-foreground mb-4">
+              <Flame size={12} /> Product engagement
+            </div>
+            <div className="grid grid-cols-2 gap-5">
+              <EngagementMetric
+                icon={Flame}
+                label="Activation"
+                value={`${metrics.activationRate.toFixed(0)}%`}
+                detail={`${metrics.activatedUsers} of ${metrics.totalUsers} ran a check-in`}
+                pct={metrics.activationRate}
+                accent="oklch(0.72 0.20 55)"
+              />
+              <EngagementMetric
+                icon={Repeat}
+                label="Retention"
+                value={`${metrics.retentionRate.toFixed(0)}%`}
+                detail={`${metrics.returnedUsers} returned for day 2+`}
+                pct={metrics.retentionRate}
+                accent="oklch(0.70 0.16 200)"
+              />
+            </div>
+          </section>
           <section className="card-iron px-4 py-5 mb-4">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2 text-stencil text-[10px] text-muted-foreground">
