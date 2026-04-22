@@ -1,12 +1,12 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Home, MessageSquare, Target, Activity, Flame } from "lucide-react";
+import { Home, MessageSquare, Target, Activity, UtensilsCrossed } from "lucide-react";
 
 const items = [
   { to: "/home", label: "Home", icon: Home },
   { to: "/goals", label: "Goals", icon: Target },
+  { to: "/nutrition", label: "Fuel", icon: UtensilsCrossed },
   { to: "/chat", label: "AI", icon: MessageSquare },
   { to: "/score", label: "Score", icon: Activity },
-  { to: "/streak", label: "Streak", icon: Flame },
 ] as const;
 
 export function BottomNav() {

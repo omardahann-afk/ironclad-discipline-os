@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/s
 import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap, ShieldCheck, AlertTriangle } from "lucide-react";
 import * as Lucide from "lucide-react";
 import { AuthGate } from "../components/AuthGate";
+import { NutritionWidget } from "../components/NutritionWidget";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
