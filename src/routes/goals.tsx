@@ -4,12 +4,17 @@ import { Check, Edit3, AlertTriangle, ShieldCheck, Lock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import * as Lucide from "lucide-react";
+import { AuthGate } from "../components/AuthGate";
 
 export const Route = createFileRoute("/goals")({
   head: () => ({
     meta: [{ title: "Goals — IRONCLAD" }, { name: "description", content: "Manage your daily goals and weights." }],
   }),
-  component: Goals,
+  component: () => (
+    <AuthGate>
+      <Goals />
+    </AuthGate>
+  ),
 });
 
 function Goals() {

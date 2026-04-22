@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useApp, defaultGoals, type AiTone, type Goal } from "../lib/store";
 import { ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { BrandMark } from "../components/Brand";
+import { AuthGate } from "../components/AuthGate";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -11,7 +12,11 @@ export const Route = createFileRoute("/onboarding")({
       { name: "description", content: "Set your mission. Choose your goals. Pick your tone." },
     ],
   }),
-  component: Onboarding,
+  component: () => (
+    <AuthGate>
+      <Onboarding />
+    </AuthGate>
+  ),
 });
 
 const tones: { id: AiTone; label: string; desc: string }[] = [

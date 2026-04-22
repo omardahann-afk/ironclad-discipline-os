@@ -4,12 +4,17 @@ import { toast } from "sonner";
 import { useApp, computeScore, streakHeld } from "../lib/store";
 import { shareStreakCard } from "../lib/shareCard";
 import { Flame, Trophy, Lock, Check, Share2, AlertTriangle } from "lucide-react";
+import { AuthGate } from "../components/AuthGate";
 
 export const Route = createFileRoute("/streak")({
   head: () => ({
     meta: [{ title: "Streak — IRONCLAD" }, { name: "description", content: "Hold the line. Track your streak and milestones." }],
   }),
-  component: Streak,
+  component: () => (
+    <AuthGate>
+      <Streak />
+    </AuthGate>
+  ),
 });
 
 const milestones = [3, 7, 14, 30, 60, 100];

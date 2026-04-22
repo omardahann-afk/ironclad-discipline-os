@@ -1,12 +1,17 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useApp, computeScore } from "../lib/store";
 import { ScoreRing } from "../components/ScoreRing";
+import { AuthGate } from "../components/AuthGate";
 
 export const Route = createFileRoute("/score")({
   head: () => ({
     meta: [{ title: "Score — IRONCLAD" }, { name: "description", content: "Daily score breakdown and history." }],
   }),
-  component: Score,
+  component: () => (
+    <AuthGate>
+      <Score />
+    </AuthGate>
+  ),
 });
 
 function Score() {

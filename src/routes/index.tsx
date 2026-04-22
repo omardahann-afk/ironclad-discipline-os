@@ -1,4 +1,6 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "../integrations/supabase/client";
 import { useApp } from "../lib/store";
 import { BrandMark } from "../components/Brand";
 import { Link } from "@tanstack/react-router";
@@ -10,7 +12,17 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { state } = useApp();
-  if (state.onboarded) return <Navigate to="/home" />;
+  const [authed, setAuthed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setAuthed(!!data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(!!s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  if (authed === null) return null;
+  if (authed && state.onboarded) return <Navigate to="/home" />;
+  if (authed && !state.onboarded) return <Navigate to="/onboarding" />;
 
   return (
     <div className="min-h-dvh flex flex-col px-6 py-10 relative overflow-hidden">
@@ -55,7 +67,7 @@ function Index() {
       </div>
 
       <Link
-        to="/onboarding"
+        to="/auth"
         className="mt-8 flex items-center justify-between rounded-2xl px-6 py-5 ember-glow"
         style={{
           background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
