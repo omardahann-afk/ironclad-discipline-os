@@ -17,6 +17,7 @@ export type ChatMessage = {
   role: "user" | "ai";
   content: string;
   timestamp: number;
+  plan?: unknown; // WorkoutPlan; kept loose to avoid circular type import
 };
 
 export type TrainingPrefs = {
