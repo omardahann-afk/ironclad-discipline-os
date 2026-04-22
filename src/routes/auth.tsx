@@ -125,17 +125,56 @@ function Auth() {
             <div className="text-stencil text-[10px] text-muted-foreground mb-1.5 flex items-center gap-1.5">
               <Lock size={11} /> Password
             </div>
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full card-iron px-4 py-3 outline-none focus:ember-glow text-base"
-              placeholder="Min 8 characters"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={8}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full card-iron px-4 py-3 pr-12 outline-none focus:ember-glow text-base"
+                placeholder="Min 8 characters"
+              />
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-muted-foreground active:scale-95 transition"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </label>
+          {mode === "signup" && (
+            <label className="block">
+              <div className="text-stencil text-[10px] text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                <Lock size={11} /> Confirm Password
+              </div>
+              <div className="relative">
+                <input
+                  type={showConfirm ? "text" : "password"}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full card-iron px-4 py-3 pr-12 outline-none focus:ember-glow text-base"
+                  placeholder="Re-enter password"
+                />
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setShowConfirm((v) => !v)}
+                  aria-label={showConfirm ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-muted-foreground active:scale-95 transition"
+                >
+                  {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </label>
+          )}
 
           {error && (
             <div
