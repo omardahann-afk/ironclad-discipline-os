@@ -55,21 +55,23 @@ function Chat() {
 
   if (!state.onboarded) return <Navigate to="/" />;
 
-  const send = async () => {
-    const txt = draft.trim();
+  const send = async (override?: string) => {
+    const txt = (override ?? draft).trim();
     if (!txt || typing) return;
 
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: txt, timestamp: Date.now() };
     setState((s) => ({ ...s, messages: [...s.messages, userMsg] }));
-    setDraft("");
+    if (!override) setDraft("");
     setTyping(true);
     setWarn(null);
 
-    const score = computeScore(state.goals);
     const activeGoals = state.goals.map((g) => g.title);
     const criticalGoals = state.goals.filter((g) => g.critical).map((g) => g.title);
     const completedToday = state.goals.filter((g) => g.completed).map((g) => g.title);
     const missedToday = state.goals.filter((g) => !g.completed).map((g) => g.title);
+    const suggestedNextMove = suggested
+      ? `${suggested.title} (${suggested.target}${suggested.critical ? " · CRITICAL" : ""} · ${suggested.weight}pts)`
+      : null;
 
     const history = [...state.messages, userMsg].slice(-10).map((m) => ({
       role: (m.role === "ai" ? "assistant" : "user") as "assistant" | "user",
@@ -97,6 +99,7 @@ function Chat() {
             criticalGoals,
             completedToday,
             missedToday,
+            suggestedNextMove,
           },
           history: history.slice(0, -1),
         }),
