@@ -38,8 +38,16 @@ function ReportPage() {
   const navigate = useNavigate();
   const [report, setReport] = useState<WorkoutReport | null | "loading">("loading");
 
+  // Auth-aware load: per-user storage key is hydrated asynchronously.
   useEffect(() => {
-    setReport(getReport(id));
+    let alive = true;
+    const refresh = () => {
+      if (alive) setReport(getReport(id));
+    };
+    import("../integrations/supabase/client").then(({ supabase }) => {
+      supabase.auth.getSession().then(() => refresh());
+      supabase.auth.onAuthStateChange(() => refresh());
+    });
   }, [id]);
 
   if (report === "loading") return null;
