@@ -32,6 +32,7 @@ export type OverlayStep = {
   whatToDoNext: string;
   cta?: string;
   requireTap?: boolean;
+  advanceOnEvent?: string;
   prefer?: "top" | "bottom";
 };
 
@@ -184,12 +185,10 @@ export function TutorialOverlay({
   useEffect(() => {
     if (!step?.requireTap) return;
     const el = findTarget(step.target);
-    if (!el) return;
     let fired = false;
-    const onTap = () => {
+    const advanceFromAction = () => {
       if (fired) return;
       fired = true;
-      // Defer one frame so the underlying handler runs first, then advance.
       requestAnimationFrame(() => {
         if (advancingRef.current) return;
         advancingRef.current = true;
@@ -200,11 +199,25 @@ export function TutorialOverlay({
         }, 50);
       });
     };
-    el.addEventListener("click", onTap, { capture: true });
-    el.addEventListener("touchend", onTap, { capture: true, passive: true });
+
+    const onCustomAdvance = () => {
+      advanceFromAction();
+    };
+
+    if (el) {
+      el.addEventListener("click", advanceFromAction, { capture: true });
+      el.addEventListener("touchend", advanceFromAction, { capture: true, passive: true });
+    }
+
+    const advanceEventName = step.advanceOnEvent || `ironclad:tutorial-action:${step.target}`;
+    window.addEventListener(advanceEventName, onCustomAdvance);
+
     return () => {
-      el.removeEventListener("click", onTap, { capture: true } as EventListenerOptions);
-      el.removeEventListener("touchend", onTap, { capture: true } as EventListenerOptions);
+      if (el) {
+        el.removeEventListener("click", advanceFromAction, { capture: true } as EventListenerOptions);
+        el.removeEventListener("touchend", advanceFromAction, { capture: true } as EventListenerOptions);
+      }
+      window.removeEventListener(advanceEventName, onCustomAdvance);
     };
   }, [step, isLast, finish, steps.length]);
 
