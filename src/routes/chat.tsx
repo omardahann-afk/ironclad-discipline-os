@@ -97,21 +97,60 @@ function Chat() {
       .insert({ user_id: uid, role: m.role, content: packMessage(m.content, m.plan) });
   };
 
-  const send = async (override?: string) => {
+  const callChatApi = useCallback(
+    async (
+      txt: string,
+      history: Array<{ role: "user" | "assistant"; content: string }>,
+      ctx: Record<string, unknown>,
+      attempt: number
+    ): Promise<Response> => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            message: txt,
+            tone: state.tone,
+            context: ctx,
+            history,
+          }),
+          signal: controller.signal,
+        });
+        return res;
+      } catch (err) {
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+          return callChatApi(txt, history, ctx, attempt + 1);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeout);
+      }
+    },
+    [state.tone]
+  );
+
+  const send = async (override?: string, isRetry = false) => {
     const txt = (override ?? draft).trim();
     if (!txt || typing) return;
 
-    const userMsg: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      content: txt,
-      timestamp: Date.now(),
-    };
-    setState((s) => ({ ...s, messages: [...s.messages, userMsg] }));
-    persistMessage(userMsg);
-    if (!override) setDraft("");
+    if (!isRetry) {
+      const userMsg: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: "user",
+        content: txt,
+        timestamp: Date.now(),
+      };
+      setState((s) => ({ ...s, messages: [...s.messages, userMsg] }));
+      persistMessage(userMsg);
+      if (!override) setDraft("");
+    }
     setTyping(true);
     setWarn(null);
+    setLastFailedMessage(null);
 
     const activeGoals = state.goals.map((g) => g.title);
     const criticalGoals = state.goals.filter((g) => g.critical).map((g) => g.title);
@@ -121,59 +160,59 @@ function Chat() {
       ? `${suggested.title} (${suggested.target}${suggested.critical ? " · CRITICAL" : ""} · ${suggested.weight}pts)`
       : null;
 
-    const history = [...state.messages, userMsg].slice(-10).map((m) => ({
+    const ctx = {
+      name: state.name,
+      mission: state.mission,
+      threshold: state.threshold,
+      currentStreak: state.currentStreak,
+      bestStreak: state.bestStreak,
+      score,
+      activeGoals,
+      criticalGoals,
+      completedToday,
+      missedToday,
+      suggestedNextMove,
+      training: state.training,
+    };
+
+    const baseMsgs = isRetry ? state.messages : [...state.messages, { role: "user", content: txt } as ChatMessage];
+    const history = baseMsgs.slice(-10).map((m) => ({
       role: (m.role === "ai" ? "assistant" : "user") as "assistant" | "user",
       content: m.content,
     }));
 
     let replyText = "";
     let plan: WorkoutPlan | null = null;
-    let fallback = false;
     let warnMsg: string | null = null;
+    let failed = false;
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: txt,
-          tone: state.tone,
-          context: {
-            name: state.name,
-            mission: state.mission,
-            threshold: state.threshold,
-            currentStreak: state.currentStreak,
-            bestStreak: state.bestStreak,
-            score,
-            activeGoals,
-            criticalGoals,
-            completedToday,
-            missedToday,
-            suggestedNextMove,
-            training: state.training,
-          },
-          history: history.slice(0, -1),
-        }),
-      });
+      const res = await callChatApi(txt, history.slice(0, -1), ctx, 0);
       const data = await res.json().catch(() => null);
       if (data?.reply) {
         replyText = data.reply as string;
         plan = (data.plan as WorkoutPlan) || null;
-        fallback = !!data.fallback;
-        if (data.rateLimited) warnMsg = "Rate limited — slow your fire.";
+        if (data.rateLimited) warnMsg = "Rate limited — wait a moment, then retry.";
         else if (data.paymentRequired) warnMsg = "AI credits exhausted — top up workspace usage.";
-        else if (fallback) warnMsg = "Offline reply — AI gateway unreachable.";
+        else if (data.fallback) warnMsg = "Working offline — limited reply.";
       } else {
-        replyText = "Comms failed. Don't wait — execute the next task.";
-        fallback = true;
-        warnMsg = "Network error.";
+        replyText = "Signal dropped. Stay locked in — tap retry when ready.";
+        warnMsg = "Network hiccup. Tap retry.";
+        failed = true;
       }
-    } catch {
-      replyText = "Comms failed. Don't wait — execute the next task.";
-      fallback = true;
-      warnMsg = "Network error.";
+    } catch (err) {
+      console.error("[chat] request failed", err);
+      replyText = "Signal dropped. Stay locked in — tap retry when ready.";
+      warnMsg = "Network hiccup. Tap retry.";
+      failed = true;
     }
 
     setWarn(warnMsg);
+    if (failed) {
+      setLastFailedMessage(txt);
+      setTyping(false);
+      return;
+    }
+
     const aiMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: "ai",
