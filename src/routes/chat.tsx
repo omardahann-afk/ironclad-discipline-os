@@ -51,6 +51,7 @@ function Chat() {
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const [warn, setWarn] = useState<string | null>(null);
+  const [lastFailedMessage, setLastFailedMessage] = useState<string | null>(null);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
