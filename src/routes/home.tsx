@@ -151,7 +151,7 @@ function Home() {
   })();
 
   return (
-    <div className="px-5 pt-8">
+    <div data-tutorial="home-control-center" className="px-5 pt-8">
       {/* header */}
       <div className="flex items-center justify-between">
         <div>
@@ -160,13 +160,14 @@ function Home() {
           </div>
           <div className="text-display text-2xl mt-0.5">{state.name || "Operator"}</div>
         </div>
-        <Link
-          to="/chat"
-          className="card-iron p-2.5 rounded-xl"
+        <button
+          onClick={() => aiTip.guard(() => nav({ to: "/chat" }))}
+          className="card-iron p-2.5 rounded-xl active:scale-95 transition"
           style={{ borderColor: "oklch(0.30 0.01 270)" }}
+          aria-label="AI Companion"
         >
           <MessageSquare size={18} />
-        </Link>
+        </button>
       </div>
 
       {/* warning banner — shown when streak is in real danger */}
@@ -196,7 +197,13 @@ function Home() {
           </div>
         </div>
       )}
-      <div data-tour="score" className="mt-6 card-iron p-6 flex flex-col items-center">
+      <button
+        type="button"
+        onClick={() => scoreTip.guard(() => {})}
+        data-tour="score"
+        data-tutorial="home-score"
+        className="mt-6 card-iron p-6 flex flex-col items-center w-full text-left"
+      >
         <ScoreRing score={score} threshold={state.threshold} />
         {/* live status pill */}
         <div
