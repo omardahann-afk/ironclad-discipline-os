@@ -73,13 +73,17 @@ export type Database = {
           best_streak: number
           created_at: string
           current_streak: number
+          experience: string
           last_lockin_date: string | null
           mission: string
           name: string
           onboarded: boolean
+          session_minutes: number
           start_date: string
           threshold: number
           tone: string
+          training_goal: string
+          training_location: string
           updated_at: string
           user_id: string
         }
@@ -87,13 +91,17 @@ export type Database = {
           best_streak?: number
           created_at?: string
           current_streak?: number
+          experience?: string
           last_lockin_date?: string | null
           mission?: string
           name?: string
           onboarded?: boolean
+          session_minutes?: number
           start_date?: string
           threshold?: number
           tone?: string
+          training_goal?: string
+          training_location?: string
           updated_at?: string
           user_id: string
         }
@@ -101,13 +109,17 @@ export type Database = {
           best_streak?: number
           created_at?: string
           current_streak?: number
+          experience?: string
           last_lockin_date?: string | null
           mission?: string
           name?: string
           onboarded?: boolean
+          session_minutes?: number
           start_date?: string
           threshold?: number
           tone?: string
+          training_goal?: string
+          training_location?: string
           updated_at?: string
           user_id?: string
         }
