@@ -21,6 +21,7 @@ export const Route = createFileRoute("/goals")({
 function Goals() {
   const { state, setState } = useApp();
   const [editing, setEditing] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   if (!state.onboarded) return <Navigate to="/" />;
   const score = computeScore(state.goals);
   const possible = totalPossible(state.goals);
@@ -29,18 +30,6 @@ function Goals() {
     setState((s) => ({
       ...s,
       goals: s.goals.map((g) => (g.id === id ? { ...g, completed: !g.completed } : g)),
-    }));
-
-  const setWeight = (id: string, w: number) =>
-    setState((s) => ({
-      ...s,
-      goals: s.goals.map((g) => (g.id === id ? { ...g, weight: Math.max(0, Math.min(50, w)) } : g)),
-    }));
-
-  const setCritical = (id: string) =>
-    setState((s) => ({
-      ...s,
-      goals: s.goals.map((g) => (g.id === id ? { ...g, critical: !g.critical } : g)),
     }));
 
   return (
