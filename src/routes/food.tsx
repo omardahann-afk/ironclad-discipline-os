@@ -9,6 +9,8 @@ import {
   type FoodEntry,
 } from "../lib/foodDiary";
 import { supabase } from "../integrations/supabase/client";
+import { useMiniTour } from "../hooks/useTutorial";
+import { MiniTour } from "../components/tutorial/MiniTour";
 
 export const Route = createFileRoute("/food")({
   head: () => ({
@@ -33,6 +35,7 @@ function FoodDiary() {
   const [notes, setNotes] = useState("");
   const [mealTime, setMealTime] = useState("meal");
   const [busy, setBusy] = useState(false);
+  const tour = useMiniTour("food", { enabled: !loading });
 
   useEffect(() => {
     let cancelled = false;
@@ -155,7 +158,7 @@ function FoodDiary() {
       </div>
 
       {/* Form */}
-      <form onSubmit={submit} className="mt-5 space-y-3">
+      <form onSubmit={submit} className="mt-5 space-y-3" data-tutorial="food-input">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -209,7 +212,7 @@ function FoodDiary() {
       </form>
 
       {/* List */}
-      <div className="mt-6 space-y-2">
+      <div className="mt-6 space-y-2" data-tutorial="food-list">
         <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground">
           TODAY
         </div>
@@ -255,6 +258,8 @@ function FoodDiary() {
           ))
         )}
       </div>
+
+      {tour.show && <MiniTour tourKey="food" onFinish={tour.dismiss} />}
     </div>
   );
 }

@@ -12,10 +12,12 @@ import { useCallback, useEffect, useState } from "react";
 import {
   hasCompletedAutoWalkthrough,
   hasSeenFeatureTip,
+  hasSeenMiniTour,
   isTutorialPrimed,
   markFeatureTipSeen,
   primeTutorialUid,
   type FeatureTipKey,
+  type MiniTourKey,
 } from "../lib/tutorialState";
 
 /** Subscribe to in-tab tutorial state changes (replay / reset). */
@@ -119,4 +121,45 @@ export function useFeatureTip(key: FeatureTipKey) {
   }, [key, pendingAction]);
 
   return { guard, tipOpen: open, closeTip, confirmTip };
+}
+
+/**
+ * Decides if a per-page mini tour should be shown. Fires once per user
+ * per tour key. Waits for the tutorial uid to be primed and defers one
+ * frame so target elements are mounted before measurement.
+ */
+export function useMiniTour(
+  tourKey: MiniTourKey,
+  opts: { enabled?: boolean; delayMs?: number } = {},
+): { show: boolean; dismiss: () => void } {
+  const { enabled = true, delayMs = 450 } = opts;
+  const [show, setShow] = useState(false);
+  const version = useTutorialVersion();
+
+  useEffect(() => {
+    if (!enabled) {
+      setShow(false);
+      return;
+    }
+    let cancelled = false;
+    let timer: number | undefined;
+    (async () => {
+      if (!isTutorialPrimed()) await primeTutorialUid();
+      if (cancelled) return;
+      // Only fire when the auto walkthrough has been completed so the
+      // user isn't ambushed by two tours stacked on top of each other.
+      if (!hasCompletedAutoWalkthrough()) return;
+      if (hasSeenMiniTour(tourKey)) return;
+      timer = window.setTimeout(() => {
+        if (!cancelled) setShow(true);
+      }, delayMs);
+    })();
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [tourKey, enabled, delayMs, version]);
+
+  const dismiss = useCallback(() => setShow(false), []);
+  return { show, dismiss };
 }
