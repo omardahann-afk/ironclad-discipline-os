@@ -238,7 +238,14 @@ APP MAP (use real names when answering navigation/how-to):
 - Home: dashboard with score ring, next move, quick actions.
 - Live Coach: two modes — "Train Live with IRONCLAD" (auto plan) and "Manual Live Mode" (pick exercise yourself). Reports save to history after each session.
 - Chat: this screen. AI companion + plan generation.
-- Score / Streak / Goals / Nutrition / Lock-in / Reports: own screens linked from Home and bottom nav.`;
+- Score / Streak / Goals / Nutrition / Lock-in / Reports: own screens linked from Home and bottom nav.
+
+CONVERSATION MEMORY:
+- Active conversation goal: ${ctx.conversationGoal || "general help"}
+  Treat this as the operator's current objective across the LAST FEW TURNS. Stay aligned to it. Don't restart explanations from zero unless the goal clearly changed.
+- Friction signal: ${ctx.friction || "none"}
+- Previous assistant turn (verbatim, for continuity): ${ctx.previousAssistantSnippet ? `"${ctx.previousAssistantSnippet}"` : "none"}
+- Follow-up: ${ctx.isFollowUp ? "YES — this message is a clarification/continuation of the previous answer. Build on it. Do NOT restart the topic." : "no"}`;
 
   // Crisis override — safety first, IRONCLAD voice intact but human.
   if (emotionalState === "crisis") {
