@@ -9,14 +9,19 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WeightsRouteImport } from './routes/weights'
 import { Route as StreakRouteImport } from './routes/streak'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ScoreRouteImport } from './routes/score'
+import { Route as ScheduleRouteImport } from './routes/schedule'
+import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as NutritionRouteImport } from './routes/nutrition'
 import { Route as LockinRouteImport } from './routes/lockin'
 import { Route as LivecoachRouteImport } from './routes/livecoach'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as GoalsRouteImport } from './routes/goals'
+import { Route as FoodRouteImport } from './routes/food'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
@@ -29,14 +34,34 @@ import { Route as ApiAnalyzeFoodRouteImport } from './routes/api.analyze-food'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as LivecoachReportIdRouteImport } from './routes/livecoach.report.$id'
 
+const WeightsRoute = WeightsRouteImport.update({
+  id: '/weights',
+  path: '/weights',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StreakRoute = StreakRouteImport.update({
   id: '/streak',
   path: '/streak',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScoreRoute = ScoreRouteImport.update({
   id: '/score',
   path: '/score',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScheduleRoute = ScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgressRoute = ProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -67,6 +92,11 @@ const HomeRoute = HomeRouteImport.update({
 const GoalsRoute = GoalsRouteImport.update({
   id: '/goals',
   path: '/goals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FoodRoute = FoodRouteImport.update({
+  id: '/food',
+  path: '/food',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChatRoute = ChatRouteImport.update({
@@ -129,14 +159,19 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/chat': typeof ChatRoute
+  '/food': typeof FoodRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/livecoach': typeof LivecoachRouteWithChildren
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
+  '/progress': typeof ProgressRoute
+  '/schedule': typeof ScheduleRoute
   '/score': typeof ScoreRoute
+  '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
+  '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
@@ -150,14 +185,19 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/chat': typeof ChatRoute
+  '/food': typeof FoodRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/livecoach': typeof LivecoachRouteWithChildren
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
+  '/progress': typeof ProgressRoute
+  '/schedule': typeof ScheduleRoute
   '/score': typeof ScoreRoute
+  '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
+  '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
@@ -172,14 +212,19 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/chat': typeof ChatRoute
+  '/food': typeof FoodRoute
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/livecoach': typeof LivecoachRouteWithChildren
   '/lockin': typeof LockinRoute
   '/nutrition': typeof NutritionRoute
   '/onboarding': typeof OnboardingRoute
+  '/progress': typeof ProgressRoute
+  '/schedule': typeof ScheduleRoute
   '/score': typeof ScoreRoute
+  '/settings': typeof SettingsRoute
   '/streak': typeof StreakRoute
+  '/weights': typeof WeightsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/chat': typeof ApiChatRoute
@@ -195,14 +240,19 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/chat'
+    | '/food'
     | '/goals'
     | '/home'
     | '/livecoach'
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
+    | '/progress'
+    | '/schedule'
     | '/score'
+    | '/settings'
     | '/streak'
+    | '/weights'
     | '/admin/analytics'
     | '/api/analyze-food'
     | '/api/chat'
@@ -216,14 +266,19 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/chat'
+    | '/food'
     | '/goals'
     | '/home'
     | '/livecoach'
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
+    | '/progress'
+    | '/schedule'
     | '/score'
+    | '/settings'
     | '/streak'
+    | '/weights'
     | '/admin/analytics'
     | '/api/analyze-food'
     | '/api/chat'
@@ -237,14 +292,19 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/chat'
+    | '/food'
     | '/goals'
     | '/home'
     | '/livecoach'
     | '/lockin'
     | '/nutrition'
     | '/onboarding'
+    | '/progress'
+    | '/schedule'
     | '/score'
+    | '/settings'
     | '/streak'
+    | '/weights'
     | '/admin/analytics'
     | '/api/analyze-food'
     | '/api/chat'
@@ -259,14 +319,19 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   ChatRoute: typeof ChatRoute
+  FoodRoute: typeof FoodRoute
   GoalsRoute: typeof GoalsRoute
   HomeRoute: typeof HomeRoute
   LivecoachRoute: typeof LivecoachRouteWithChildren
   LockinRoute: typeof LockinRoute
   NutritionRoute: typeof NutritionRoute
   OnboardingRoute: typeof OnboardingRoute
+  ProgressRoute: typeof ProgressRoute
+  ScheduleRoute: typeof ScheduleRoute
   ScoreRoute: typeof ScoreRoute
+  SettingsRoute: typeof SettingsRoute
   StreakRoute: typeof StreakRoute
+  WeightsRoute: typeof WeightsRoute
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   ApiAnalyzeFoodRoute: typeof ApiAnalyzeFoodRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -277,6 +342,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/weights': {
+      id: '/weights'
+      path: '/weights'
+      fullPath: '/weights'
+      preLoaderRoute: typeof WeightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/streak': {
       id: '/streak'
       path: '/streak'
@@ -284,11 +356,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StreakRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/score': {
       id: '/score'
       path: '/score'
       fullPath: '/score'
       preLoaderRoute: typeof ScoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/schedule': {
+      id: '/schedule'
+      path: '/schedule'
+      fullPath: '/schedule'
+      preLoaderRoute: typeof ScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/progress': {
+      id: '/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof ProgressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -331,6 +424,13 @@ declare module '@tanstack/react-router' {
       path: '/goals'
       fullPath: '/goals'
       preLoaderRoute: typeof GoalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/food': {
+      id: '/food'
+      path: '/food'
+      fullPath: '/food'
+      preLoaderRoute: typeof FoodRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat': {
@@ -431,14 +531,19 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   ChatRoute: ChatRoute,
+  FoodRoute: FoodRoute,
   GoalsRoute: GoalsRoute,
   HomeRoute: HomeRoute,
   LivecoachRoute: LivecoachRouteWithChildren,
   LockinRoute: LockinRoute,
   NutritionRoute: NutritionRoute,
   OnboardingRoute: OnboardingRoute,
+  ProgressRoute: ProgressRoute,
+  ScheduleRoute: ScheduleRoute,
   ScoreRoute: ScoreRoute,
+  SettingsRoute: SettingsRoute,
   StreakRoute: StreakRoute,
+  WeightsRoute: WeightsRoute,
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   ApiAnalyzeFoodRoute: ApiAnalyzeFoodRoute,
   ApiChatRoute: ApiChatRoute,

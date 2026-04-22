@@ -3,8 +3,6 @@
 //
 // Storage is localStorage, namespaced by the authenticated user id so
 // multiple accounts on one device don't share tutorial progress.
-// Structure mirrors `onboardingState.ts` so back-end sync can be added
-// later without rewriting consumers.
 
 import { supabase } from "../integrations/supabase/client";
 
@@ -14,14 +12,19 @@ export type FeatureTipKey =
   | "trainLive"
   | "aiCoach"
   | "score"
-  | "reports";
+  | "reports"
+  | "schedule"
+  | "food"
+  | "analytics"
+  | "weights"
+  | "logout";
 
 export type TutorialState = {
   hasCompletedAutoWalkthrough: boolean;
   seenFeatureTips: Record<FeatureTipKey, boolean>;
 };
 
-const KEY_BASE = "ironclad:tutorial:v1";
+const KEY_BASE = "ironclad:tutorial:v2";
 
 let cachedUid: string | null = null;
 let primed = false;
@@ -42,11 +45,17 @@ const DEFAULT: TutorialState = {
     aiCoach: false,
     score: false,
     reports: false,
+    schedule: false,
+    food: false,
+    analytics: false,
+    weights: false,
+    logout: false,
   },
 };
 
 function read(): TutorialState {
-  if (typeof window === "undefined") return { ...DEFAULT, seenFeatureTips: { ...DEFAULT.seenFeatureTips } };
+  if (typeof window === "undefined")
+    return { ...DEFAULT, seenFeatureTips: { ...DEFAULT.seenFeatureTips } };
   try {
     const raw = localStorage.getItem(storageKey());
     if (!raw) return { ...DEFAULT, seenFeatureTips: { ...DEFAULT.seenFeatureTips } };
@@ -67,14 +76,12 @@ function write(s: TutorialState): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(storageKey(), JSON.stringify(s));
-    // Notify in-tab listeners (storage event only fires across tabs).
     window.dispatchEvent(new CustomEvent("ironclad:tutorial-changed"));
   } catch {
     // ignore quota errors
   }
 }
 
-// Resolve current user id once and cache. Safe to call multiple times.
 export async function primeTutorialUid(): Promise<void> {
   try {
     const { data } = await supabase.auth.getSession();

@@ -1,7 +1,21 @@
 // Premium bottom-sheet that explains a feature on first tap.
 // Driven by `useFeatureTip` and the central tutorialConfig.
 
-import { ArrowRight, History, Hand, Mic, MessageSquare, Target, FileText, X } from "lucide-react";
+import {
+  ArrowRight,
+  History,
+  Hand,
+  Mic,
+  MessageSquare,
+  Target,
+  FileText,
+  X,
+  Calendar,
+  UtensilsCrossed,
+  LineChart,
+  Dumbbell,
+  LogOut,
+} from "lucide-react";
 import { Sheet, SheetContent } from "../ui/sheet";
 import { FEATURE_TIPS } from "../../lib/tutorialConfig";
 import type { FeatureTipKey } from "../../lib/tutorialState";
@@ -13,6 +27,11 @@ const ICONS = {
   chat: MessageSquare,
   ring: Target,
   report: FileText,
+  calendar: Calendar,
+  utensils: UtensilsCrossed,
+  chart: LineChart,
+  dumbbell: Dumbbell,
+  logout: LogOut,
 } as const;
 
 export function FeatureIntroSheet({
