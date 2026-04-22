@@ -19,6 +19,8 @@ import {
   lastAssistantSnippet,
   type ConversationGoal,
 } from "../lib/conversationMemory";
+import { buildUiContext, summariseAction } from "../lib/uiContext";
+import { getRecentActions } from "../lib/actionLog";
 
 const PLAN_TAG = "<<IRONCLAD_PLAN>>";
 
