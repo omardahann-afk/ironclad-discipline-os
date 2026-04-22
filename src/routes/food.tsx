@@ -35,6 +35,7 @@ function FoodDiary() {
   const [notes, setNotes] = useState("");
   const [mealTime, setMealTime] = useState("meal");
   const [busy, setBusy] = useState(false);
+  const tour = useMiniTour("food", { enabled: !loading });
 
   useEffect(() => {
     let cancelled = false;
