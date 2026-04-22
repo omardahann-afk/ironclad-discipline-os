@@ -448,17 +448,37 @@ export function TutorialOverlay({
             )}
 
             {step.requireTap ? (
-              <div
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl px-5 py-3"
-                style={{
-                  background: "oklch(0.18 0.04 50)",
-                  border: "1px dashed var(--color-ember)",
-                  color: "var(--color-ember)",
-                }}
-              >
-                <span className="text-stencil text-xs tracking-[0.2em]">
-                  {(step.cta || "Tap to continue").toUpperCase()}
-                </span>
+              // Action-required step: no fake Next. The user taps the real
+              // highlighted control and we auto-advance. We still show a
+              // small "Skip Step" escape hatch so the user is never trapped
+              // (target missing on this viewport, accessibility tools, etc.)
+              <div className="flex-1 flex items-stretch gap-2">
+                <div
+                  className="flex-1 flex items-center justify-center gap-2 rounded-xl px-4 py-3"
+                  style={{
+                    background: "oklch(0.18 0.04 50)",
+                    border: "1px dashed var(--color-ember)",
+                    color: "var(--color-ember)",
+                  }}
+                >
+                  <span className="text-stencil text-xs tracking-[0.2em]">
+                    {(step.cta || "Tap the button").toUpperCase()}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={advance}
+                  aria-label="Skip this step"
+                  className="rounded-xl px-3 py-3 active:scale-[0.99] transition"
+                  style={{
+                    background: "oklch(0.18 0.008 270)",
+                    border: "1px solid oklch(0.30 0.01 270)",
+                  }}
+                >
+                  <span className="text-stencil text-[10px] tracking-[0.18em] text-muted-foreground">
+                    SKIP
+                  </span>
+                </button>
               </div>
             ) : (
               <button
