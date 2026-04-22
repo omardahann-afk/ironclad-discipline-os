@@ -238,8 +238,29 @@ export function TutorialOverlay({
   );
   const cardWidth = Math.min(TOOLTIP_MAX_W, vw - 24);
 
+  // Compute 4 blocker rectangles around the spotlight so the highlighted
+  // target stays truly interactive while the rest of the page is inert.
+  // When there is no target (fallback), use a single full-screen blocker.
+  const spotlight = rect
+    ? {
+        top: Math.max(0, rect.top - SPOTLIGHT_PAD),
+        left: Math.max(0, rect.left - SPOTLIGHT_PAD),
+        width: rect.width + SPOTLIGHT_PAD * 2,
+        height: rect.height + SPOTLIGHT_PAD * 2,
+      }
+    : null;
+
   return (
-    <div className="fixed inset-0 z-[80]" aria-modal="true" role="dialog">
+    // Outer wrapper is pointer-events:none so taps pass through to the
+    // page UNLESS a child blocker explicitly opts back in. This is what
+    // keeps the highlighted target tappable through the spotlight hole.
+    <div
+      className="fixed inset-0 z-[80]"
+      aria-modal="true"
+      role="dialog"
+      style={{ pointerEvents: "none" }}
+    >
+      {/* Visual dim — never receives events */}
       <svg
         className="absolute inset-0 w-full h-full"
         style={{ pointerEvents: "none" }}
@@ -268,6 +289,67 @@ export function TutorialOverlay({
           mask="url(#ic-tutorial-mask)"
         />
       </svg>
+
+      {/* Click-blockers: 4 transparent rects around the spotlight hole.
+          They swallow taps that miss the highlighted control so the user
+          can't accidentally interact with unrelated UI mid-tour. The
+          spotlight area itself is left untouched and remains tappable. */}
+      {spotlight ? (
+        <>
+          <div
+            className="absolute"
+            style={{
+              top: 0,
+              left: 0,
+              right: 0,
+              height: spotlight.top,
+              pointerEvents: "auto",
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute"
+            style={{
+              top: spotlight.top + spotlight.height,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              pointerEvents: "auto",
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute"
+            style={{
+              top: spotlight.top,
+              left: 0,
+              width: spotlight.left,
+              height: spotlight.height,
+              pointerEvents: "auto",
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute"
+            style={{
+              top: spotlight.top,
+              left: spotlight.left + spotlight.width,
+              right: 0,
+              height: spotlight.height,
+              pointerEvents: "auto",
+            }}
+            aria-hidden="true"
+          />
+        </>
+      ) : (
+        // Fallback: no target on this viewport — block the whole page so
+        // the user is forced to interact with the tooltip controls.
+        <div
+          className="absolute inset-0"
+          style={{ pointerEvents: "auto" }}
+          aria-hidden="true"
+        />
+      )}
 
       {rect && (
         <div
