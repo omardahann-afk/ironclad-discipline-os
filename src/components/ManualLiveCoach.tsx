@@ -109,6 +109,10 @@ export function ManualLiveCoach() {
   const [cameraOn, setCameraOn] = useState(false);
   const [liveReps, setLiveReps] = useState(0);
 
+  // Report builder lives across the entire manual session.
+  const reportRef = useRef<ReportBuilder>(createReportBuilder());
+  const lastVisionRepsRef = useRef(0);
+
   // Init voices
   useEffect(() => {
     if (!isSpeechSupported()) return;
