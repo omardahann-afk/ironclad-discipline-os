@@ -330,3 +330,40 @@ export function formatReportDate(ms: number): string {
     minute: "2-digit",
   });
 }
+
+// Short, scannable label for the past-sessions list.
+// Examples: "Today · 14:32", "Yesterday · 08:10", "Mon · 19:45", "Mar 4"
+export function formatRelativeDate(ms: number): string {
+  const d = new Date(ms);
+  const now = new Date();
+  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
+  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  if (diffDays === 0) return `Today · ${time}`;
+  if (diffDays === 1) return `Yesterday · ${time}`;
+  if (diffDays < 7) {
+    const wd = d.toLocaleDateString(undefined, { weekday: "short" });
+    return `${wd} · ${time}`;
+  }
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+// One-line coach summary of a report — used by the history list.
+export function reportSummary(r: WorkoutReport): string {
+  if (r.nextFocus && r.nextFocus.length <= 90) return r.nextFocus;
+  if (r.topImprovements[0]) return r.topImprovements[0];
+  if (r.highlights[0]) return r.highlights[0];
+  return "Session logged.";
+}
+
+// Confidence level used for badging in UI.
+// "high" = vision active and >=2 issues or >=8 sets observed
+// "medium" = some session structure but limited vision signal
+// "low" = no vision and very little data
+export function reportConfidence(r: WorkoutReport): "high" | "medium" | "low" {
+  const visionUsed = r.exercises.some((e) => e.visionUsed);
+  const totalSets = r.exercises.reduce((s, e) => s + e.setsCompleted, 0);
+  if (visionUsed && (r.issues.length >= 1 || totalSets >= 6)) return "high";
+  if (visionUsed || totalSets >= 4) return "medium";
+  return "low";
+}
