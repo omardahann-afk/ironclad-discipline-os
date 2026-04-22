@@ -14,6 +14,9 @@ import { InterruptionEngine } from "../components/InterruptionEngine";
 import { EscalationBadge } from "../components/EscalationBadge";
 import { Walkthrough } from "../components/Walkthrough";
 import { FirstActionTrigger } from "../components/FirstActionTrigger";
+import { AutoWalkthrough } from "../components/tutorial/AutoWalkthrough";
+import { FeatureIntroSheet } from "../components/tutorial/FeatureIntroSheet";
+import { useAutoWalkthrough, useFeatureTip } from "../hooks/useTutorial";
 import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
 import {
   hasSeenWalkthrough,
