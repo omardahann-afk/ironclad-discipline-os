@@ -206,6 +206,24 @@ function Chat() {
             </div>
           </div>
         )}
+        {!typing && quickReplies.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-1 slide-up">
+            {quickReplies.map((q) => (
+              <button
+                key={q}
+                onClick={() => send(q)}
+                className="text-mono text-[11px] px-3 py-1.5 rounded-full transition active:scale-95"
+                style={{
+                  background: "oklch(0.18 0.008 270)",
+                  border: "1px solid oklch(0.32 0.01 270)",
+                  color: "oklch(0.85 0.02 80)",
+                }}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* input */}
