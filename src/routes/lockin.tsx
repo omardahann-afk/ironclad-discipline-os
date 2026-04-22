@@ -79,11 +79,14 @@ function LockIn() {
   const alreadyLocked = state.lastLockInDate === todayStr();
 
   // Imperative redirect — rendering <Navigate> on every render triggers a
-  // router commit loop ("Maximum update depth exceeded").
+  // router commit loop ("Maximum update depth exceeded"). Also exclude
+  // `navigate` from deps: TanStack's useNavigate can return a fresh
+  // reference per commit, which causes its own loop.
   useEffect(() => {
     if (!onboarded) navigate({ to: "/", replace: true });
     else if (alreadyLocked) navigate({ to: "/home", replace: true });
-  }, [onboarded, alreadyLocked, navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboarded, alreadyLocked]);
 
   if (!onboarded || alreadyLocked) return null;
 
