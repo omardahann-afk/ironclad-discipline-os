@@ -23,6 +23,7 @@ import {
 } from "../lib/conversationMemory";
 import { buildUiContext, summariseAction } from "../lib/uiContext";
 import { getRecentActions } from "../lib/actionLog";
+import { markTaskSurfaced, getTaskAgeMinutes, escalationLevel } from "../lib/escalation";
 
 const PLAN_TAG = "<<IRONCLAD_PLAN>>";
 
