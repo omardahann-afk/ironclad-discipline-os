@@ -1,4 +1,4 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "../integrations/supabase/client";
 import { useApp } from "../lib/store";
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { state } = useApp();
+  const navigate = useNavigate();
   const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -20,9 +21,17 @@ function Index() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Imperative redirect — rendering <Navigate /> on every render triggers a
+  // router commit loop ("Maximum update depth exceeded"). Exclude `navigate`
+  // from deps: TanStack's useNavigate can return a fresh reference per commit.
+  useEffect(() => {
+    if (authed && state.onboarded) navigate({ to: "/home", replace: true });
+    else if (authed && !state.onboarded) navigate({ to: "/onboarding", replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed, state.onboarded]);
+
   if (authed === null) return null;
-  if (authed && state.onboarded) return <Navigate to="/home" />;
-  if (authed && !state.onboarded) return <Navigate to="/onboarding" />;
+  if (authed) return null;
 
   return (
     <div className="min-h-dvh flex flex-col px-6 py-10 relative overflow-hidden">
