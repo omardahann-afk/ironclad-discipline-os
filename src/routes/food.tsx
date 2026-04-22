@@ -9,6 +9,8 @@ import {
   type FoodEntry,
 } from "../lib/foodDiary";
 import { supabase } from "../integrations/supabase/client";
+import { useMiniTour } from "../hooks/useTutorial";
+import { MiniTour } from "../components/tutorial/MiniTour";
 
 export const Route = createFileRoute("/food")({
   head: () => ({
