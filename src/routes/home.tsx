@@ -10,6 +10,7 @@ import { AuthGate } from "../components/AuthGate";
 import { NutritionWidget } from "../components/NutritionWidget";
 import { LiveCoachCard } from "../components/LiveCoachCard";
 import { ShareTriggerBanner } from "../components/ShareTriggerBanner";
+import { InterruptionEngine } from "../components/InterruptionEngine";
 import { hasSeenHint, markHintSeen } from "../lib/liveCoachLaunch";
 import { intensityLine, dailySeed } from "../lib/ironcladVoice";
 
@@ -201,6 +202,12 @@ function Home() {
           </div>
         </div>
       </Link>
+
+      {/* Viral share trigger — pops on threshold cross / 90+ / streak milestones */}
+      {/* Contextual interruption — single nudge based on live state. */}
+      <div className="mt-4">
+        <InterruptionEngine />
+      </div>
 
       {/* Viral share trigger — pops on threshold cross / 90+ / streak milestones */}
       <ShareTriggerBanner />

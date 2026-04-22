@@ -15,6 +15,8 @@ import {
   inferConversationGoal,
   conversationGoalLabel,
   detectFriction,
+  detectMood,
+  detectDepth,
   isFollowUp,
   lastAssistantSnippet,
   type ConversationGoal,
@@ -183,6 +185,12 @@ function Chat() {
     const newGoal = inferConversationGoal(priorMessages, txt, conversationGoalRef.current);
     conversationGoalRef.current = newGoal;
     const friction = detectFriction(txt, priorMessages);
+    const mood = detectMood(txt, {
+      score,
+      threshold: state.threshold,
+      missedCriticals: state.goals.filter((g) => g.critical && !g.completed).length,
+    });
+    const depth = detectDepth(txt);
     const followUp = isFollowUp(txt);
     const previousAssistantSnippet = lastAssistantSnippet(priorMessages);
 
@@ -221,6 +229,8 @@ function Chat() {
       // Memory signals — keep replies on-topic across multiple turns.
       conversationGoal: conversationGoalLabel[newGoal],
       friction,
+      mood,
+      depth,
       isFollowUp: followUp,
       previousAssistantSnippet,
       // Screen-action awareness — what the operator can see and what

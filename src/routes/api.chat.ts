@@ -57,6 +57,10 @@ const Schema = z.object({
     // Short-term conversational memory signals (computed client-side).
     conversationGoal: z.string().max(60).optional(),
     friction: z.enum(["confused", "frustrated", "low_energy", "repeating", "none"]).optional(),
+    mood: z
+      .enum(["stressed", "overwhelmed", "procrastinating", "low_energy", "confused", "high_performance", "neutral"])
+      .optional(),
+    depth: z.enum(["short", "normal", "deep"]).optional(),
     isFollowUp: z.boolean().optional(),
     previousAssistantSnippet: z.string().max(260).nullable().optional(),
     // Screen-action awareness — what the operator is looking at + what
@@ -397,21 +401,88 @@ DO: stay grounded. Respect the weight. Move them forward.`
   };
   const frictionBlock = ctx.friction && ctx.friction !== "none" ? `\n\n${frictionDirective[ctx.friction]}` : "";
 
+  // Mood-driven PLAYBOOKS — drive what the AI says (substance), while
+  // friction drives HOW (style). The next-move name is injected so the AI
+  // is forced to anchor to a real, currently-open task.
+  const nm = ctx.suggestedNextMove || "the next open task";
+  const openCriticalName =
+    ctx.criticalGoals.find((c) => ctx.missedToday.includes(c)) || ctx.missedToday[0] || null;
+  const anchorTask = openCriticalName || ctx.suggestedNextMove || null;
+  const moodPlaybook: Record<NonNullable<typeof ctx.mood>, string> = {
+    stressed: `MOOD PLAYBOOK: STRESSED.
+- Acknowledge in ONE short clause ("Good. That means it matters.").
+- Anchor to ONE open task by NAME (use "${anchorTask ?? nm}").
+- Reframe stress as direction-without-execution. Tell them the system already chose: ${nm}.
+- Optional: ONE crisp follow-up question ("What feels heaviest right now?" / "Is it the task or starting it?").
+- NEVER list "5 ways to manage stress". NEVER say "take a deep breath" or "you got this".`,
+    overwhelmed: `MOOD PLAYBOOK: OVERWHELMED.
+- Open with: "You're not overwhelmed — you're split." (or close variant).
+- The system already filtered everything to ONE move: ${nm}. Name it.
+- Give the smallest viable starting rep ("Start the first 2 minutes of ${nm}.").
+- ONE optional question max: "What's the smallest version you can do right now?".`,
+    procrastinating: `MOOD PLAYBOOK: PROCRASTINATING.
+- Name it directly: "You're delaying. ${anchorTask ?? nm} is still there."
+- Cost line: "This doesn't get easier later." or "You're trading progress for comfort."
+- ONE concrete starting rep tied to ${nm}.
+- Optional question: "What are you choosing instead of ${anchorTask ?? nm}?"
+- No pep talk. No "we all procrastinate".`,
+    low_energy: `MOOD PLAYBOOK: LOW ENERGY.
+- Lead: "You don't need energy. You need movement." (or close variant).
+- 60–120 second starting rep tied to ${nm}.
+- Optional: "Can you do 60 seconds right now?"
+- Never say "rest up" or "take care of yourself".`,
+    confused: `MOOD PLAYBOOK: CONFUSED.
+- "The system already solved this. Your next move is ${nm}."
+- If they need it broken down: 2–3 numbered micro-steps with concrete VISIBLE UI button names.
+- Optional question: "Do you need steps or are you hesitating?"`,
+    high_performance: `MOOD PLAYBOOK: HIGH PERFORMANCE.
+- Acknowledge the position in 4 words max ("You're ahead. Don't waste it.").
+- Push for ONE more lock — the next open task by name (${nm}).
+- "Most people ease off here — that's why they plateau." (use sparingly)
+- Optional: "Can you clear everything before stopping?"`,
+    neutral: "",
+  };
+  const moodBlock =
+    ctx.mood && ctx.mood !== "neutral" ? `\n\n${moodPlaybook[ctx.mood]}` : "";
+
   const followUpBlock = ctx.isFollowUp
     ? `\n\nFOLLOW-UP MODE: This message is a clarification of your previous answer. CONTINUE THAT THREAD. Reference the specific step/object you mentioned. Do NOT restate the topic. Do NOT introduce new tangents. If they asked "how?" — give the next concrete sub-step. If "where?" — give the exact tap path. If "what do you mean?" — explain ONE specific phrase from your last reply, plainer.`
     : "";
 
   if (!planMode) {
-    const allowLonger = emotionalState === "struggling" || intent === "howto" || intent === "progress" || ctx.friction === "confused";
-    return `${baseRules}${strugglingBlock}${frictionBlock}${followUpBlock}
+    // Adaptive depth: short / normal / deep. The depth signal comes from the
+    // client (length + explicit "explain/walk me through" cues). Mood and
+    // intent can promote depth as well — e.g. CONFUSED or DEEP-explanation
+    // requests get longer envelopes; SHORT casual check-ins stay tight.
+    const depth = ctx.depth ?? "normal";
+    const moodWantsDepth = ctx.mood === "stressed" || ctx.mood === "overwhelmed" || ctx.mood === "confused";
+    const effectiveDepth: "short" | "normal" | "deep" =
+      depth === "deep" || ctx.friction === "confused" || moodWantsDepth || emotionalState === "struggling"
+        ? "deep"
+        : depth === "short" && intent !== "howto" && intent !== "progress"
+          ? "short"
+          : "normal";
+
+    const lengthRule =
+      effectiveDepth === "deep"
+        ? "MAX 6 sentences OR 5 numbered steps. MAX 520 chars. Use a brief 1-2-3 structure when explaining: (1) acknowledge, (2) anchor to system state, (3) deliver action/breakdown."
+        : effectiveDepth === "short"
+          ? "MAX 1 sentence. MAX 120 chars. No preamble."
+          : "MAX 3 sentences OR 4 numbered steps. MAX 240 chars.";
+
+    return `${baseRules}${strugglingBlock}${moodBlock}${frictionBlock}${followUpBlock}
 
 ${intentDirective[intent]}
+
+ADAPTIVE DEPTH: ${effectiveDepth.toUpperCase()} (depth signal=${depth}, mood=${ctx.mood ?? "neutral"})
+- Short questions get short answers. Confused/stressed/explicit-depth gets a structured walk-through.
+- Core structure when depth=deep: (1) acknowledge in one clause, (2) anchor to live state (score / next move / open critical by name), (3) deliver action OR breakdown OR a targeted question.
 
 RESPONSE CONTRACT (NON-NEGOTIABLE):
 1. ANSWER THE EXACT QUESTION FIRST. No preamble. No "Alright/Okay/Look/Listen/Just/Remember".
 2. MAINTAIN CONTINUITY with the previous assistant turn shown in CONVERSATION MEMORY when relevant. Don't re-explain what was already explained one turn ago — build on it.
-3. Then optionally ONE follow-up insight tied to their state. Skip if not useful.
-4. ${allowLonger ? "MAX 4 sentences or 4 numbered steps. MAX 320 chars." : "MAX 2 sentences. MAX 200 chars."}
+3. Then optionally ONE follow-up insight or ONE targeted question tied to their state. Skip if not useful.
+4. ${lengthRule}
 5. Stay ON TOPIC and aligned to the active conversation goal. If user asks about food, talk food. About a screen, give the path. About form, give the cue. Do NOT pivot to discipline speeches.
 6. Do NOT repeat phrasing from prior assistant turns in HISTORY. Use fresh wording.
 7. Do NOT quote score/streak unless the user asked or it's directly relevant to the answer.
@@ -419,6 +490,7 @@ RESPONSE CONTRACT (NON-NEGOTIABLE):
 9. No emojis. No clichés ("you got this", "stay strong", "remember why").
 10. Use VISIBLE UI button labels verbatim when answering navigation/how-to. NEVER invent buttons. If the answer requires a button that isn't on the current screen, name the screen they need to open first.
 11. Honor the LAST ACTION RESULT: acknowledge ✓ completions briefly and advance; on ✗ failures, give the corrective tap, no blame.
+12. If a MOOD PLAYBOOK is active, its lines override generic motivation copy. Always anchor to a real open task by name when the playbook calls for it.
 
 SURGICAL GROUNDING (USE LIVE DATA, NEVER GENERICS):
 - When the operator asks "what should I do?" / "what's left?" / "next?" — name the EXACT next move from the dossier ("${ctx.suggestedNextMove || "all closed"}"), not generic advice.
@@ -427,6 +499,13 @@ SURGICAL GROUNDING (USE LIVE DATA, NEVER GENERICS):
 - When score is relevant, state the exact gap: ${aboveThreshold ? `"+${ctx.score - ctx.threshold} over the line"` : `"${pointsShort} pts to ${ctx.threshold}"`}.
 - If a single completion would close the gap, say which goal closes it (the highest-weight item in Missed today is the strongest lever).
 - NEVER give general gym/diet/discipline advice when the dossier already shows the exact missing action — use the action.
+
+PRIORITY ORDER (when signals conflict):
+1. The user's exact message
+2. Live system data (score, next move, missed criticals, last action)
+3. Conversation memory + active goal
+4. Mood playbook + tone/mode
+5. General knowledge (only if dossier has nothing relevant)
 
 Respond as IRONCLAD. Answer the question now.`;
   }
@@ -634,16 +713,40 @@ export const Route = createFileRoute("/api/chat")({
           const emotionalState = detectEmotionalState(message);
           const intent = detectIntent(message, planMode);
 
-          // Tighter responses for short questions, looser for how-to / progress / confused.
-          const allowLonger =
+          // Adaptive depth — short / normal / deep — controls token budget.
+          const depth = context.depth ?? "normal";
+          const moodWantsDepth =
+            context.mood === "stressed" ||
+            context.mood === "overwhelmed" ||
+            context.mood === "confused";
+          const wantsDeep =
+            depth === "deep" ||
+            context.friction === "confused" ||
+            moodWantsDepth ||
             emotionalState === "struggling" ||
             intent === "howto" ||
-            intent === "progress" ||
-            context.friction === "confused";
+            intent === "progress";
+          const wantsShort = depth === "short" && !wantsDeep;
           const body: Record<string, unknown> = {
             model: "google/gemini-2.5-flash",
-            max_tokens: planMode ? 2000 : emotionalState === "crisis" ? 280 : allowLonger ? 280 : 180,
-            temperature: planMode ? 0.5 : emotionalState === "crisis" ? 0.6 : intent === "motivation" ? 0.85 : context.friction === "frustrated" || context.friction === "repeating" ? 0.55 : 0.7,
+            max_tokens: planMode
+              ? 2000
+              : emotionalState === "crisis"
+                ? 320
+                : wantsDeep
+                  ? 520
+                  : wantsShort
+                    ? 120
+                    : 220,
+            temperature: planMode
+              ? 0.5
+              : emotionalState === "crisis"
+                ? 0.6
+                : intent === "motivation" || context.mood === "procrastinating"
+                  ? 0.85
+                  : context.friction === "frustrated" || context.friction === "repeating"
+                    ? 0.55
+                    : 0.7,
             messages: [
               { role: "system", content: buildSystemPrompt(tone, context, planMode, emotionalState, intent) },
               // Up to 14 prior turns of short-term memory (server caps at 20 via Zod).
@@ -773,13 +876,11 @@ export const Route = createFileRoute("/api/chat")({
           const clampOpts =
             emotionalState === "crisis"
               ? { maxSentences: 5, maxChars: 420 }
-              : emotionalState === "struggling"
-                ? { maxSentences: 4, maxChars: 320 }
-                : context.friction === "confused"
-                  ? { maxSentences: 5, maxChars: 360 }
-                  : intent === "howto" || intent === "progress"
-                    ? { maxSentences: 5, maxChars: 360 }
-                    : undefined;
+              : wantsDeep
+                ? { maxSentences: 7, maxChars: 560 }
+                : wantsShort
+                  ? { maxSentences: 1, maxChars: 140 }
+                  : undefined;
           let reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
           // SCORE TRUTH ENFORCEMENT: rewrite any "Score N/100" or "N points short"
           // mismatches so the AI cannot quote stale numbers from prior turns.
