@@ -10,7 +10,7 @@
 // (Strava OAuth, real wearable sync) ship in Pass B.
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Activity,
@@ -18,6 +18,7 @@ import {
   Dumbbell,
   Calendar as CalIcon,
   Target,
+  Watch,
 } from "lucide-react";
 import { supabase } from "../integrations/supabase/client";
 import { listWeights, type WeightLog } from "../lib/weights";
@@ -25,6 +26,12 @@ import { listSchedule, type ScheduleDay } from "../lib/schedule";
 import { useMiniTour } from "../hooks/useTutorial";
 import { MiniTour } from "../components/tutorial/MiniTour";
 import { WatchSyncCard } from "../components/WatchSyncCard";
+import {
+  isoToLocalDate,
+  listSyncedActivitiesInRange,
+  onSyncedActivitiesChanged,
+  type SyncedActivity,
+} from "../lib/syncedActivities";
 
 export const Route = createFileRoute("/progress")({
   head: () => ({
@@ -44,9 +51,10 @@ type DayPoint = {
 };
 type ActivityRow = {
   iso: string;
-  kind: "workout" | "weights" | "meal";
+  kind: "workout" | "weights" | "meal" | "synced";
   title: string;
   subtitle: string;
+  autoSynced?: boolean;
 };
 
 function isoDaysAgo(n: number): string {
