@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { useApp, computeScore, totalPossible, streakHeld, todayStr } from "../lib/store";
+import { useApp, computeScore, totalPossible, streakHeld, todayStr, nextMove } from "../lib/store";
 import { ScoreRing } from "../components/ScoreRing";
-import { Flame, Trophy, ArrowRight, MessageSquare, Check } from "lucide-react";
+import { Flame, Trophy, ArrowRight, MessageSquare, Check, Zap } from "lucide-react";
 import * as Lucide from "lucide-react";
 
 export const Route = createFileRoute("/home")({
@@ -19,6 +19,22 @@ function Home() {
   const score = computeScore(state.goals);
   const possible = totalPossible(state.goals);
   const holds = streakHeld(state.goals, state.threshold);
+  const next = nextMove(state.goals);
+  const missedCriticals = state.goals.filter((g) => g.critical && !g.completed);
+
+  // Status: OFF TRACK if any critical missed and score well below threshold,
+  // AT RISK if criticals open OR score below threshold, ON TRACK otherwise.
+  const status: "OFF TRACK" | "AT RISK" | "ON TRACK" = (() => {
+    if (missedCriticals.length > 0 && score < state.threshold * 0.6) return "OFF TRACK";
+    if (missedCriticals.length > 0 || score < state.threshold) return "AT RISK";
+    return "ON TRACK";
+  })();
+  const statusColor =
+    status === "OFF TRACK"
+      ? "oklch(0.62 0.22 25)" // red
+      : status === "AT RISK"
+        ? "oklch(0.72 0.20 55)" // ember
+        : "oklch(0.74 0.16 150)"; // success green
 
   const toggle = (id: string) =>
     setState((s) => ({
