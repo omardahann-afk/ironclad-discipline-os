@@ -1,0 +1,260 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Plus, Trash2, UtensilsCrossed } from "lucide-react";
+import { toast } from "sonner";
+import {
+  addFoodEntry,
+  deleteFoodEntry,
+  listFoodEntries,
+  type FoodEntry,
+} from "../lib/foodDiary";
+import { supabase } from "../integrations/supabase/client";
+
+export const Route = createFileRoute("/food")({
+  head: () => ({
+    meta: [
+      { title: "Food Diary — IRONCLAD" },
+      { name: "description", content: "Log meals and notes." },
+    ],
+  }),
+  component: FoodDiary,
+});
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function FoodDiary() {
+  const nav = useNavigate();
+  const [entries, setEntries] = useState<FoodEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [calories, setCalories] = useState("");
+  const [notes, setNotes] = useState("");
+  const [mealTime, setMealTime] = useState("meal");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        nav({ to: "/auth" });
+        return;
+      }
+      try {
+        const list = await listFoodEntries(todayISO());
+        if (!cancelled) setEntries(list);
+      } catch (e) {
+        toast.error("Failed to load entries");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [nav]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error("Add a name");
+      return;
+    }
+    setBusy(true);
+    try {
+      const created = await addFoodEntry({
+        name: name.trim(),
+        calories: calories ? Math.max(0, Math.min(10000, Number(calories))) : null,
+        notes: notes.trim(),
+        meal_time: mealTime,
+        eaten_on: todayISO(),
+      });
+      setEntries((p) => [created, ...p]);
+      setName("");
+      setCalories("");
+      setNotes("");
+      toast.success("Logged");
+    } catch (e) {
+      toast.error("Could not save entry");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeEntry = async (id: string) => {
+    const prev = entries;
+    setEntries((p) => p.filter((e) => e.id !== id));
+    try {
+      await deleteFoodEntry(id);
+    } catch {
+      setEntries(prev);
+      toast.error("Could not delete");
+    }
+  };
+
+  const totalCalories = entries.reduce((sum, e) => sum + (e.calories ?? 0), 0);
+
+  return (
+    <div className="px-5 pt-8 pb-24">
+      <div className="flex items-center justify-between">
+        <Link
+          to="/home"
+          className="w-10 h-10 rounded-xl flex items-center justify-center"
+          style={{
+            background: "oklch(0.18 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+          }}
+        >
+          <ArrowLeft size={16} />
+        </Link>
+        <div className="text-stencil text-[10px] tracking-[0.25em] text-muted-foreground">
+          {todayISO()}
+        </div>
+      </div>
+
+      <div className="mt-6">
+        <div className="text-stencil text-[10px] tracking-[0.25em]" style={{ color: "var(--color-ember)" }}>
+          FOOD DIARY
+        </div>
+        <h1 className="text-display text-3xl mt-1.5 leading-tight">Today's Fuel</h1>
+        <p className="text-mono text-[12px] text-muted-foreground mt-2">
+          Log what you eat. Notes optional. Calories optional.
+        </p>
+      </div>
+
+      {/* Today total */}
+      <div
+        className="mt-5 rounded-2xl p-4 flex items-center justify-between"
+        style={{
+          background: "oklch(0.18 0.04 50 / 0.4)",
+          border: "1px solid oklch(0.32 0.04 50)",
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className="w-10 h-10 rounded-xl flex items-center justify-center"
+            style={{ background: "oklch(0.16 0.01 270)", color: "var(--color-ember)" }}
+          >
+            <UtensilsCrossed size={18} />
+          </div>
+          <div>
+            <div className="text-stencil text-[10px] text-muted-foreground tracking-[0.2em]">
+              ENTRIES
+            </div>
+            <div className="text-display text-xl">{entries.length}</div>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-stencil text-[10px] text-muted-foreground tracking-[0.2em]">
+            CALORIES
+          </div>
+          <div className="text-display text-xl">{totalCalories || "—"}</div>
+        </div>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={submit} className="mt-5 space-y-3">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={200}
+          placeholder="What did you eat?"
+          className="w-full card-iron px-4 py-3 outline-none focus:ember-glow text-base"
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <input
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={calories}
+            onChange={(e) => setCalories(e.target.value.replace(/[^0-9]/g, ""))}
+            placeholder="kcal (opt)"
+            className="card-iron px-4 py-3 outline-none focus:ember-glow text-base"
+          />
+          <select
+            value={mealTime}
+            onChange={(e) => setMealTime(e.target.value)}
+            className="card-iron px-4 py-3 outline-none focus:ember-glow text-base"
+          >
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snack">Snack</option>
+            <option value="meal">Meal</option>
+          </select>
+        </div>
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          maxLength={1000}
+          rows={2}
+          placeholder="Notes (optional)"
+          className="w-full card-iron px-4 py-3 outline-none focus:ember-glow text-base resize-none"
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="w-full flex items-center justify-between rounded-xl px-5 py-3.5 active:scale-[0.99] transition disabled:opacity-50"
+          style={{
+            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+            color: "oklch(0.13 0.005 270)",
+          }}
+        >
+          <span className="text-stencil text-xs tracking-[0.2em]">
+            {busy ? "SAVING…" : "ADD ENTRY"}
+          </span>
+          <Plus size={16} strokeWidth={2.75} />
+        </button>
+      </form>
+
+      {/* List */}
+      <div className="mt-6 space-y-2">
+        <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground">
+          TODAY
+        </div>
+        {loading ? (
+          <div className="text-mono text-xs text-muted-foreground">Loading…</div>
+        ) : entries.length === 0 ? (
+          <div className="card-iron p-4 text-mono text-xs text-muted-foreground">
+            No entries yet. Log your first above.
+          </div>
+        ) : (
+          entries.map((e) => (
+            <div
+              key={e.id}
+              className="card-iron p-4 flex items-start justify-between gap-3"
+            >
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-display text-base truncate">{e.name}</span>
+                  {e.calories !== null && (
+                    <span className="text-stencil text-[10px] text-muted-foreground">
+                      · {e.calories} kcal
+                    </span>
+                  )}
+                </div>
+                <div className="text-stencil text-[10px] tracking-[0.2em] text-muted-foreground mt-1">
+                  {e.meal_time.toUpperCase()}
+                </div>
+                {e.notes && (
+                  <div className="text-mono text-[12px] text-muted-foreground mt-1.5">
+                    {e.notes}
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={() => removeEntry(e.id)}
+                aria-label="Delete"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground active:scale-95"
+                style={{ background: "oklch(0.18 0.008 270)" }}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
