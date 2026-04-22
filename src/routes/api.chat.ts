@@ -185,14 +185,16 @@ const FALLBACKS = {
   supportive: "Signal lost. Do the next rep anyway.",
 } as const;
 
-function clampReply(raw: string): string {
+function clampReply(raw: string, opts?: { maxSentences?: number; maxChars?: number }): string {
+  const maxSentences = opts?.maxSentences ?? 2;
+  const maxChars = opts?.maxChars ?? 220;
   let s = raw.trim();
   s = s.replace(/^(alright|okay|ok|sure|look|listen|so|well|hey|just|remember)[,.!\s]+/i, "");
   if (s.length > 0) s = s[0].toUpperCase() + s.slice(1);
   const parts = s.match(/[^.!?]+[.!?]+/g);
-  if (parts && parts.length > 0) s = parts.slice(0, 2).join(" ").trim();
-  if (s.length > 220) {
-    const cut = s.slice(0, 220);
+  if (parts && parts.length > 0) s = parts.slice(0, maxSentences).join(" ").trim();
+  if (s.length > maxChars) {
+    const cut = s.slice(0, maxChars);
     const lastBoundary = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
     s = lastBoundary > 80 ? cut.slice(0, lastBoundary + 1) : cut.trimEnd() + "…";
   }
@@ -365,7 +367,13 @@ export const Route = createFileRoute("/api/chat")({
           let rawReply = choice?.content?.trim() || "";
           if (!rawReply && plan) rawReply = "Plan ready. Open it. Execute.";
           if (!rawReply) rawReply = FALLBACKS[tone];
-          const reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply);
+          const clampOpts =
+            emotionalState === "crisis"
+              ? { maxSentences: 5, maxChars: 420 }
+              : emotionalState === "struggling"
+                ? { maxSentences: 4, maxChars: 320 }
+                : undefined;
+          const reply = planMode && plan ? rawReply.slice(0, 220) : clampReply(rawReply, clampOpts);
 
           return new Response(JSON.stringify({ reply, plan, fallback: false }), {
             status: 200,
