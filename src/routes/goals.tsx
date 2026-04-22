@@ -127,8 +127,8 @@ function Goals() {
       <div className="mt-5 space-y-2">
         {state.goals.map((g) => {
           const Icon = (Lucide as any)[g.icon] ?? Lucide.Circle;
-          return (
-            <div key={g.id} className="card-iron p-4">
+          const cardBody = (
+            <>
               <div className="flex items-center gap-3">
                 <div
                   className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
@@ -139,7 +139,7 @@ function Goals() {
                 >
                   <Icon size={20} />
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 text-left">
                   <div className="flex items-center gap-2 flex-wrap">
                     <div className="text-display">{g.title}</div>
                     {g.critical && (
@@ -151,11 +151,24 @@ function Goals() {
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-muted-foreground">{g.target}</div>
+                  <div className="text-xs text-muted-foreground">{g.target || "—"}</div>
                 </div>
-                {!editing && (
+                {editing ? (
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                    style={{
+                      background: "oklch(0.22 0.008 270)",
+                      color: "var(--color-ember)",
+                    }}
+                  >
+                    <Pencil size={14} />
+                  </div>
+                ) : (
                   <button
-                    onClick={() => toggle(g.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggle(g.id);
+                    }}
                     className="w-8 h-8 rounded-full flex items-center justify-center border-2 shrink-0"
                     style={{
                       borderColor: g.completed ? "var(--color-ember)" : "oklch(0.35 0.01 270)",
@@ -168,48 +181,42 @@ function Goals() {
                 )}
               </div>
 
-              {editing ? (
-                <div className="mt-3 flex items-center gap-2">
-                  <div className="flex-1">
-                    <div className="text-stencil text-[10px] text-muted-foreground mb-1">Weight</div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={50}
-                      value={g.weight}
-                      onChange={(e) => setWeight(g.id, +e.target.value)}
-                      className="w-full accent-[oklch(0.72_0.20_55)]"
-                    />
-                  </div>
-                  <div className="text-display text-lg tabular-nums w-10 text-right">{g.weight}</div>
-                  <button
-                    onClick={() => setCritical(g.id)}
-                    className="text-stencil text-[10px] px-2.5 py-1.5 rounded border"
-                    style={{
-                      borderColor: g.critical ? "var(--color-ember)" : "var(--color-border)",
-                      color: g.critical ? "var(--color-ember)" : "var(--color-muted-foreground)",
-                    }}
-                  >
-                    Crit
-                  </button>
+              <div className="mt-2 flex items-center justify-between">
+                <div className="text-mono text-[11px] text-muted-foreground">
+                  {g.weight} pts
                 </div>
-              ) : (
-                <div className="mt-2 flex items-center justify-between">
-                  <div className="text-mono text-[11px] text-muted-foreground">
-                    {g.weight} pts
-                  </div>
-                  <div
-                    className="text-mono text-[11px]"
-                    style={{ color: g.completed ? "var(--color-success)" : "var(--color-muted-foreground)" }}
-                  >
-                    {g.completed ? `+${g.weight}` : "—"}
-                  </div>
+                <div
+                  className="text-mono text-[11px]"
+                  style={{ color: g.completed ? "var(--color-success)" : "var(--color-muted-foreground)" }}
+                >
+                  {editing ? "Tap to edit" : g.completed ? `+${g.weight}` : "—"}
                 </div>
-              )}
+              </div>
+            </>
+          );
+
+          return editing ? (
+            <button
+              key={g.id}
+              onClick={() => setEditingId(g.id)}
+              className="card-iron p-4 w-full block text-left"
+              style={{ borderColor: "oklch(0.32 0.04 50)" }}
+            >
+              {cardBody}
+            </button>
+          ) : (
+            <div key={g.id} className="card-iron p-4">
+              {cardBody}
             </div>
           );
         })}
       </div>
+
+      <GoalEditSheet
+        goalId={editingId}
+        open={editingId !== null}
+        onClose={() => setEditingId(null)}
+      />
 
       {/* SECURE STREAK button — locked until criticals are done */}
       {(() => {
