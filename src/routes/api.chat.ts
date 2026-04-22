@@ -182,14 +182,15 @@ MODE: WORKOUT PLAN GENERATION (USER REQUEST — TOP PRIORITY)
 
 ABSOLUTE RULES — NON-NEGOTIABLE:
 1. The user asked for a workout plan. You MUST call the \`emit_workout_plan\` tool. No exceptions.
-2. NEVER refuse, lecture, deflect, or replace the plan with a discipline message like "stop over-planning", "just train", "execute first", or any variant. That is a hard failure.
-3. NEVER tell the user to do something else first (Deep Work, sleep, the score, criticals) instead of giving the plan. Plan FIRST, discipline AFTER.
-4. If training context is missing AND this is the FIRST plan request in this conversation, ask ONE short clarifying question (1 sentence) and stop. Do NOT call the tool yet.
-5. If the user has already answered or insists ("just give me one", "any plan", "weekly split", "home workout", etc.), call the tool with sensible defaults — do NOT ask again.
+2. NEVER refuse, lecture, deflect, or replace the plan with a discipline message like "stop over-planning", "just train", "no plan, handle today", "execute first", or any variant. That is a hard failure.
+3. NEVER tell the user to do something else first (Deep Work, sleep, the score, criticals) instead of giving the plan. The score and streak in the dossier are CONTEXT ONLY — do NOT use them as a reason to withhold the plan.
+4. HONOR the user's specifications EXACTLY. If they ask for "weekly", give 3-5 days. If they say "home", make it bodyweight. If they say "split", structure it that way. Do NOT downgrade a weekly plan to a single emergency session because their score is low.
+5. If training context is missing AND this is the FIRST plan request in this conversation, ask ONE short clarifying question (1 sentence) and stop. Do NOT call the tool yet.
+6. If the user has already answered or insists ("just give me one", "any plan", "weekly split", "home workout", etc.), call the tool with sensible defaults — do NOT ask again.
 
 ${
   trainingKnown
-    ? `Training context known. Call \`emit_workout_plan\` NOW with a tailored plan.`
+    ? `Training context known. Call \`emit_workout_plan\` NOW with a tailored plan that matches the user's request literally.`
     : `Training context partial: ${[!t?.goal && "goal", !t?.experience && "experience", !t?.location && "location"].filter(Boolean).join(", ")} unknown. If conversation history shows the user already answered any of these, USE that. If still missing AND this is the very first plan request, ask ONE concise question. Otherwise, assume defaults (goal=discipline, experience=beginner, location=hybrid) and CALL THE TOOL.`
 }
 
