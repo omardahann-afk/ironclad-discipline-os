@@ -71,7 +71,10 @@ export function TutorialOverlay({
   const [idx, setIdx] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [placement, setPlacement] = useState<Placement>("bottom");
-  const lastTapRef = useRef(0);
+  // Debounce ONLY the manual Next/Back buttons. The requireTap auto-advance
+  // path uses its own latch so it can't get blocked by a stale button tap.
+  const lastBtnTapRef = useRef(0);
+  const advancingRef = useRef(false);
 
   useEffect(() => {
     if (!closeOnRouteChange) return;
@@ -101,18 +104,32 @@ export function TutorialOverlay({
   const isLast = idx === steps.length - 1;
 
   const advance = useCallback(() => {
+    if (advancingRef.current) return;
     const now = Date.now();
-    if (now - lastTapRef.current < TAP_DEBOUNCE_MS) return;
-    lastTapRef.current = now;
-    if (isLast) finish();
-    else setIdx((i) => Math.min(i + 1, steps.length - 1));
+    if (now - lastBtnTapRef.current < TAP_DEBOUNCE_MS) return;
+    lastBtnTapRef.current = now;
+    advancingRef.current = true;
+    if (isLast) {
+      finish();
+    } else {
+      setIdx((i) => Math.min(i + 1, steps.length - 1));
+    }
+    // Release the latch on the next tick so a subsequent step can advance.
+    setTimeout(() => {
+      advancingRef.current = false;
+    }, 50);
   }, [isLast, finish, steps.length]);
 
   const back = useCallback(() => {
+    if (advancingRef.current) return;
     const now = Date.now();
-    if (now - lastTapRef.current < TAP_DEBOUNCE_MS) return;
-    lastTapRef.current = now;
+    if (now - lastBtnTapRef.current < TAP_DEBOUNCE_MS) return;
+    lastBtnTapRef.current = now;
+    advancingRef.current = true;
     if (!isFirst) setIdx((i) => Math.max(0, i - 1));
+    setTimeout(() => {
+      advancingRef.current = false;
+    }, 50);
   }, [isFirst]);
 
   useLayoutEffect(() => {
@@ -162,16 +179,34 @@ export function TutorialOverlay({
     };
   }, [idx, step]);
 
+  // Auto-advance on real interaction with the highlighted target.
+  // Uses its own debounce path so it never collides with the Next button.
   useEffect(() => {
     if (!step?.requireTap) return;
     const el = findTarget(step.target);
     if (!el) return;
+    let fired = false;
     const onTap = () => {
-      requestAnimationFrame(() => advance());
+      if (fired) return;
+      fired = true;
+      // Defer one frame so the underlying handler runs first, then advance.
+      requestAnimationFrame(() => {
+        if (advancingRef.current) return;
+        advancingRef.current = true;
+        if (isLast) finish();
+        else setIdx((i) => Math.min(i + 1, steps.length - 1));
+        setTimeout(() => {
+          advancingRef.current = false;
+        }, 50);
+      });
     };
-    el.addEventListener("click", onTap, { capture: true, once: true });
-    return () => el.removeEventListener("click", onTap, { capture: true } as EventListenerOptions);
-  }, [step, advance]);
+    el.addEventListener("click", onTap, { capture: true });
+    el.addEventListener("touchend", onTap, { capture: true, passive: true });
+    return () => {
+      el.removeEventListener("click", onTap, { capture: true } as EventListenerOptions);
+      el.removeEventListener("touchend", onTap, { capture: true } as EventListenerOptions);
+    };
+  }, [step, isLast, finish, steps.length]);
 
   if (!step) return null;
 
@@ -203,8 +238,29 @@ export function TutorialOverlay({
   );
   const cardWidth = Math.min(TOOLTIP_MAX_W, vw - 24);
 
+  // Compute 4 blocker rectangles around the spotlight so the highlighted
+  // target stays truly interactive while the rest of the page is inert.
+  // When there is no target (fallback), use a single full-screen blocker.
+  const spotlight = rect
+    ? {
+        top: Math.max(0, rect.top - SPOTLIGHT_PAD),
+        left: Math.max(0, rect.left - SPOTLIGHT_PAD),
+        width: rect.width + SPOTLIGHT_PAD * 2,
+        height: rect.height + SPOTLIGHT_PAD * 2,
+      }
+    : null;
+
   return (
-    <div className="fixed inset-0 z-[80]" aria-modal="true" role="dialog">
+    // Outer wrapper is pointer-events:none so taps pass through to the
+    // page UNLESS a child blocker explicitly opts back in. This is what
+    // keeps the highlighted target tappable through the spotlight hole.
+    <div
+      className="fixed inset-0 z-[80]"
+      aria-modal="true"
+      role="dialog"
+      style={{ pointerEvents: "none" }}
+    >
+      {/* Visual dim — never receives events */}
       <svg
         className="absolute inset-0 w-full h-full"
         style={{ pointerEvents: "none" }}
@@ -233,6 +289,67 @@ export function TutorialOverlay({
           mask="url(#ic-tutorial-mask)"
         />
       </svg>
+
+      {/* Click-blockers: 4 transparent rects around the spotlight hole.
+          They swallow taps that miss the highlighted control so the user
+          can't accidentally interact with unrelated UI mid-tour. The
+          spotlight area itself is left untouched and remains tappable. */}
+      {spotlight ? (
+        <>
+          <div
+            className="absolute"
+            style={{
+              top: 0,
+              left: 0,
+              right: 0,
+              height: spotlight.top,
+              pointerEvents: "auto",
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute"
+            style={{
+              top: spotlight.top + spotlight.height,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              pointerEvents: "auto",
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute"
+            style={{
+              top: spotlight.top,
+              left: 0,
+              width: spotlight.left,
+              height: spotlight.height,
+              pointerEvents: "auto",
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute"
+            style={{
+              top: spotlight.top,
+              left: spotlight.left + spotlight.width,
+              right: 0,
+              height: spotlight.height,
+              pointerEvents: "auto",
+            }}
+            aria-hidden="true"
+          />
+        </>
+      ) : (
+        // Fallback: no target on this viewport — block the whole page so
+        // the user is forced to interact with the tooltip controls.
+        <div
+          className="absolute inset-0"
+          style={{ pointerEvents: "auto" }}
+          aria-hidden="true"
+        />
+      )}
 
       {rect && (
         <div
@@ -331,17 +448,37 @@ export function TutorialOverlay({
             )}
 
             {step.requireTap ? (
-              <div
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl px-5 py-3"
-                style={{
-                  background: "oklch(0.18 0.04 50)",
-                  border: "1px dashed var(--color-ember)",
-                  color: "var(--color-ember)",
-                }}
-              >
-                <span className="text-stencil text-xs tracking-[0.2em]">
-                  {(step.cta || "Tap to continue").toUpperCase()}
-                </span>
+              // Action-required step: no fake Next. The user taps the real
+              // highlighted control and we auto-advance. We still show a
+              // small "Skip Step" escape hatch so the user is never trapped
+              // (target missing on this viewport, accessibility tools, etc.)
+              <div className="flex-1 flex items-stretch gap-2">
+                <div
+                  className="flex-1 flex items-center justify-center gap-2 rounded-xl px-4 py-3"
+                  style={{
+                    background: "oklch(0.18 0.04 50)",
+                    border: "1px dashed var(--color-ember)",
+                    color: "var(--color-ember)",
+                  }}
+                >
+                  <span className="text-stencil text-xs tracking-[0.2em]">
+                    {(step.cta || "Tap the button").toUpperCase()}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={advance}
+                  aria-label="Skip this step"
+                  className="rounded-xl px-3 py-3 active:scale-[0.99] transition"
+                  style={{
+                    background: "oklch(0.18 0.008 270)",
+                    border: "1px solid oklch(0.30 0.01 270)",
+                  }}
+                >
+                  <span className="text-stencil text-[10px] tracking-[0.18em] text-muted-foreground">
+                    SKIP
+                  </span>
+                </button>
               </div>
             ) : (
               <button
