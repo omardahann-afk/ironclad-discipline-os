@@ -61,12 +61,20 @@ function Chat() {
 
   if (!state.onboarded) return <Navigate to="/" />;
 
+  const persistMessage = async (m: ChatMessage) => {
+    const { data: sess } = await supabase.auth.getSession();
+    const uid = sess.session?.user?.id;
+    if (!uid) return;
+    await supabase.from("ai_messages").insert({ user_id: uid, role: m.role, content: m.content });
+  };
+
   const send = async (override?: string) => {
     const txt = (override ?? draft).trim();
     if (!txt || typing) return;
 
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: txt, timestamp: Date.now() };
     setState((s) => ({ ...s, messages: [...s.messages, userMsg] }));
+    persistMessage(userMsg);
     if (!override) setDraft("");
     setTyping(true);
     setWarn(null);
@@ -136,6 +144,7 @@ function Chat() {
       timestamp: Date.now(),
     };
     setState((s) => ({ ...s, messages: [...s.messages, aiMsg] }));
+    persistMessage(aiMsg);
     setTyping(false);
   };
 
