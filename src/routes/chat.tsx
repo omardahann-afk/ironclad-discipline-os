@@ -1,6 +1,6 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { useApp, computeScore, type ChatMessage } from "../lib/store";
-import { useState, useRef, useEffect } from "react";
+import { useApp, computeScore, nextMove, type ChatMessage } from "../lib/store";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Send, ArrowLeft, AlertCircle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "../components/Brand";
@@ -23,23 +23,55 @@ function Chat() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [state.messages, typing]);
 
+  const suggested = useMemo(() => nextMove(state.goals), [state.goals]);
+  const score = computeScore(state.goals);
+  const allCriticalsDone =
+    state.goals.filter((g) => g.critical).length > 0 &&
+    state.goals.filter((g) => g.critical).every((g) => g.completed);
+  const streakAtRisk =
+    score < state.threshold || state.goals.some((g) => g.critical && !g.completed);
+
+  // Build quick replies based on the LAST AI message + live state.
+  const lastAi = [...state.messages].reverse().find((m) => m.role === "ai");
+  const quickReplies = useMemo<string[]>(() => {
+    if (!lastAi || typing) return [];
+    const t = lastAi.content.toLowerCase();
+    const chips: string[] = [];
+    // Always offer the next-move ask if there's still open work
+    if (suggested) chips.push("What should I do next?");
+    // If AI mentioned missed/open work or it's actually missed
+    if (
+      state.goals.some((g) => !g.completed) &&
+      (t.includes("missed") || t.includes("open") || t.includes("close") || chips.length === 1)
+    ) {
+      if (!chips.includes("Show missed tasks")) chips.push("Show missed tasks");
+    }
+    if (streakAtRisk) chips.push("Protect my streak");
+    if (suggested) chips.push("I finished it");
+    if (allCriticalsDone) chips.push("Give me the next move");
+    // Dedupe + cap
+    return Array.from(new Set(chips)).slice(0, 4);
+  }, [lastAi, typing, suggested, streakAtRisk, allCriticalsDone, state.goals]);
+
   if (!state.onboarded) return <Navigate to="/" />;
 
-  const send = async () => {
-    const txt = draft.trim();
+  const send = async (override?: string) => {
+    const txt = (override ?? draft).trim();
     if (!txt || typing) return;
 
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: txt, timestamp: Date.now() };
     setState((s) => ({ ...s, messages: [...s.messages, userMsg] }));
-    setDraft("");
+    if (!override) setDraft("");
     setTyping(true);
     setWarn(null);
 
-    const score = computeScore(state.goals);
     const activeGoals = state.goals.map((g) => g.title);
     const criticalGoals = state.goals.filter((g) => g.critical).map((g) => g.title);
     const completedToday = state.goals.filter((g) => g.completed).map((g) => g.title);
     const missedToday = state.goals.filter((g) => !g.completed).map((g) => g.title);
+    const suggestedNextMove = suggested
+      ? `${suggested.title} (${suggested.target}${suggested.critical ? " · CRITICAL" : ""} · ${suggested.weight}pts)`
+      : null;
 
     const history = [...state.messages, userMsg].slice(-10).map((m) => ({
       role: (m.role === "ai" ? "assistant" : "user") as "assistant" | "user",
@@ -67,6 +99,7 @@ function Chat() {
             criticalGoals,
             completedToday,
             missedToday,
+            suggestedNextMove,
           },
           history: history.slice(0, -1),
         }),
@@ -173,6 +206,24 @@ function Chat() {
             </div>
           </div>
         )}
+        {!typing && quickReplies.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-1 slide-up">
+            {quickReplies.map((q) => (
+              <button
+                key={q}
+                onClick={() => send(q)}
+                className="text-mono text-[11px] px-3 py-1.5 rounded-full transition active:scale-95"
+                style={{
+                  background: "oklch(0.18 0.008 270)",
+                  border: "1px solid oklch(0.32 0.01 270)",
+                  color: "oklch(0.85 0.02 80)",
+                }}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* input */}
@@ -204,7 +255,7 @@ function Chat() {
               className="flex-1 card-iron px-4 py-3 outline-none focus:ember-glow text-[15px] disabled:opacity-60"
             />
             <button
-              onClick={send}
+              onClick={() => send()}
               disabled={!draft.trim() || typing}
               className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40 transition"
               style={{
