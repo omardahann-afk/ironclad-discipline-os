@@ -276,17 +276,9 @@ function Home() {
         })}
       </div>
 
-      {/* daily check-in */}
+      {/* daily check-in trigger */}
       <button
-        onClick={() => {
-          // mark all completed for demo; in prod this would open a flow
-          setState((s) => ({
-            ...s,
-            scoreHistory: s.scoreHistory.map((h, i, a) =>
-              i === a.length - 1 ? { ...h, score: computeScore(s.goals) } : h
-            ),
-          }));
-        }}
+        onClick={() => setSheetOpen(true)}
         className="mt-6 w-full flex items-center justify-between rounded-2xl px-6 py-5 ember-glow"
         style={{
           background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
@@ -299,6 +291,156 @@ function Home() {
 
       <div className="mt-3 text-center text-mono text-[10px] text-muted-foreground">
         {score}/{possible} pts logged today
+      </div>
+
+      {/* Check-in summary sheet */}
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl border-t p-0 max-h-[88vh] overflow-y-auto"
+          style={{
+            background: "linear-gradient(180deg, oklch(0.14 0.008 270) 0%, oklch(0.10 0.005 270) 100%)",
+            borderColor: "oklch(0.30 0.01 270)",
+          }}
+        >
+          <CheckInSheet
+            onConfirm={() => {
+              const finalScore = computeScore(state.goals);
+              const secured = streakHeld(state.goals, state.threshold);
+              const missedCrits = state.goals
+                .filter((g) => g.critical && !g.completed)
+                .map((g) => g.title);
+
+              // Lock today's data into history + bump streak if secured
+              setState((s) => ({
+                ...s,
+                scoreHistory: s.scoreHistory.map((h, i, a) =>
+                  i === a.length - 1 ? { ...h, score: finalScore } : h
+                ),
+                currentStreak: secured ? s.currentStreak + 1 : 0,
+                bestStreak: secured
+                  ? Math.max(s.bestStreak, s.currentStreak + 1)
+                  : s.bestStreak,
+              }));
+              setSheetOpen(false);
+
+              // AI summary message
+              if (secured) {
+                toast(`Day locked at ${finalScore}/100. Streak secured.`, {
+                  description: "Hold the standard tomorrow.",
+                  icon: <ShieldCheck size={16} color="oklch(0.74 0.16 150)" />,
+                });
+              } else {
+                const recovery = missedCrits[0]
+                  ? `Recover: close ${missedCrits[0]} first thing tomorrow.`
+                  : `Recover: hit threshold in the morning.`;
+                toast(`Day locked at ${finalScore}/100. Streak broken.`, {
+                  description: recovery,
+                  icon: <AlertTriangle size={16} color="oklch(0.62 0.22 25)" />,
+                });
+              }
+            }}
+          />
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+function CheckInSheet({ onConfirm }: { onConfirm: () => void }) {
+  const { state } = useApp();
+  const score = computeScore(state.goals);
+  const possible = totalPossible(state.goals);
+  const secured = streakHeld(state.goals, state.threshold);
+  const criticals = state.goals.filter((g) => g.critical);
+  const critsDone = criticals.filter((g) => g.completed);
+  const critsMissed = criticals.filter((g) => !g.completed);
+
+  return (
+    <div className="px-6 pt-2 pb-8">
+      {/* drag handle */}
+      <div
+        className="mx-auto mb-4 h-1 w-10 rounded-full"
+        style={{ background: "oklch(0.35 0.01 270)" }}
+      />
+      <SheetHeader className="text-left">
+        <div className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
+          Daily Check-In
+        </div>
+        <SheetTitle className="text-display text-2xl">Lock the day in.</SheetTitle>
+      </SheetHeader>
+
+      {/* score */}
+      <div
+        className="mt-5 rounded-2xl p-5 flex items-end justify-between"
+        style={{
+          background: "oklch(0.17 0.008 270)",
+          border: "1px solid oklch(0.27 0.008 270)",
+        }}
+      >
+        <div>
+          <div className="text-stencil text-[10px] text-muted-foreground">Today's Score</div>
+          <div className="text-display text-5xl tabular-nums mt-1">
+            {score}
+            <span className="text-lg text-muted-foreground">/{possible}</span>
+          </div>
+        </div>
+        <div
+          className="text-stencil text-[10px] px-2 py-1 rounded"
+          style={{
+            background: secured ? "oklch(0.74 0.16 150 / 0.18)" : "oklch(0.62 0.22 25 / 0.18)",
+            color: secured ? "oklch(0.78 0.16 150)" : "oklch(0.78 0.20 30)",
+          }}
+        >
+          {secured ? "STREAK SECURED" : "STREAK AT RISK"}
+        </div>
+      </div>
+
+      {/* criticals breakdown */}
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <div
+          className="rounded-xl p-3"
+          style={{ background: "oklch(0.17 0.008 270)", border: "1px solid oklch(0.27 0.008 270)" }}
+        >
+          <div className="flex items-center gap-1.5 text-stencil text-[10px] text-muted-foreground">
+            <Check size={12} style={{ color: "var(--color-success)" }} /> Criticals done
+          </div>
+          <div className="text-display text-2xl tabular-nums mt-1">
+            {critsDone.length}
+            <span className="text-sm text-muted-foreground">/{criticals.length}</span>
+          </div>
+        </div>
+        <div
+          className="rounded-xl p-3"
+          style={{ background: "oklch(0.17 0.008 270)", border: "1px solid oklch(0.27 0.008 270)" }}
+        >
+          <div className="flex items-center gap-1.5 text-stencil text-[10px] text-muted-foreground">
+            <AlertTriangle size={12} style={{ color: "oklch(0.78 0.20 30)" }} /> Criticals missed
+          </div>
+          <div className="text-display text-2xl tabular-nums mt-1">{critsMissed.length}</div>
+        </div>
+      </div>
+
+      {critsMissed.length > 0 && (
+        <div className="mt-3 text-stencil text-[10px] text-muted-foreground">
+          Open: {critsMissed.map((g) => g.title).join(", ")}
+        </div>
+      )}
+
+      {/* confirm */}
+      <button
+        onClick={onConfirm}
+        className="mt-6 w-full flex items-center justify-between rounded-2xl px-6 py-5 ember-glow active:scale-[0.99] transition"
+        style={{
+          background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+          color: "oklch(0.13 0.005 270)",
+        }}
+      >
+        <span className="text-stencil text-base tracking-[0.18em]">CONFIRM DAY</span>
+        <ArrowRight size={20} strokeWidth={2.75} />
+      </button>
+      <div className="mt-3 text-center text-mono text-[10px] text-muted-foreground">
+        Locks today. No edits after.
       </div>
     </div>
   );
