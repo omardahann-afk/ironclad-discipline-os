@@ -189,24 +189,37 @@ export function useSupabaseSync() {
         } as any)
         .eq("user_id", uid);
 
-      // Persist goal weights/critical flags + today's completion state
+      // Sync goals: upsert all current goals, delete any DB rows no longer present.
       const today = todayStr();
-      await Promise.all(
-        state.goals.map((g) =>
-          supabase
-            .from("user_goals")
-            .update({
+      const { data: existingGoals } = await supabase
+        .from("user_goals")
+        .select("slug")
+        .eq("user_id", uid);
+      const existingSlugs = new Set((existingGoals ?? []).map((r: any) => r.slug as string));
+      const currentSlugs = new Set(state.goals.map((g) => g.id));
+      const toDelete = [...existingSlugs].filter((s) => !currentSlugs.has(s));
+
+      await Promise.all([
+        ...state.goals.map((g, idx) =>
+          supabase.from("user_goals").upsert(
+            {
+              user_id: uid,
+              slug: g.id,
               title: g.title,
               target: g.target,
               icon: g.icon,
               weight: g.weight,
               critical: g.critical,
+              position: idx,
               completed_on: g.completed ? today : null,
-            })
-            .eq("user_id", uid)
-            .eq("slug", g.id)
-        )
-      );
+            },
+            { onConflict: "user_id,slug" }
+          )
+        ),
+        toDelete.length > 0
+          ? supabase.from("user_goals").delete().eq("user_id", uid).in("slug", toDelete)
+          : Promise.resolve(),
+      ]);
     }, 400);
 
     return () => clearTimeout(handle);
