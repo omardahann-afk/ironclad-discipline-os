@@ -552,6 +552,7 @@ function Chat() {
       </div>
 
       <TrainingPrefsSheet open={prefsOpen} onOpenChange={setPrefsOpen} />
+      {tour.show && <MiniTour tourKey="chat" onFinish={tour.dismiss} />}
     </div>
   );
 }
