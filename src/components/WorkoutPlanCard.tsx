@@ -7,6 +7,7 @@ import { downloadPlanAsXlsx } from "../lib/workoutPlan";
 export function WorkoutPlanCard({ plan }: { plan: WorkoutPlan }) {
   const [activeDay, setActiveDay] = useState(0);
   const [downloading, setDownloading] = useState(false);
+  const navigate = useNavigate();
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -17,6 +18,15 @@ export function WorkoutPlanCard({ plan }: { plan: WorkoutPlan }) {
     } finally {
       setDownloading(false);
     }
+  };
+
+  const handleStartLiveCoach = () => {
+    if (typeof window === "undefined") return;
+    sessionStorage.setItem(
+      "ironclad:livecoach:session",
+      JSON.stringify({ plan, dayIndex: activeDay }),
+    );
+    navigate({ to: "/livecoach" });
   };
 
   const day = plan.days[activeDay] ?? plan.days[0];
