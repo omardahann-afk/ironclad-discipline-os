@@ -34,14 +34,16 @@ function Home() {
   }, []);
   // Render-time <Navigate> components re-trigger router commits on every
   // render, which crashes with "Maximum update depth exceeded". Use an
-  // effect-based redirect instead.
+  // effect-based redirect instead. Exclude `nav` from deps — TanStack's
+  // useNavigate can return a fresh reference per commit, which would loop.
   useEffect(() => {
     if (!state.onboarded) {
       nav({ to: "/" });
     } else if (state.lastLockInDate !== todayStr()) {
       nav({ to: "/lockin" });
     }
-  }, [state.onboarded, state.lastLockInDate, nav]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.onboarded, state.lastLockInDate]);
   if (!state.onboarded || state.lastLockInDate !== todayStr()) return null;
 
   const score = computeScore(state.goals);
