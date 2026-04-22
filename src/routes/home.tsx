@@ -47,6 +47,15 @@ function Home() {
   const [showWalk, setShowWalk] = useState(false);
   const [showFirstAction, setShowFirstAction] = useState(false);
 
+  // Auto-walkthrough only fires after the identity ritual + first-action
+  // trigger have been cleared, so it never collides with onboarding.
+  const identityRitualDone =
+    hasSeenWalkthrough() && hasSeenFirstAction() && !showWalk && !showFirstAction;
+  const autoWalk = useAutoWalkthrough({ enabled: identityRitualDone });
+
+  const scoreTip = useFeatureTip("score");
+  const aiTip = useFeatureTip("aiCoach");
+
   useEffect(() => {
     if (!hasSeenHint()) setShowLiveHint(true);
     // Defer walkthrough decision until uid is primed so it's per-user.
