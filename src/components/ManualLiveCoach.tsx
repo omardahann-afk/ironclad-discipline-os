@@ -263,11 +263,20 @@ export function ManualLiveCoach() {
 
   const handleLogSet = () => {
     if (!active) return;
+    const setNum = completedSets + 1;
+    const reps = lastVisionRepsRef.current || undefined;
     setCompletedSets((c) => c + 1);
-    reportRef.current.logSet(lastVisionRepsRef.current || undefined);
+    reportRef.current.logSet(reps);
     setLiveReps(0);
     lastVisionRepsRef.current = 0;
     sayRef.current(pickCue("setEnd"), true);
+    recordAction({
+      type: "logged_set",
+      label: `Logged set ${setNum} · ${active.name}${reps ? ` · ${reps} reps` : ""}`,
+      success: true,
+      route: "/livecoach",
+      details: { exercise: active.name, set: setNum, reps: reps ?? null },
+    });
     if (restNum) {
       setTimeout(() => {
         sayRef.current(`Rest. ${restNum} seconds. Breathe.`);

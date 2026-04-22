@@ -345,10 +345,24 @@ function PlanLiveCoachPage() {
     });
     if (report.exercises.length > 0) {
       saveReport(report);
+      recordAction({
+        type: "ended_session",
+        label: `Ended auto session · ${report.exercises.length} exercise(s)`,
+        success: true,
+        route: "/livecoach",
+        details: { reportId: report.id, exercises: report.exercises.length },
+      });
       if (typeof window !== "undefined") sessionStorage.removeItem(STORAGE_KEY);
       navigate({ to: "/livecoach/report/$id", params: { id: report.id } });
       return;
     }
+    recordAction({
+      type: "ended_session",
+      label: "Ended auto session (no sets logged)",
+      success: false,
+      error: "no exercises were completed",
+      route: "/livecoach",
+    });
     if (typeof window !== "undefined") sessionStorage.removeItem(STORAGE_KEY);
     navigate({ to: "/home" });
   };
