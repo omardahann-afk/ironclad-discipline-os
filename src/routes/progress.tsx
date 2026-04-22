@@ -79,12 +79,16 @@ function ProgressPage() {
     setsWeek: 0,
     streak: 0,
     weeklyTarget: 4,
+    syncedWeek: 0,
+    syncedMinutesWeek: 0,
   });
   const tour = useMiniTour("progress", { enabled: !loading });
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const load = async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
         nav({ to: "/auth" });
