@@ -191,6 +191,8 @@ export function ManualLiveCoach() {
       route: "/livecoach",
       details: { exercise: name, exerciseType: type },
     });
+    // Progress signal — beginning the session counts as engagement.
+    if (isFirst) softenEscalation(20);
     setTimeout(() => {
       if (isFirst) {
         sayRef.current(`Live coach engaged. ${name}. Lock in.`, true);
