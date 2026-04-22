@@ -237,7 +237,7 @@ function Chat() {
               className="flex-1 card-iron px-4 py-3 outline-none focus:ember-glow text-[15px] disabled:opacity-60"
             />
             <button
-              onClick={send}
+              onClick={() => send()}
               disabled={!draft.trim() || typing}
               className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40 transition"
               style={{
