@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { supabase } from "../integrations/supabase/client";
+import { lovable } from "../integrations/lovable";
 import { BrandMark } from "../components/Brand";
 import { ArrowRight, Mail, Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
 
