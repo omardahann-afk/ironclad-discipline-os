@@ -25,6 +25,7 @@ function Auth() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
 
   useEffect(() => {
