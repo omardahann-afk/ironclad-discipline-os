@@ -82,6 +82,23 @@ function Auth() {
     }
   };
 
+  const signInWithGoogle = async () => {
+    if (googleBusy || busy) return;
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: `${window.location.origin}/home`,
+      });
+      if (result.error) throw result.error;
+      if (result.redirected) return;
+      // Tokens already set — let session listener route us.
+    } catch (e: any) {
+      setError(e?.message || "Google sign-in failed.");
+      setGoogleBusy(false);
+    }
+  };
+
   return (
     <div className="min-h-dvh flex flex-col px-6 py-10 relative overflow-hidden">
       <div
