@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { supabase } from "../integrations/supabase/client";
+import { lovable } from "../integrations/lovable";
 import { BrandMark } from "../components/Brand";
 import { ArrowRight, Mail, Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
 
@@ -24,6 +25,7 @@ function Auth() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -77,6 +79,23 @@ function Auth() {
       setError(e?.message || "Authentication failed.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const signInWithGoogle = async () => {
+    if (googleBusy || busy) return;
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: `${window.location.origin}/home`,
+      });
+      if (result.error) throw result.error;
+      if (result.redirected) return;
+      // Tokens already set — let session listener route us.
+    } catch (e: any) {
+      setError(e?.message || "Google sign-in failed.");
+      setGoogleBusy(false);
     }
   };
 
@@ -204,6 +223,29 @@ function Auth() {
             <ArrowRight size={20} strokeWidth={2.5} />
           </button>
         </form>
+
+        <div className="mt-5 flex items-center gap-3">
+          <div className="h-px flex-1" style={{ background: "oklch(0.30 0.01 270 / 0.6)" }} />
+          <span className="text-stencil text-[10px] text-muted-foreground">Or continue with</span>
+          <div className="h-px flex-1" style={{ background: "oklch(0.30 0.01 270 / 0.6)" }} />
+        </div>
+
+        <button
+          type="button"
+          onClick={signInWithGoogle}
+          disabled={googleBusy || busy}
+          className="mt-4 w-full flex items-center justify-center gap-3 rounded-2xl px-6 py-4 card-iron disabled:opacity-50 active:scale-[0.99] transition"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
+            <path fill="#FBBC05" d="M3.964 10.706A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.997 8.997 0 0 0 0 9c0 1.452.348 2.827.957 4.038l3.007-2.332z"/>
+            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.962L3.964 7.294C4.672 5.167 6.656 3.58 9 3.58z"/>
+          </svg>
+          <span className="text-stencil text-sm text-foreground">
+            {googleBusy ? "Connecting…" : "Continue with Google"}
+          </span>
+        </button>
 
         <button
           onClick={() => {
