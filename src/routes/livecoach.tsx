@@ -374,18 +374,20 @@ function PlanLiveCoachPage() {
   };
 
   const handleFinishSet = () => {
+    // Advance state IMMEDIATELY — no perceived delay.
     const reps = lastVisionRepsRef.current || liveReps || null;
-    sayRef.current(pickCue("setEnd"), true);
-    reportRef.current.logSet(reps ?? undefined);
     if (reps != null) setLastSetRepsState(reps);
+    reportRef.current.logSet(reps ?? undefined);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
-        navigator.vibrate?.(15);
+        navigator.vibrate?.(12);
       } catch {
         /* ignore */
       }
     }
-    setTimeout(() => dispatch({ type: "FINISH_SET" }), 800);
+    dispatch({ type: "FINISH_SET" });
+    // Voice cue fires after the state flip so it doesn't gate the UI.
+    sayRef.current(pickCue("setEnd"), true);
   };
 
   const handleSkipRest = () => {
@@ -603,7 +605,7 @@ function PlanLiveCoachPage() {
           <button
             onClick={handleFinishSet}
             disabled={session.phase !== "active"}
-            className="w-full rounded-2xl py-5 text-center transition active:scale-[0.97] disabled:opacity-40"
+            className="w-full rounded-2xl py-5 text-center transition-transform duration-75 active:scale-[0.97] disabled:opacity-40"
             style={{
               background:
                 session.phase === "active"
@@ -803,7 +805,7 @@ function ControlBtn({
     <button
       onClick={onClick}
       disabled={disabled}
-      className="flex flex-col items-center gap-1 py-3 rounded-xl transition active:scale-95 disabled:opacity-40"
+      className="flex flex-col items-center gap-1 py-3 rounded-xl transition-transform duration-75 active:scale-90 disabled:opacity-40"
       style={{
         background: accent ? "oklch(0.62 0.22 40 / 0.25)" : "oklch(0.17 0.008 270)",
         border: `1px solid ${accent ? "oklch(0.62 0.22 40 / 0.5)" : "oklch(0.28 0.01 270)"}`,

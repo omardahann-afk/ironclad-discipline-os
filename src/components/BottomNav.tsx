@@ -67,7 +67,7 @@ export function BottomNav() {
             aria-label="Start Live Training"
             data-tour="live"
             data-tutorial="nav-train"
-            className="flex-1 flex flex-col items-center justify-center -mt-6"
+            className="flex-1 flex flex-col items-center justify-center -mt-6 active:scale-90 transition-transform duration-75"
           >
             <div
               className="w-12 h-12 rounded-full flex items-center justify-center"
@@ -126,14 +126,14 @@ function NavItem({
     <Link
       to={to}
       data-tutorial={tutorial}
-      className="flex-1 flex flex-col items-center gap-1 py-2 rounded-xl transition-colors"
+      preload="intent"
+      className="flex-1 flex flex-col items-center gap-1 py-2 rounded-xl transition-transform duration-75 active:scale-90"
       style={{
         background: active ? "oklch(0.24 0.01 270)" : "transparent",
       }}
     >
       <Icon
         size={20}
-        className="transition-colors"
         style={{ color: active ? "var(--color-ember)" : "var(--color-muted-foreground)" }}
       />
       <span
