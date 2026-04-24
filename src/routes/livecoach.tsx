@@ -1,15 +1,16 @@
 import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/react-router";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import {
   Volume2,
   VolumeX,
   Pause,
   Play,
   X,
-  RotateCcw,
+  ChevronLeft,
   SkipForward,
-  ChevronRight,
   Mic,
+  Camera as CameraIcon,
+  CameraOff,
 } from "lucide-react";
 import {
   ensureVoices,
