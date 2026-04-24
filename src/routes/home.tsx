@@ -50,8 +50,6 @@ function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.onboarded, state.lastLockInDate]);
 
-  if (!state.onboarded || state.lastLockInDate !== todayStr()) return null;
-
   // ---- Score derivation (memoised) ----
   const today = todayStr();
   const { score, status, nextMove, parts } = useMemo(() => {
