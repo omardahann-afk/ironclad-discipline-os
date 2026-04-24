@@ -78,6 +78,9 @@ function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.meals, state.currentStreak, today]);
 
+  // Gate AFTER hooks so the hook order stays stable across renders.
+  if (!state.onboarded || state.lastLockInDate !== today) return null;
+
   const statusColor =
     status === "ON TRACK"
       ? "oklch(0.74 0.16 150)"
