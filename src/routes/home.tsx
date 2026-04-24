@@ -243,21 +243,9 @@ function Home() {
 
       {/* Three quick-actions */}
       <div className="mt-3 grid grid-cols-3 gap-2.5">
-        <QuickAction
-          icon={Dumbbell}
-          label="Workout"
-          onClick={onTrain}
-        />
-        <QuickAction
-          icon={UtensilsCrossed}
-          label="Add Meal"
-          onClick={onAddMeal}
-        />
-        <QuickAction
-          icon={MessageSquare}
-          label="Coach"
-          onClick={onCoach}
-        />
+        <QuickAction icon={Dumbbell} label="Train" onClick={onTrain} />
+        <QuickAction icon={UtensilsCrossed} label="Meal" onClick={onAddMeal} />
+        <QuickAction icon={MessageSquare} label="Coach" onClick={onCoach} />
       </div>
 
       {/* Compact breakdown — small, scannable */}
@@ -313,7 +301,7 @@ function QuickAction({
   return (
     <button
       onClick={onClick}
-      className="rounded-2xl p-4 flex flex-col items-center gap-2 active:scale-[0.97] transition"
+      className="rounded-2xl p-4 flex flex-col items-center gap-2 active:scale-[0.94] transition-transform duration-75"
       style={{
         background: "oklch(0.18 0.008 270)",
         border: "1px solid oklch(0.30 0.01 270)",
