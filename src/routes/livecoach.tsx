@@ -140,6 +140,7 @@ function PlanLiveCoachPage() {
 
   const [cameraOn, setCameraOn] = useState(false);
   const [liveReps, setLiveReps] = useState(0);
+  const [lastSetRepsState, setLastSetRepsState] = useState<number | null>(null);
 
   // Report builder lives across the whole session.
   const reportRef = useRef<ReportBuilder>(createReportBuilder());
