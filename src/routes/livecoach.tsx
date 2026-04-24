@@ -408,8 +408,11 @@ function PlanLiveCoachPage() {
     return <LiveModeChooser />;
   }
 
+  const sets = effectiveTotalSets;
+  const setNum = Math.min(session.setIndex + 1, sets);
+  const repTarget = currentExercise ? parseRepTarget(currentExercise.reps) : null;
   // Last-set rep count (for "Last 9" display).
-  const lastSetReps = reportRef.current.getLastSetReps?.() ?? null;
+  const lastSetReps = lastSetRepsState;
 
   // Brand-new layout: header + centered voice line + floating camera + big LOG SET.
   if (!started) {
