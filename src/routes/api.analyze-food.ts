@@ -7,21 +7,30 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-const Schema = z.object({
-  // data URL: data:image/jpeg;base64,....
-  imageDataUrl: z.string().min(20).max(8_000_000),
-});
+// Either an image OR a text description (or both). At least one required.
+const Schema = z
+  .object({
+    imageDataUrl: z.string().min(20).max(8_000_000).optional(),
+    text: z.string().min(1).max(2000).optional(),
+    context: z.string().max(500).optional(), // e.g. answer to a clarifying question
+  })
+  .refine((d) => !!d.imageDataUrl || !!d.text, {
+    message: "Provide imageDataUrl or text",
+  });
 
 const nutritionTool = {
   type: "function",
   function: {
     name: "emit_nutrition_estimate",
     description:
-      "Emit a structured nutrition estimate for the meal shown in the image. Always provide reasonable approximate values — never refuse.",
+      "Emit a calibrated nutrition estimate for a meal. Handles complex / mixed / homemade / restaurant meals, multiple items, sauces, drinks. Always provide a best-guess — never refuse.",
     parameters: {
       type: "object",
       properties: {
-        name: { type: "string", description: "Short, specific meal name e.g. 'Chicken & Rice Bowl'" },
+        name: {
+          type: "string",
+          description: "Short specific meal name e.g. 'Chicken Shawarma Plate' or 'Burger + Fries + Coke'",
+        },
         calories: { type: "integer", minimum: 0, maximum: 5000 },
         protein_g: { type: "integer", minimum: 0, maximum: 400 },
         carbs_g: { type: "integer", minimum: 0, maximum: 600 },
@@ -29,25 +38,48 @@ const nutritionTool = {
         items: {
           type: "array",
           minItems: 1,
-          maxItems: 8,
-          description: "Detected food components",
+          maxItems: 10,
+          description:
+            "Every distinct component: proteins, carbs, sauces, drinks, sides. Be granular for mixed plates.",
           items: {
             type: "object",
             properties: {
-              name: { type: "string", description: "e.g. 'Grilled chicken breast'" },
-              portion: { type: "string", description: "e.g. '~150g', '1 cup', '1 medium'" },
+              name: { type: "string", description: "e.g. 'Grilled chicken', 'Garlic sauce', 'Coca-Cola'" },
+              portion: { type: "string", description: "e.g. '~150g', '1 cup', '2 tbsp', '330ml can'" },
               calories: { type: "integer", minimum: 0, maximum: 3000 },
             },
             required: ["name", "portion", "calories"],
             additionalProperties: false,
           },
         },
+        confidence: {
+          type: "string",
+          enum: ["high", "medium", "low"],
+          description:
+            "high = clearly identifiable known dish & portion; medium = recognizable but portion uncertain; low = ambiguous, mixed, or hidden ingredients.",
+        },
+        clarifying_question: {
+          type: "string",
+          description:
+            "ONLY if confidence is 'low' AND ONE specific question would meaningfully improve the estimate (e.g. 'What size was the portion?'). Otherwise empty string.",
+        },
         notes: {
           type: "string",
-          description: "ONE short IRONCLAD-style line about the meal (≤80 chars). No fluff.",
+          description:
+            "ONE short line (≤80 chars). Mention if it's a rough estimate or what assumptions you made.",
         },
       },
-      required: ["name", "calories", "protein_g", "carbs_g", "fats_g", "items", "notes"],
+      required: [
+        "name",
+        "calories",
+        "protein_g",
+        "carbs_g",
+        "fats_g",
+        "items",
+        "confidence",
+        "clarifying_question",
+        "notes",
+      ],
       additionalProperties: false,
     },
   },
@@ -60,8 +92,25 @@ const FALLBACK = {
   carbs_g: 55,
   fats_g: 18,
   items: [{ name: "Mixed plate", portion: "1 serving", calories: 500 }],
-  notes: "Estimate only. Adjust the values to match what you ate.",
+  confidence: "low" as const,
+  clarifying_question: "What size was the portion?",
+  notes: "Estimate only. Adjust to match what you ate.",
 };
+
+const SYSTEM_PROMPT = `You are IRONCLAD's nutrition analyst. You estimate calories and macros for ANY meal — including:
+- mixed dishes & plates (shawarma plate, rice bowl with beef and sauce)
+- homemade meals (stew, casserole)
+- restaurant meals (burger + fries + drink)
+- multiple items in one entry
+- sauces, dressings, drinks, snacks
+
+Rules:
+1. ALWAYS call emit_nutrition_estimate. Never refuse.
+2. Break the meal into granular items (protein, carb, sauce, side, drink).
+3. If portion is unclear, assume an average adult serving and say so in notes.
+4. Set confidence honestly: high / medium / low.
+5. Only set clarifying_question (one short question) when confidence is 'low' AND the answer would change the estimate meaningfully. Otherwise empty string.
+6. Keep meal name short and recognizable.`;
 
 export const Route = createFileRoute("/api/analyze-food")({
   server: {
@@ -77,7 +126,7 @@ export const Route = createFileRoute("/api/analyze-food")({
               headers: { "Content-Type": "application/json", ...CORS },
             });
           }
-          const { imageDataUrl } = parsed.data;
+          const { imageDataUrl, text, context } = parsed.data;
           const apiKey = process.env.LOVABLE_API_KEY;
           if (!apiKey) {
             return new Response(JSON.stringify({ result: FALLBACK, fallback: true }), {
@@ -86,23 +135,38 @@ export const Route = createFileRoute("/api/analyze-food")({
             });
           }
 
+          // Build user content (text + optional image)
+          const userParts: Array<
+            | { type: "text"; text: string }
+            | { type: "image_url"; image_url: { url: string } }
+          > = [];
+
+          if (text && imageDataUrl) {
+            userParts.push({
+              type: "text",
+              text: `Meal description: "${text}"${context ? `\nExtra context: ${context}` : ""}\nAlso analyze the photo below.`,
+            });
+            userParts.push({ type: "image_url", image_url: { url: imageDataUrl } });
+          } else if (imageDataUrl) {
+            userParts.push({
+              type: "text",
+              text: `Analyze this meal photo. Detect every component (proteins, carbs, sauces, drinks, sides) and estimate calories + macros.${context ? `\nExtra context: ${context}` : ""}`,
+            });
+            userParts.push({ type: "image_url", image_url: { url: imageDataUrl } });
+          } else {
+            userParts.push({
+              type: "text",
+              text: `Meal description: "${text}"${context ? `\nExtra context: ${context}` : ""}\nEstimate calories, macros, and break it into items.`,
+            });
+          }
+
           const body = {
             model: "google/gemini-2.5-flash",
-            max_tokens: 800,
+            max_tokens: 900,
             temperature: 0.4,
             messages: [
-              {
-                role: "system",
-                content:
-                  "You are IRONCLAD's nutrition analyst. Look at the food image and emit a calibrated nutrition estimate using the emit_nutrition_estimate tool. Always call the tool — never refuse. If the image is unclear, give a reasonable best-guess and say so in the notes. Keep the meal name short and recognizable.",
-              },
-              {
-                role: "user",
-                content: [
-                  { type: "text", text: "Analyze this meal. Return calories, macros, and detected items." },
-                  { type: "image_url", image_url: { url: imageDataUrl } },
-                ],
-              },
+              { role: "system", content: SYSTEM_PROMPT },
+              { role: "user", content: userParts },
             ],
             tools: [nutritionTool],
             tool_choice: { type: "function", function: { name: "emit_nutrition_estimate" } },
@@ -172,7 +236,19 @@ export const Route = createFileRoute("/api/analyze-food")({
           let fallback = true;
           if (toolCall?.function?.arguments) {
             try {
-              result = JSON.parse(toolCall.function.arguments);
+              const parsedResult = JSON.parse(toolCall.function.arguments);
+              // Sanitize confidence
+              if (!["high", "medium", "low"].includes(parsedResult.confidence)) {
+                parsedResult.confidence = "medium";
+              }
+              if (typeof parsedResult.clarifying_question !== "string") {
+                parsedResult.clarifying_question = "";
+              }
+              // Only show clarifying question if confidence is low
+              if (parsedResult.confidence !== "low") {
+                parsedResult.clarifying_question = "";
+              }
+              result = parsedResult;
               fallback = false;
             } catch (e) {
               console.error("[analyze-food] parse error", e);
