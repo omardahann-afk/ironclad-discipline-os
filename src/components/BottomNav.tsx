@@ -1,33 +1,26 @@
-// 5-tab bottom navigation: Home / Train / Track / Progress / Profile.
-// "Train" launches Live Coach immediately (most-used flow); Manual is reachable
-// from Home + inside Live. "Track" opens a chooser grouping Food + Weights.
-// All items expose stable `data-tutorial` selectors for the walkthrough.
+// 5-tab bottom navigation (IRONCLAD core loop):
+// Home  ·  Train  ·  Fuel  ·  Progress  ·  Coach
+// Train launches Live Coach immediately. Profile lives in the Home header.
 
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Home, LineChart, ClipboardList, User, Mic } from "lucide-react";
+import { Home as HomeIcon, LineChart, MessageSquare, Mic, UtensilsCrossed } from "lucide-react";
 import { useApp } from "../lib/store";
 import { buildDefaultSession, startLiveCoach } from "../lib/liveCoachLaunch";
 
-type LeftItem = {
-  to: "/home" | "/track";
+type SideItem = {
+  to: "/home" | "/food" | "/progress" | "/chat";
   label: string;
-  icon: typeof Home;
-  tutorial: string;
-};
-type RightItem = {
-  to: "/progress" | "/settings";
-  label: string;
-  icon: typeof Home;
+  icon: typeof HomeIcon;
   tutorial: string;
 };
 
-const left: LeftItem[] = [
-  { to: "/home", label: "Home", icon: Home, tutorial: "nav-home" },
-  { to: "/track", label: "Track", icon: ClipboardList, tutorial: "nav-track" },
+const left: SideItem[] = [
+  { to: "/home", label: "Home", icon: HomeIcon, tutorial: "nav-home" },
+  { to: "/food", label: "Fuel", icon: UtensilsCrossed, tutorial: "nav-fuel" },
 ];
-const right: RightItem[] = [
+const right: SideItem[] = [
   { to: "/progress", label: "Progress", icon: LineChart, tutorial: "nav-progress" },
-  { to: "/settings", label: "Profile", icon: User, tutorial: "nav-profile" },
+  { to: "/chat", label: "Coach", icon: MessageSquare, tutorial: "nav-coach" },
 ];
 
 export function BottomNav() {
@@ -123,7 +116,7 @@ function NavItem({
   active,
   tutorial,
 }: {
-  to: "/home" | "/track" | "/progress" | "/settings";
+  to: "/home" | "/food" | "/progress" | "/chat";
   label: string;
   Icon: React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>;
   active: boolean;
