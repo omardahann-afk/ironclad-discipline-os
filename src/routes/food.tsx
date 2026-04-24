@@ -245,19 +245,123 @@ function FoodDiary() {
 
       {/* Manual entry form */}
       <form onSubmit={submit} className="mt-5 space-y-3" data-tutorial="food-input">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={200}
-          placeholder="What did you eat?"
-          className="w-full card-iron px-4 py-3 outline-none focus:ember-glow text-base"
-        />
+        <div className="relative">
+          <input
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (aiEstimate) setAiEdited(true);
+            }}
+            maxLength={200}
+            placeholder="What did you eat?"
+            className="w-full card-iron px-4 py-3 pr-12 outline-none focus:ember-glow text-base"
+          />
+          <button
+            type="button"
+            onClick={() => analyzeText()}
+            disabled={analyzing || !name.trim()}
+            aria-label="Estimate with AI"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center active:scale-90 transition-transform duration-75 disabled:opacity-40"
+            style={{ background: "var(--color-ember)", color: "oklch(0.13 0.005 270)" }}
+          >
+            {analyzing ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} strokeWidth={2.75} />}
+          </button>
+        </div>
+
+        {/* AI estimate panel */}
+        {aiEstimate && (
+          <div
+            className="rounded-xl p-3 space-y-2"
+            style={{
+              background: "oklch(0.16 0.008 270)",
+              border: "1px solid oklch(0.25 0.01 270)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles size={12} style={{ color: "var(--color-ember)" }} />
+                <span
+                  className="text-stencil text-[10px] tracking-[0.2em]"
+                  style={{ color: "var(--color-ember)" }}
+                >
+                  AI ESTIMATE
+                </span>
+              </div>
+              <span
+                className="text-stencil text-[9px] tracking-[0.2em] px-2 py-0.5 rounded-full"
+                style={{
+                  background: CONF_STYLES[aiEstimate.confidence].bg,
+                  color: CONF_STYLES[aiEstimate.confidence].fg,
+                }}
+              >
+                {CONF_STYLES[aiEstimate.confidence].label}
+              </span>
+            </div>
+
+            {aiEstimate.confidence === "low" && aiEstimate.clarifying_question && (
+              <div
+                className="rounded-lg p-2 space-y-2"
+                style={{
+                  background: "oklch(0.20 0.05 35 / 0.4)",
+                  border: "1px solid oklch(0.32 0.06 35)",
+                }}
+              >
+                <div className="text-mono text-[12px]">{aiEstimate.clarifying_question}</div>
+                <div className="flex gap-2">
+                  <input
+                    value={aiAnswer}
+                    onChange={(e) => setAiAnswer(e.target.value)}
+                    placeholder="Your answer…"
+                    maxLength={200}
+                    className="flex-1 card-iron px-3 py-2 outline-none focus:ember-glow text-[13px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => aiAnswer.trim() && analyzeText(aiAnswer.trim())}
+                    disabled={!aiAnswer.trim() || analyzing}
+                    className="rounded-lg px-3 py-2 text-stencil text-[10px] tracking-[0.2em] active:scale-[0.97] transition-transform duration-75 disabled:opacity-40"
+                    style={{ background: "var(--color-ember)", color: "oklch(0.13 0.005 270)" }}
+                  >
+                    REFINE
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              {aiEstimate.items.slice(0, 8).map((it, i) => (
+                <div
+                  key={i}
+                  className="text-mono text-[11px] flex items-center justify-between gap-2"
+                >
+                  <span className="truncate">
+                    {it.name}{" "}
+                    <span className="text-muted-foreground">· {it.portion}</span>
+                  </span>
+                  <span className="text-muted-foreground shrink-0">{it.calories} kcal</span>
+                </div>
+              ))}
+            </div>
+            <div className="text-mono text-[11px] text-muted-foreground pt-1 border-t border-border">
+              P {aiEstimate.protein_g}g · C {aiEstimate.carbs_g}g · F {aiEstimate.fats_g}g
+            </div>
+            {aiEstimate.confidence === "low" && (
+              <div className="text-mono text-[10px] text-muted-foreground">
+                Confirm portions for better accuracy.
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-3">
           <input
             inputMode="numeric"
             pattern="[0-9]*"
             value={calories}
-            onChange={(e) => setCalories(e.target.value.replace(/[^0-9]/g, ""))}
+            onChange={(e) => {
+              setCalories(e.target.value.replace(/[^0-9]/g, ""));
+              if (aiEstimate) setAiEdited(true);
+            }}
             placeholder="kcal (opt)"
             className="card-iron px-4 py-3 outline-none focus:ember-glow text-base"
           />
@@ -275,7 +379,10 @@ function FoodDiary() {
         </div>
         <textarea
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            if (aiEstimate) setAiEdited(true);
+          }}
           maxLength={1000}
           rows={2}
           placeholder="Notes (optional)"
