@@ -19,37 +19,37 @@ export type IntensityInput = {
 };
 
 const LOW: string[] = [
-  "You're slipping.",
-  "This is where people fall off.",
-  "Score collapsing. Intervene.",
-  "Civilians quit here. Operators don't.",
+  "You're stalling.",
+  "Do the work.",
+  "Stop waiting.",
+  "Move now.",
 ];
 
 const MID: string[] = [
-  "You're close. Don't waste it.",
-  "Threshold within reach. Move.",
-  "One critical away from secured.",
-  "Don't stall now. Push through.",
+  "Close the gap.",
+  "One move away.",
+  "Push through.",
+  "Don't drift.",
 ];
 
 const THRESHOLD: string[] = [
-  "Threshold cleared. Now prove it.",
-  "Day is secured. Don't coast.",
-  "Standard met. Stack the next rep.",
+  "Held. Don't coast.",
+  "Standard met. Stack one more.",
   "Locked. Add to the lead.",
+  "Threshold cleared.",
 ];
 
 const HIGH: string[] = [
-  "You're ahead. Finish strong.",
-  "High score in reach. Close it out.",
-  "This is operator territory.",
-  "Hold the line. Then raise it.",
+  "Operator territory.",
+  "Finish strong.",
+  "Hold the line.",
+  "Raise the floor.",
 ];
 
 const CRITICAL_MISS: string[] = [
-  "You skipped a critical. That costs you.",
-  "Critical open. Score capped until you close it.",
-  "A critical task is bleeding points. Fix it.",
+  "Critical open. Close it.",
+  "You're bleeding points.",
+  "Fix the critical first.",
 ];
 
 export function bandFor({ score, threshold }: { score: number; threshold: number }): ScoreBand {

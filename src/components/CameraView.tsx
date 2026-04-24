@@ -34,12 +34,15 @@ export function CameraView({
   exerciseName,
   onToggle,
   onVisionEvent,
+  onError: onErrorProp,
 }: {
   active: boolean;
   setupHint?: string;
   exerciseName?: string | null;
   onToggle: () => void;
   onVisionEvent?: (e: VisionEvent) => void;
+  /** Fired when camera fails — parent can auto-disable to keep session running. */
+  onError?: (message: string) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -47,6 +50,8 @@ export function CameraView({
   const engineRef = useRef<PoseEngineHandle | null>(null);
   const onVisionEventRef = useRef(onVisionEvent);
   onVisionEventRef.current = onVisionEvent;
+  const onErrorRef = useRef(onErrorProp);
+  onErrorRef.current = onErrorProp;
 
   const [facing, setFacing] = useState<Facing>("environment");
   const [error, setError] = useState<string | null>(null);
@@ -70,11 +75,13 @@ export function CameraView({
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error("Camera not supported on this browser.");
         }
+        // Reduced resolution (640x480) for lower CPU + smoother coaching.
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: facing },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            frameRate: { ideal: 24, max: 30 },
           },
           audio: false,
         });
@@ -89,7 +96,11 @@ export function CameraView({
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Camera unavailable";
-        if (!cancelled) setError(msg);
+        if (!cancelled) {
+          setError(msg);
+          // Notify parent so the session can auto-fall-back to voice mode.
+          onErrorRef.current?.(msg);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }

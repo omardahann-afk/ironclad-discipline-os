@@ -443,19 +443,56 @@ function PlanLiveCoachPage() {
           <>
             <PhasePill phase={session.phase} paused={paused} />
 
-            {/* Camera + live vision */}
-            <CameraView
-              active={cameraOn}
-              exerciseName={currentExercise?.name}
-              setupHint={
-                currentExercise
-                  ? cameraSetupFor(detectExerciseType(currentExercise.name))
-                  : undefined
-              }
-              onToggle={() => setCameraOn((c) => !c)}
-              onVisionEvent={handleVisionEvent}
-            />
+            {/* Voice / Camera mode toggle — voice is default. */}
+            <div
+              className="flex items-center gap-2 rounded-xl p-1 self-start"
+              style={{
+                background: "oklch(0.16 0.008 270)",
+                border: "1px solid oklch(0.30 0.01 270)",
+              }}
+            >
+              <button
+                onClick={() => setCameraOn(false)}
+                className="px-3 py-1.5 rounded-lg text-stencil text-[10px] tracking-[0.18em] transition"
+                style={{
+                  background: !cameraOn ? "oklch(0.62 0.22 40)" : "transparent",
+                  color: !cameraOn ? "oklch(0.13 0.005 270)" : "var(--color-muted-foreground)",
+                }}
+              >
+                VOICE ONLY
+              </button>
+              <button
+                onClick={() => setCameraOn(true)}
+                className="px-3 py-1.5 rounded-lg text-stencil text-[10px] tracking-[0.18em] transition"
+                style={{
+                  background: cameraOn ? "oklch(0.62 0.22 40)" : "transparent",
+                  color: cameraOn ? "oklch(0.13 0.005 270)" : "var(--color-muted-foreground)",
+                }}
+              >
+                CAMERA
+              </button>
+            </div>
 
+            {/* Camera + live vision — only mounted when user opts in.
+                Auto-falls-back to voice mode if the camera fails. */}
+            {cameraOn && (
+              <CameraView
+                active={cameraOn}
+                exerciseName={currentExercise?.name}
+                setupHint={
+                  currentExercise
+                    ? cameraSetupFor(detectExerciseType(currentExercise.name))
+                    : undefined
+                }
+                onToggle={() => setCameraOn((c) => !c)}
+                onVisionEvent={handleVisionEvent}
+                onError={() => {
+                  // Camera failed — disable so the workout continues uninterrupted.
+                  setCameraOn(false);
+                  sayRef.current("Camera off. Continuing in voice mode.", true);
+                }}
+              />
+            )}
             {/* Exercise display */}
             {currentExercise && session.phase !== "done" && (
               <div
