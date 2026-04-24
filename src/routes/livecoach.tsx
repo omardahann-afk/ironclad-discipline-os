@@ -374,18 +374,20 @@ function PlanLiveCoachPage() {
   };
 
   const handleFinishSet = () => {
+    // Advance state IMMEDIATELY — no perceived delay.
     const reps = lastVisionRepsRef.current || liveReps || null;
-    sayRef.current(pickCue("setEnd"), true);
-    reportRef.current.logSet(reps ?? undefined);
     if (reps != null) setLastSetRepsState(reps);
+    reportRef.current.logSet(reps ?? undefined);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
-        navigator.vibrate?.(15);
+        navigator.vibrate?.(12);
       } catch {
         /* ignore */
       }
     }
-    setTimeout(() => dispatch({ type: "FINISH_SET" }), 800);
+    dispatch({ type: "FINISH_SET" });
+    // Voice cue fires after the state flip so it doesn't gate the UI.
+    sayRef.current(pickCue("setEnd"), true);
   };
 
   const handleSkipRest = () => {
