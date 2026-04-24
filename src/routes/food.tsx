@@ -120,12 +120,9 @@ function FoodDiary() {
 
       <div className="mt-6">
         <div className="text-stencil text-[10px] tracking-[0.25em]" style={{ color: "var(--color-ember)" }}>
-          FOOD DIARY
+          FUEL
         </div>
-        <h1 className="text-display text-3xl mt-1.5 leading-tight">Today's Fuel</h1>
-        <p className="text-mono text-[12px] text-muted-foreground mt-2">
-          Log what you eat. Notes optional. Calories optional.
-        </p>
+        <h1 className="text-display text-3xl mt-1.5 leading-tight">Today</h1>
       </div>
 
       {/* Today total */}
@@ -210,14 +207,14 @@ function FoodDiary() {
         <button
           type="submit"
           disabled={busy}
-          className="w-full flex items-center justify-between rounded-xl px-5 py-3.5 active:scale-[0.99] transition disabled:opacity-50"
+          className="w-full flex items-center justify-between rounded-xl px-5 py-3.5 active:scale-[0.97] transition-transform duration-75 disabled:opacity-50"
           style={{
             background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
             color: "oklch(0.13 0.005 270)",
           }}
         >
           <span className="text-stencil text-xs tracking-[0.2em]">
-            {busy ? "SAVING…" : "ADD ENTRY"}
+            {busy ? "SAVING…" : "ADD"}
           </span>
           <Plus size={16} strokeWidth={2.75} />
         </button>
@@ -261,7 +258,7 @@ function FoodDiary() {
               <button
                 onClick={() => removeEntry(e.id)}
                 aria-label="Delete"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground active:scale-95"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground active:scale-90 transition-transform duration-75"
                 style={{ background: "oklch(0.18 0.008 270)" }}
               >
                 <Trash2 size={14} />

@@ -233,10 +233,7 @@ function ProgressPage() {
         >
           PROGRESS
         </div>
-        <h1 className="text-display text-3xl mt-1.5 leading-tight">Your Trend</h1>
-        <p className="text-mono text-[12px] text-muted-foreground mt-2">
-          Consistency, work, and load — at a glance.
-        </p>
+        <h1 className="text-display text-3xl mt-1.5 leading-tight">Trend</h1>
       </div>
 
       {/* === Weekly Summary === */}
