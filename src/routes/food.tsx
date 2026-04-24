@@ -83,6 +83,46 @@ function FoodDiary() {
     };
   }, [nav]);
 
+  const analyzeText = async (context?: string) => {
+    if (!name.trim()) {
+      toast.error("Describe the meal first");
+      return;
+    }
+    setAnalyzing(true);
+    setAiEstimate(null);
+    try {
+      const res = await fetch("/api/analyze-food", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: name.trim(), context }),
+      });
+      if (res.status === 429) {
+        toast.error("AI is busy. Try again soon.");
+        return;
+      }
+      if (res.status === 402) {
+        toast.error("AI credits exhausted.");
+        return;
+      }
+      const json = (await res.json().catch(() => null)) as {
+        result?: AiEstimate;
+      } | null;
+      if (!json?.result) {
+        toast.error("AI couldn't estimate this. Try more detail.");
+        return;
+      }
+      setAiEstimate(json.result);
+      setName(json.result.name);
+      setCalories(String(json.result.calories || ""));
+      if (json.result.notes && !notes.trim()) setNotes(json.result.notes);
+      setAiEdited(false);
+    } catch {
+      toast.error("Network error.");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -91,10 +131,21 @@ function FoodDiary() {
     }
     setBusy(true);
     try {
+      // Compose final notes with macros + confidence when AI was used
+      const macroLine = aiEstimate
+        ? `P${aiEstimate.protein_g}g · C${aiEstimate.carbs_g}g · F${aiEstimate.fats_g}g`
+        : "";
+      const conf = aiEstimate ? `[${aiEstimate.confidence}]` : "";
+      const editMark = aiEstimate && aiEdited ? " (edited)" : "";
+      const userNote = notes.trim();
+      const finalNotes = aiEstimate
+        ? [conf, macroLine, userNote && `— ${userNote}${editMark}`].filter(Boolean).join(" ")
+        : userNote;
+
       const created = await addFoodEntry({
         name: name.trim(),
         calories: calories ? Math.max(0, Math.min(10000, Number(calories))) : null,
-        notes: notes.trim(),
+        notes: finalNotes,
         meal_time: mealTime,
         eaten_on: todayISO(),
       });
@@ -102,6 +153,9 @@ function FoodDiary() {
       setName("");
       setCalories("");
       setNotes("");
+      setAiEstimate(null);
+      setAiAnswer("");
+      setAiEdited(false);
       toast.success("Logged");
     } catch (e) {
       toast.error("Could not save entry");
