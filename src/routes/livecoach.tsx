@@ -184,12 +184,16 @@ function PlanLiveCoachPage() {
   }, []);
 
   // Speak helper (respects mute / volume)
+  // Last-spoken line shown centered on screen.
+  const [voiceLine, setVoiceLine] = useState<string>("");
   const sayRef = useRef((text: string, interrupt = false) => {
+    setVoiceLine(text);
     if (muted) return;
     speak(text, { volume, interrupt });
   });
   useEffect(() => {
     sayRef.current = (text: string, interrupt = false) => {
+      setVoiceLine(text);
       if (muted) return;
       speak(text, { volume, interrupt });
     };
