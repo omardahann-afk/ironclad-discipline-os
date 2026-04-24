@@ -200,6 +200,7 @@ export function CameraView({
   }, [active, visionEnabled, exerciseType, error, facing]);
 
   if (!active) {
+    if (floating) return null;
     return (
       <button
         onClick={onToggle}
@@ -231,6 +232,57 @@ export function CameraView({
           ON
         </span>
       </button>
+    );
+  }
+
+  if (floating) {
+    return (
+      <div
+        className="rounded-xl overflow-hidden relative shadow-lg"
+        style={{
+          background: "oklch(0.10 0.005 270)",
+          border: "1px solid oklch(0.30 0.01 270)",
+          aspectRatio: "3 / 4",
+          width: "100%",
+        }}
+      >
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          autoPlay
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{
+            transform: facing === "user" ? "scaleX(-1)" : undefined,
+            background: "black",
+          }}
+        />
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        />
+        {error && (
+          <div className="absolute inset-0 flex items-center justify-center text-center px-2">
+            <div className="text-mono text-[9px] text-muted-foreground">Camera off</div>
+          </div>
+        )}
+        {!error && loading && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-mono text-[9px] text-muted-foreground">…</div>
+          </div>
+        )}
+        {!error && !loading && (
+          <div
+            className="absolute top-1 right-1 flex items-center gap-1 px-1.5 py-0.5 rounded-full backdrop-blur-md"
+            style={{ background: "oklch(0.10 0.005 270 / 0.7)" }}
+          >
+            <span
+              className="w-1 h-1 rounded-full animate-pulse"
+              style={{ background: "var(--color-ember)" }}
+            />
+          </div>
+        )}
+      </div>
     );
   }
 
