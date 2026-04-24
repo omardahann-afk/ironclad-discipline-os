@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Plus, Trash2, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, Plus, Sparkles, Trash2, UtensilsCrossed, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   addFoodEntry,
@@ -12,6 +12,25 @@ import { supabase } from "../integrations/supabase/client";
 import { useMiniTour } from "../hooks/useTutorial";
 import { MiniTour } from "../components/tutorial/MiniTour";
 import { FoodPhotoCapture } from "../components/FoodPhotoCapture";
+
+type Confidence = "high" | "medium" | "low";
+type AiEstimate = {
+  name: string;
+  calories: number;
+  protein_g: number;
+  carbs_g: number;
+  fats_g: number;
+  items: { name: string; portion: string; calories: number }[];
+  confidence: Confidence;
+  clarifying_question: string;
+  notes: string;
+};
+
+const CONF_STYLES: Record<Confidence, { label: string; bg: string; fg: string }> = {
+  high: { label: "HIGH", bg: "oklch(0.30 0.10 145 / 0.35)", fg: "oklch(0.85 0.15 145)" },
+  medium: { label: "MEDIUM", bg: "oklch(0.30 0.10 80 / 0.35)", fg: "oklch(0.85 0.15 80)" },
+  low: { label: "LOW", bg: "oklch(0.30 0.10 30 / 0.35)", fg: "oklch(0.82 0.18 35)" },
+};
 
 export const Route = createFileRoute("/food")({
   head: () => ({
