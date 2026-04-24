@@ -207,14 +207,14 @@ function FoodDiary() {
         <button
           type="submit"
           disabled={busy}
-          className="w-full flex items-center justify-between rounded-xl px-5 py-3.5 active:scale-[0.99] transition disabled:opacity-50"
+          className="w-full flex items-center justify-between rounded-xl px-5 py-3.5 active:scale-[0.97] transition-transform duration-75 disabled:opacity-50"
           style={{
             background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
             color: "oklch(0.13 0.005 270)",
           }}
         >
           <span className="text-stencil text-xs tracking-[0.2em]">
-            {busy ? "SAVING…" : "ADD ENTRY"}
+            {busy ? "SAVING…" : "ADD"}
           </span>
           <Plus size={16} strokeWidth={2.75} />
         </button>
