@@ -11,11 +11,7 @@ import {
   type PoseEngineHandle,
   type PoseFrame,
 } from "../lib/poseDetection";
-import {
-  createFormAnalyzer,
-  isSupportedForVision,
-  type AnalysisResult,
-} from "../lib/formAnalysis";
+import { createFormAnalyzer, isSupportedForVision, type AnalysisResult } from "../lib/formAnalysis";
 import { detectExerciseType, type ExerciseType } from "../lib/exerciseAwareness";
 
 type Facing = "user" | "environment";
@@ -35,6 +31,7 @@ export function CameraView({
   onToggle,
   onVisionEvent,
   onError: onErrorProp,
+  floating = false,
 }: {
   active: boolean;
   setupHint?: string;
@@ -43,6 +40,8 @@ export function CameraView({
   onVisionEvent?: (e: VisionEvent) => void;
   /** Fired when camera fails — parent can auto-disable to keep session running. */
   onError?: (message: string) => void;
+  /** Render as a small floating box (top-right ~25%) instead of a full card. */
+  floating?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -59,9 +58,7 @@ export function CameraView({
   const [poseReady, setPoseReady] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
 
-  const exerciseType: ExerciseType = exerciseName
-    ? detectExerciseType(exerciseName)
-    : "generic";
+  const exerciseType: ExerciseType = exerciseName ? detectExerciseType(exerciseName) : "generic";
   const visionEnabled = isSupportedForVision(exerciseType);
 
   // Start/stop camera stream
@@ -197,6 +194,7 @@ export function CameraView({
   }, [active, visionEnabled, exerciseType, error, facing]);
 
   if (!active) {
+    if (floating) return null;
     return (
       <button
         onClick={onToggle}
@@ -231,6 +229,54 @@ export function CameraView({
     );
   }
 
+  if (floating) {
+    return (
+      <div
+        className="rounded-xl overflow-hidden relative shadow-lg"
+        style={{
+          background: "oklch(0.10 0.005 270)",
+          border: "1px solid oklch(0.30 0.01 270)",
+          aspectRatio: "3 / 4",
+          width: "100%",
+        }}
+      >
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          autoPlay
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{
+            transform: facing === "user" ? "scaleX(-1)" : undefined,
+            background: "black",
+          }}
+        />
+        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+        {error && (
+          <div className="absolute inset-0 flex items-center justify-center text-center px-2">
+            <div className="text-mono text-[9px] text-muted-foreground">Camera off</div>
+          </div>
+        )}
+        {!error && loading && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-mono text-[9px] text-muted-foreground">…</div>
+          </div>
+        )}
+        {!error && !loading && (
+          <div
+            className="absolute top-1 right-1 flex items-center gap-1 px-1.5 py-0.5 rounded-full backdrop-blur-md"
+            style={{ background: "oklch(0.10 0.005 270 / 0.7)" }}
+          >
+            <span
+              className="w-1 h-1 rounded-full animate-pulse"
+              style={{ background: "var(--color-ember)" }}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className="rounded-2xl overflow-hidden relative"
@@ -253,17 +299,12 @@ export function CameraView({
         }}
       />
       {/* Skeleton canvas (rendered on top of video, NOT mirrored — drawSkeleton handles flip) */}
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 w-full h-full pointer-events-none"
-      />
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
 
       {/* Loading state */}
       {loading && !error && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-mono text-[11px] text-muted-foreground">
-            Activating camera…
-          </div>
+          <div className="text-mono text-[11px] text-muted-foreground">Activating camera…</div>
         </div>
       )}
 
@@ -272,9 +313,7 @@ export function CameraView({
         <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center gap-2">
           <AlertTriangle size={20} style={{ color: "oklch(0.75 0.15 30)" }} />
           <div className="text-display text-sm">Camera blocked</div>
-          <div className="text-mono text-[10px] text-muted-foreground max-w-[220px]">
-            {error}
-          </div>
+          <div className="text-mono text-[10px] text-muted-foreground max-w-[220px]">{error}</div>
         </div>
       )}
 
@@ -293,46 +332,35 @@ export function CameraView({
           <div
             className="text-stencil text-[9px]"
             style={{
-              color:
-                analysis && !analysis.qualityOk
-                  ? "oklch(0.95 0.05 30)"
-                  : "var(--color-ember)",
+              color: analysis && !analysis.qualityOk ? "oklch(0.95 0.05 30)" : "var(--color-ember)",
             }}
           >
             {analysis && !analysis.qualityOk ? "REFRAME" : "CAMERA SETUP"}
           </div>
           <div className="text-mono text-[10px] mt-0.5 leading-snug">
-            {analysis && !analysis.qualityOk
-              ? analysis.qualityNote || "Adjust angle."
-              : setupHint}
+            {analysis && !analysis.qualityOk ? analysis.qualityNote || "Adjust angle." : setupHint}
           </div>
         </div>
       )}
 
       {/* Live form correction toast */}
-      {!error &&
-        analysis &&
-        analysis.qualityOk &&
-        analysis.issues[0] && (
-          <div
-            className="absolute left-2 right-2 rounded-lg px-3 py-2 backdrop-blur-md"
-            style={{
-              top: "60px",
-              background: "oklch(0.30 0.15 60 / 0.75)",
-              border: "1px solid oklch(0.78 0.18 55 / 0.7)",
-            }}
-          >
-            <div
-              className="text-stencil text-[9px]"
-              style={{ color: "oklch(0.98 0.05 60)" }}
-            >
-              FORM
-            </div>
-            <div className="text-display text-sm mt-0.5 leading-tight">
-              {analysis.issues[0].message}
-            </div>
+      {!error && analysis && analysis.qualityOk && analysis.issues[0] && (
+        <div
+          className="absolute left-2 right-2 rounded-lg px-3 py-2 backdrop-blur-md"
+          style={{
+            top: "60px",
+            background: "oklch(0.30 0.15 60 / 0.75)",
+            border: "1px solid oklch(0.78 0.18 55 / 0.7)",
+          }}
+        >
+          <div className="text-stencil text-[9px]" style={{ color: "oklch(0.98 0.05 60)" }}>
+            FORM
           </div>
-        )}
+          <div className="text-display text-sm mt-0.5 leading-tight">
+            {analysis.issues[0].message}
+          </div>
+        </div>
+      )}
 
       {/* Rep counter HUD (bottom-left) */}
       {!error && visionEnabled && (
@@ -399,25 +427,16 @@ export function CameraView({
             className="w-1.5 h-1.5 rounded-full animate-pulse"
             style={{
               background:
-                visionEnabled && poseReady
-                  ? "oklch(0.75 0.20 145)"
-                  : "var(--color-ember)",
+                visionEnabled && poseReady ? "oklch(0.75 0.20 145)" : "var(--color-ember)",
             }}
           />
           <span
             className="text-stencil text-[9px]"
             style={{
-              color:
-                visionEnabled && poseReady
-                  ? "oklch(0.85 0.18 145)"
-                  : "var(--color-ember)",
+              color: visionEnabled && poseReady ? "oklch(0.85 0.18 145)" : "var(--color-ember)",
             }}
           >
-            {visionEnabled
-              ? poseReady
-                ? "VISION"
-                : "LOADING VISION"
-              : "LIVE"}
+            {visionEnabled ? (poseReady ? "VISION" : "LOADING VISION") : "LIVE"}
           </span>
         </div>
       )}

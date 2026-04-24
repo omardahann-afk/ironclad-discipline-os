@@ -1,20 +1,20 @@
 import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/react-router";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import {
   Volume2,
   VolumeX,
   Pause,
   Play,
   X,
-  RotateCcw,
+  ChevronLeft,
   SkipForward,
-  ChevronRight,
   Mic,
+  Camera as CameraIcon,
+  CameraOff,
 } from "lucide-react";
 import {
   ensureVoices,
   isSpeechSupported,
-  replayLast,
   speak,
   stopSpeaking,
   unlockAudio,
@@ -29,11 +29,7 @@ import {
   pickCue,
   type SessionState,
 } from "../lib/liveCoach";
-import {
-  cameraSetupFor,
-  detectExerciseType,
-  pickFormCue,
-} from "../lib/exerciseAwareness";
+import { cameraSetupFor, detectExerciseType, pickFormCue } from "../lib/exerciseAwareness";
 import { CameraView, type VisionEvent } from "../components/CameraView";
 import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 import { isSupportedForVision } from "../lib/formAnalysis";
@@ -139,6 +135,7 @@ function PlanLiveCoachPage() {
 
   const [cameraOn, setCameraOn] = useState(false);
   const [liveReps, setLiveReps] = useState(0);
+  const [lastSetRepsState, setLastSetRepsState] = useState<number | null>(null);
 
   // Report builder lives across the whole session.
   const reportRef = useRef<ReportBuilder>(createReportBuilder());
@@ -183,12 +180,16 @@ function PlanLiveCoachPage() {
   }, []);
 
   // Speak helper (respects mute / volume)
+  // Last-spoken line shown centered on screen.
+  const [voiceLine, setVoiceLine] = useState<string>("");
   const sayRef = useRef((text: string, interrupt = false) => {
+    setVoiceLine(text);
     if (muted) return;
     speak(text, { volume, interrupt });
   });
   useEffect(() => {
     sayRef.current = (text: string, interrupt = false) => {
+      setVoiceLine(text);
       if (muted) return;
       speak(text, { volume, interrupt });
     };
@@ -373,18 +374,22 @@ function PlanLiveCoachPage() {
   };
 
   const handleFinishSet = () => {
+    const reps = lastVisionRepsRef.current || liveReps || null;
     sayRef.current(pickCue("setEnd"), true);
-    reportRef.current.logSet(lastVisionRepsRef.current || undefined);
+    reportRef.current.logSet(reps ?? undefined);
+    if (reps != null) setLastSetRepsState(reps);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try {
+        navigator.vibrate?.(15);
+      } catch {
+        /* ignore */
+      }
+    }
     setTimeout(() => dispatch({ type: "FINISH_SET" }), 800);
   };
 
   const handleSkipRest = () => {
     dispatch({ type: "SKIP_REST" });
-  };
-
-  const handleReplay = () => {
-    if (muted) return;
-    replayLast({ volume });
   };
 
   const togglePause = () => {
@@ -406,255 +411,232 @@ function PlanLiveCoachPage() {
   const sets = effectiveTotalSets;
   const setNum = Math.min(session.setIndex + 1, sets);
   const repTarget = currentExercise ? parseRepTarget(currentExercise.reps) : null;
+  // Last-set rep count (for "Last 9" display).
+  const lastSetReps = lastSetRepsState;
 
-  return (
-    <div className="min-h-dvh flex flex-col" style={{ background: "oklch(0.10 0.005 270)" }}>
-      {/* Top bar */}
-      <header
-        className="px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3 flex items-center justify-between"
-        style={{ borderBottom: "1px solid oklch(0.22 0.01 270)" }}
-      >
-        <div>
+  // Brand-new layout: header + centered voice line + floating camera + big LOG SET.
+  if (!started) {
+    return (
+      <div className="min-h-dvh flex flex-col" style={{ background: "oklch(0.10 0.005 270)" }}>
+        <header
+          className="px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3 flex items-center justify-between"
+          style={{ borderBottom: "1px solid oklch(0.22 0.01 270)" }}
+        >
+          <button
+            onClick={handleEnd}
+            className="w-9 h-9 rounded-full flex items-center justify-center"
+            style={{
+              background: "oklch(0.18 0.008 270)",
+              border: "1px solid oklch(0.30 0.01 270)",
+            }}
+            aria-label="Back"
+          >
+            <ChevronLeft size={18} />
+          </button>
           <div className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
             LIVE COACH
           </div>
-          <div className="text-display text-sm leading-tight">{day.day}</div>
-        </div>
-        <button
-          onClick={handleEnd}
-          className="w-9 h-9 rounded-full flex items-center justify-center"
-          style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.30 0.01 270)" }}
-          aria-label="End session"
-        >
-          <X size={16} />
-        </button>
-      </header>
-
-      {/* Body */}
-      <main className="flex-1 px-4 py-5 flex flex-col gap-4 overflow-y-auto">
-        {!started ? (
+          <div className="w-9" />
+        </header>
+        <main className="flex-1 px-4 py-5 flex flex-col gap-4 overflow-y-auto">
           <StartScreen
             planTitle={stored.plan.title}
             day={day}
             voiceReady={voiceReady}
             onStart={handleStart}
           />
-        ) : (
-          <>
-            <PhasePill phase={session.phase} paused={paused} />
+        </main>
+      </div>
+    );
+  }
 
-            {/* Voice / Camera mode toggle — voice is default. */}
+  const phaseLabel =
+    session.phase === "rest"
+      ? `REST ${formatTime(session.restSecondsRemaining)}`
+      : session.phase === "preset"
+        ? `READY ${session.presetSecondsRemaining || "GO"}`
+        : session.phase === "active"
+          ? "ACTIVE"
+          : session.phase === "transition"
+            ? "MOVING ON"
+            : session.phase === "done"
+              ? "COMPLETE"
+              : "—";
+
+  return (
+    <div className="min-h-dvh flex flex-col" style={{ background: "oklch(0.10 0.005 270)" }}>
+      {/* TOP BAR: Back · Exercise + Set X/Y · Voice + Camera */}
+      <header
+        className="px-3 pt-[max(env(safe-area-inset-top),10px)] pb-2.5 flex items-center gap-2"
+        style={{ borderBottom: "1px solid oklch(0.22 0.01 270)" }}
+      >
+        <button
+          onClick={handleEnd}
+          className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+          style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.30 0.01 270)" }}
+          aria-label="Back"
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <div className="flex-1 min-w-0 text-center">
+          <div className="text-display text-sm leading-tight truncate">
+            {currentExercise?.name ?? day.day}
+          </div>
+          <div
+            className="text-stencil text-[9px] tracking-[0.2em] mt-0.5"
+            style={{ color: "var(--color-ember)" }}
+          >
+            {currentExercise ? `SET ${setNum}/${sets}` : phaseLabel}
+            {paused ? " · PAUSED" : ""}
+          </div>
+        </div>
+        <button
+          onClick={() => setMuted((m) => !m)}
+          className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+          style={{
+            background: muted ? "oklch(0.30 0.15 30)" : "oklch(0.18 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+          }}
+          aria-label={muted ? "Unmute" : "Mute"}
+        >
+          {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+        </button>
+        <button
+          onClick={() => setCameraOn((c) => !c)}
+          className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+          style={{
+            background: cameraOn ? "oklch(0.62 0.22 40)" : "oklch(0.18 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+            color: cameraOn ? "oklch(0.13 0.005 270)" : "var(--color-foreground)",
+          }}
+          aria-label={cameraOn ? "Disable camera" : "Enable camera"}
+        >
+          {cameraOn ? <CameraIcon size={15} /> : <CameraOff size={15} />}
+        </button>
+      </header>
+
+      {/* MAIN: floating camera (top-right ~35% width) over voice line area */}
+      <main className="flex-1 relative overflow-hidden">
+        {/* Floating camera box */}
+        {cameraOn && currentExercise && (
+          <div
+            className="absolute top-3 right-3 z-10"
+            style={{ width: "35%", maxWidth: "180px", minWidth: "120px" }}
+          >
+            <CameraView
+              floating
+              active={cameraOn}
+              exerciseName={currentExercise.name}
+              setupHint={cameraSetupFor(detectExerciseType(currentExercise.name))}
+              onToggle={() => setCameraOn((c) => !c)}
+              onVisionEvent={handleVisionEvent}
+              onError={() => {
+                setCameraOn(false);
+                sayRef.current("Camera off — continuing.", true);
+              }}
+            />
+          </div>
+        )}
+
+        {/* Centered voice feedback line — single line, fades on change */}
+        <div className="h-full flex flex-col items-center justify-center px-6 text-center">
+          <div
+            key={voiceLine || phaseLabel}
+            className="text-display leading-tight transition-opacity duration-200 animate-in fade-in"
+            style={{
+              fontSize: "clamp(28px, 7vw, 44px)",
+              maxWidth: "32ch",
+              minHeight: "1.2em",
+            }}
+          >
+            {voiceLine || (session.phase === "active" ? "Go." : phaseLabel)}
+          </div>
+          {session.phase === "rest" && session.restSecondsRemaining > 0 && (
             <div
-              className="flex items-center gap-2 rounded-xl p-1 self-start"
+              className="text-display tabular-nums mt-4 opacity-90"
+              style={{ fontSize: "clamp(48px, 14vw, 72px)", color: "var(--color-ember)" }}
+            >
+              {formatTime(session.restSecondsRemaining)}
+            </div>
+          )}
+          {session.phase === "preset" && session.presetSecondsRemaining > 0 && (
+            <div
+              className="text-display tabular-nums mt-4"
+              style={{ fontSize: "clamp(56px, 16vw, 96px)", color: "var(--color-ember)" }}
+            >
+              {session.presetSecondsRemaining}
+            </div>
+          )}
+          {session.phase === "done" && (
+            <button
+              onClick={handleEnd}
+              className="mt-6 px-6 py-3 rounded-lg text-stencil text-[11px] tracking-[0.18em]"
               style={{
-                background: "oklch(0.16 0.008 270)",
-                border: "1px solid oklch(0.30 0.01 270)",
+                background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                color: "oklch(0.13 0.005 270)",
               }}
             >
-              <button
-                onClick={() => setCameraOn(false)}
-                className="px-3 py-1.5 rounded-lg text-stencil text-[10px] tracking-[0.18em] transition"
-                style={{
-                  background: !cameraOn ? "oklch(0.62 0.22 40)" : "transparent",
-                  color: !cameraOn ? "oklch(0.13 0.005 270)" : "var(--color-muted-foreground)",
-                }}
-              >
-                VOICE ONLY
-              </button>
-              <button
-                onClick={() => setCameraOn(true)}
-                className="px-3 py-1.5 rounded-lg text-stencil text-[10px] tracking-[0.18em] transition"
-                style={{
-                  background: cameraOn ? "oklch(0.62 0.22 40)" : "transparent",
-                  color: cameraOn ? "oklch(0.13 0.005 270)" : "var(--color-muted-foreground)",
-                }}
-              >
-                CAMERA
-              </button>
-            </div>
-
-            {/* Camera + live vision — only mounted when user opts in.
-                Auto-falls-back to voice mode if the camera fails. */}
-            {cameraOn && (
-              <CameraView
-                active={cameraOn}
-                exerciseName={currentExercise?.name}
-                setupHint={
-                  currentExercise
-                    ? cameraSetupFor(detectExerciseType(currentExercise.name))
-                    : undefined
-                }
-                onToggle={() => setCameraOn((c) => !c)}
-                onVisionEvent={handleVisionEvent}
-                onError={() => {
-                  // Camera failed — disable so the workout continues uninterrupted.
-                  setCameraOn(false);
-                  sayRef.current("Camera off. Continuing in voice mode.", true);
-                }}
-              />
-            )}
-            {/* Exercise display */}
-            {currentExercise && session.phase !== "done" && (
-              <div
-                className="rounded-2xl p-5"
-                style={{
-                  background: "linear-gradient(180deg, oklch(0.18 0.01 60), oklch(0.14 0.008 270))",
-                  border: "1px solid oklch(0.30 0.02 60 / 0.4)",
-                }}
-              >
-                <div className="text-stencil text-[10px]" style={{ color: "var(--color-ember)" }}>
-                  CURRENT EXERCISE
-                </div>
-                <div className="text-display text-2xl leading-tight mt-1">{currentExercise.name}</div>
-                <div className="mt-3 flex items-center gap-4">
-                  <Stat label="SET" value={`${setNum}/${sets}`} />
-                  <Stat
-                    label="REPS"
-                    value={
-                      cameraOn && visionExercise && session.phase === "active"
-                        ? `${liveReps}/${repTarget?.raw ?? currentExercise.reps}`
-                        : (repTarget?.raw ?? currentExercise.reps)
-                    }
-                  />
-                  <Stat label="REST" value={currentExercise.rest} />
-                </div>
-                {currentExercise.weight && (
-                  <div className="text-mono text-[11px] text-muted-foreground mt-3">
-                    Load: {currentExercise.weight}
-                  </div>
-                )}
-                {cameraOn && visionExercise && (
-                  <div className="text-mono text-[10px] mt-3" style={{ color: "var(--color-ember)" }}>
-                    · Live form awareness active
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Phase-specific big display */}
-            {session.phase === "preset" && (
-              <BigDisplay
-                label="GET READY"
-                value={String(session.presetSecondsRemaining || "GO")}
-                accent
-              />
-            )}
-            {session.phase === "rest" && (
-              <BigDisplay
-                label="REST"
-                value={formatTime(session.restSecondsRemaining)}
-                accent={session.restSecondsRemaining <= 10}
-              />
-            )}
-            {session.phase === "active" && (
-              <ActiveSetCard
-                exercise={currentExercise}
-                onFinish={handleFinishSet}
-              />
-            )}
-            {session.phase === "transition" && (
-              <BigDisplay label="TRANSITIONING" value="→" accent />
-            )}
-            {session.phase === "done" && (
-              <div className="text-center py-8 space-y-3">
-                <div className="text-display text-3xl">SESSION CLOSED</div>
-                <div className="text-mono text-xs text-muted-foreground">
-                  Discipline held. Log it. Recover.
-                </div>
-                <button
-                  onClick={handleEnd}
-                  className="mt-4 px-6 py-3 rounded-lg text-mono text-[11px]"
-                  style={{
-                    background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-                    color: "oklch(0.13 0.005 270)",
-                  }}
-                >
-                  CLOSE
-                </button>
-              </div>
-            )}
-
-            {/* Up next */}
-            {nextExercise && session.phase !== "done" && (
-              <div
-                className="rounded-xl px-4 py-3 flex items-center gap-3"
-                style={{ background: "oklch(0.16 0.008 270)", border: "1px solid oklch(0.26 0.01 270)" }}
-              >
-                <ChevronRight size={14} style={{ color: "var(--color-ember)" }} />
-                <div className="flex-1 min-w-0">
-                  <div className="text-stencil text-[9px] text-muted-foreground">UP NEXT</div>
-                  <div className="text-display text-sm truncate">{nextExercise.name}</div>
-                </div>
-                <div className="text-mono text-[10px] text-muted-foreground">
-                  {nextExercise.sets}×{nextExercise.reps}
-                </div>
-              </div>
-            )}
-
-            {/* Voice status */}
-            {!voiceReady && isSpeechSupported() && (
-              <div className="text-mono text-[10px] text-muted-foreground text-center">
-                Loading voice…
-              </div>
-            )}
-            {!isSpeechSupported() && (
-              <div className="text-mono text-[10px] text-center" style={{ color: "oklch(0.75 0.15 30)" }}>
-                Voice unavailable on this browser. Visual cues only.
-              </div>
-            )}
-          </>
-        )}
+              CLOSE
+            </button>
+          )}
+        </div>
       </main>
 
-      {/* Bottom controls */}
-      {started && session.phase !== "done" && (
+      {/* BOTTOM: Set summary + LOG SET + small controls */}
+      {session.phase !== "done" && (
         <footer
           className="px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3"
-          style={{ borderTop: "1px solid oklch(0.22 0.01 270)", background: "oklch(0.13 0.005 270)" }}
+          style={{
+            borderTop: "1px solid oklch(0.22 0.01 270)",
+            background: "oklch(0.12 0.005 270)",
+          }}
         >
-          {/* Volume slider */}
-          <div className="flex items-center gap-3 mb-3">
-            <button
-              onClick={() => setMuted((m) => !m)}
-              className="w-10 h-10 rounded-full flex items-center justify-center"
-              style={{
-                background: muted ? "oklch(0.30 0.15 30)" : "oklch(0.18 0.008 270)",
-                border: "1px solid oklch(0.30 0.01 270)",
-              }}
-              aria-label={muted ? "Unmute" : "Mute"}
-            >
-              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={volume}
-              disabled={muted}
-              onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="flex-1 accent-current"
-              style={{ accentColor: "oklch(0.62 0.22 40)" }}
-            />
-            <div className="text-mono text-[10px] text-muted-foreground w-8 text-right">
-              {Math.round(volume * 100)}
-            </div>
+          {/* "Set 2/4 • Target 10 • Last 9" */}
+          <div className="text-mono text-[11px] text-muted-foreground text-center mb-2 tabular-nums">
+            Set {setNum}/{sets}
+            {repTarget?.raw ? ` • Target ${repTarget.raw}` : ""}
+            {lastSetReps != null ? ` • Last ${lastSetReps}` : ""}
+            {cameraOn && visionExercise && session.phase === "active" ? ` • Live ${liveReps}` : ""}
           </div>
 
-          {/* Action row */}
-          <div className="grid grid-cols-3 gap-2">
-            <ControlBtn icon={RotateCcw} label="REPLAY" onClick={handleReplay} disabled={muted} />
+          {/* BIG LOG SET button */}
+          <button
+            onClick={handleFinishSet}
+            disabled={session.phase !== "active"}
+            className="w-full rounded-2xl py-5 text-center transition active:scale-[0.97] disabled:opacity-40"
+            style={{
+              background:
+                session.phase === "active"
+                  ? "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))"
+                  : "oklch(0.18 0.008 270)",
+              color:
+                session.phase === "active"
+                  ? "oklch(0.13 0.005 270)"
+                  : "var(--color-muted-foreground)",
+              boxShadow:
+                session.phase === "active"
+                  ? "0 12px 30px -14px oklch(0.62 0.22 40 / 0.65)"
+                  : "none",
+              border: session.phase === "active" ? "none" : "1px solid oklch(0.30 0.01 270)",
+            }}
+          >
+            <span className="text-stencil text-base tracking-[0.2em]">LOG SET</span>
+          </button>
+
+          {/* Small controls: Skip / Pause / End */}
+          <div className="grid grid-cols-3 gap-2 mt-2.5">
+            <ControlBtn
+              icon={SkipForward}
+              label={session.phase === "rest" ? "SKIP REST" : "SKIP"}
+              onClick={session.phase === "rest" ? handleSkipRest : handleFinishSet}
+            />
             <ControlBtn
               icon={paused ? Play : Pause}
               label={paused ? "RESUME" : "PAUSE"}
               onClick={togglePause}
               accent={paused}
             />
-            {session.phase === "rest" ? (
-              <ControlBtn icon={SkipForward} label="SKIP REST" onClick={handleSkipRest} />
-            ) : (
-              <ControlBtn icon={SkipForward} label="NEXT" onClick={handleFinishSet} disabled={session.phase !== "active"} />
-            )}
+            <ControlBtn icon={X} label="END" onClick={handleEnd} />
           </div>
         </footer>
       )}
@@ -680,7 +662,8 @@ function StartScreen({
       <div
         className="w-20 h-20 rounded-full flex items-center justify-center"
         style={{
-          background: "linear-gradient(180deg, oklch(0.78 0.18 55 / 0.2), oklch(0.62 0.22 40 / 0.1))",
+          background:
+            "linear-gradient(180deg, oklch(0.78 0.18 55 / 0.2), oklch(0.62 0.22 40 / 0.1))",
           border: "1px solid oklch(0.62 0.22 40 / 0.5)",
         }}
       >
@@ -731,10 +714,7 @@ function PhasePill({ phase, paused }: { phase: SessionState["phase"]; paused: bo
   const m = map[phase] ?? map.idle;
   return (
     <div className="flex items-center gap-2">
-      <div
-        className="w-2 h-2 rounded-full animate-pulse"
-        style={{ background: m.color }}
-      />
+      <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: m.color }} />
       <div className="text-stencil text-[10px]" style={{ color: m.color }}>
         {paused ? "PAUSED" : m.label}
       </div>
@@ -787,14 +767,18 @@ function ActiveSetCard({
       onClick={onFinish}
       className="rounded-2xl py-10 text-center w-full transition active:scale-[0.99]"
       style={{
-        background: "linear-gradient(180deg, oklch(0.20 0.06 145 / 0.4), oklch(0.14 0.02 145 / 0.2))",
+        background:
+          "linear-gradient(180deg, oklch(0.20 0.06 145 / 0.4), oklch(0.14 0.02 145 / 0.2))",
         border: "1px solid oklch(0.65 0.20 145 / 0.5)",
       }}
     >
       <div className="text-stencil text-[10px]" style={{ color: "oklch(0.75 0.18 145)" }}>
         SET IN PROGRESS · TAP WHEN DONE
       </div>
-      <div className="text-display leading-none mt-3" style={{ fontSize: "clamp(40px, 12vw, 64px)" }}>
+      <div
+        className="text-display leading-none mt-3"
+        style={{ fontSize: "clamp(40px, 12vw, 64px)" }}
+      >
         {exercise.reps}
       </div>
       <div className="text-mono text-[11px] text-muted-foreground mt-2">REPS TARGET</div>
