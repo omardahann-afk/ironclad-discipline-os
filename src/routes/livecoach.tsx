@@ -15,7 +15,6 @@ import {
 import {
   ensureVoices,
   isSpeechSupported,
-  replayLast,
   speak,
   stopSpeaking,
   unlockAudio,
@@ -391,11 +390,6 @@ function PlanLiveCoachPage() {
 
   const handleSkipRest = () => {
     dispatch({ type: "SKIP_REST" });
-  };
-
-  const handleReplay = () => {
-    if (muted) return;
-    replayLast({ volume });
   };
 
   const togglePause = () => {
