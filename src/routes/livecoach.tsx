@@ -30,11 +30,7 @@ import {
   pickCue,
   type SessionState,
 } from "../lib/liveCoach";
-import {
-  cameraSetupFor,
-  detectExerciseType,
-  pickFormCue,
-} from "../lib/exerciseAwareness";
+import { cameraSetupFor, detectExerciseType, pickFormCue } from "../lib/exerciseAwareness";
 import { CameraView, type VisionEvent } from "../components/CameraView";
 import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 import { isSupportedForVision } from "../lib/formAnalysis";
@@ -384,7 +380,11 @@ function PlanLiveCoachPage() {
     reportRef.current.logSet(reps ?? undefined);
     if (reps != null) setLastSetRepsState(reps);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      try { navigator.vibrate?.(15); } catch { /* ignore */ }
+      try {
+        navigator.vibrate?.(15);
+      } catch {
+        /* ignore */
+      }
     }
     setTimeout(() => dispatch({ type: "FINISH_SET" }), 800);
   };
@@ -431,7 +431,10 @@ function PlanLiveCoachPage() {
           <button
             onClick={handleEnd}
             className="w-9 h-9 rounded-full flex items-center justify-center"
-            style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.30 0.01 270)" }}
+            style={{
+              background: "oklch(0.18 0.008 270)",
+              border: "1px solid oklch(0.30 0.01 270)",
+            }}
             aria-label="Back"
           >
             <ChevronLeft size={18} />
@@ -589,16 +592,17 @@ function PlanLiveCoachPage() {
       {session.phase !== "done" && (
         <footer
           className="px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3"
-          style={{ borderTop: "1px solid oklch(0.22 0.01 270)", background: "oklch(0.12 0.005 270)" }}
+          style={{
+            borderTop: "1px solid oklch(0.22 0.01 270)",
+            background: "oklch(0.12 0.005 270)",
+          }}
         >
           {/* "Set 2/4 • Target 10 • Last 9" */}
           <div className="text-mono text-[11px] text-muted-foreground text-center mb-2 tabular-nums">
             Set {setNum}/{sets}
             {repTarget?.raw ? ` • Target ${repTarget.raw}` : ""}
             {lastSetReps != null ? ` • Last ${lastSetReps}` : ""}
-            {cameraOn && visionExercise && session.phase === "active"
-              ? ` • Live ${liveReps}`
-              : ""}
+            {cameraOn && visionExercise && session.phase === "active" ? ` • Live ${liveReps}` : ""}
           </div>
 
           {/* BIG LOG SET button */}
@@ -619,10 +623,7 @@ function PlanLiveCoachPage() {
                 session.phase === "active"
                   ? "0 12px 30px -14px oklch(0.62 0.22 40 / 0.65)"
                   : "none",
-              border:
-                session.phase === "active"
-                  ? "none"
-                  : "1px solid oklch(0.30 0.01 270)",
+              border: session.phase === "active" ? "none" : "1px solid oklch(0.30 0.01 270)",
             }}
           >
             <span className="text-stencil text-base tracking-[0.2em]">LOG SET</span>
@@ -633,9 +634,7 @@ function PlanLiveCoachPage() {
             <ControlBtn
               icon={SkipForward}
               label={session.phase === "rest" ? "SKIP REST" : "SKIP"}
-              onClick={
-                session.phase === "rest" ? handleSkipRest : handleFinishSet
-              }
+              onClick={session.phase === "rest" ? handleSkipRest : handleFinishSet}
             />
             <ControlBtn
               icon={paused ? Play : Pause}
@@ -669,7 +668,8 @@ function StartScreen({
       <div
         className="w-20 h-20 rounded-full flex items-center justify-center"
         style={{
-          background: "linear-gradient(180deg, oklch(0.78 0.18 55 / 0.2), oklch(0.62 0.22 40 / 0.1))",
+          background:
+            "linear-gradient(180deg, oklch(0.78 0.18 55 / 0.2), oklch(0.62 0.22 40 / 0.1))",
           border: "1px solid oklch(0.62 0.22 40 / 0.5)",
         }}
       >
@@ -720,10 +720,7 @@ function PhasePill({ phase, paused }: { phase: SessionState["phase"]; paused: bo
   const m = map[phase] ?? map.idle;
   return (
     <div className="flex items-center gap-2">
-      <div
-        className="w-2 h-2 rounded-full animate-pulse"
-        style={{ background: m.color }}
-      />
+      <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: m.color }} />
       <div className="text-stencil text-[10px]" style={{ color: m.color }}>
         {paused ? "PAUSED" : m.label}
       </div>
@@ -776,14 +773,18 @@ function ActiveSetCard({
       onClick={onFinish}
       className="rounded-2xl py-10 text-center w-full transition active:scale-[0.99]"
       style={{
-        background: "linear-gradient(180deg, oklch(0.20 0.06 145 / 0.4), oklch(0.14 0.02 145 / 0.2))",
+        background:
+          "linear-gradient(180deg, oklch(0.20 0.06 145 / 0.4), oklch(0.14 0.02 145 / 0.2))",
         border: "1px solid oklch(0.65 0.20 145 / 0.5)",
       }}
     >
       <div className="text-stencil text-[10px]" style={{ color: "oklch(0.75 0.18 145)" }}>
         SET IN PROGRESS · TAP WHEN DONE
       </div>
-      <div className="text-display leading-none mt-3" style={{ fontSize: "clamp(40px, 12vw, 64px)" }}>
+      <div
+        className="text-display leading-none mt-3"
+        style={{ fontSize: "clamp(40px, 12vw, 64px)" }}
+      >
         {exercise.reps}
       </div>
       <div className="text-mono text-[11px] text-muted-foreground mt-2">REPS TARGET</div>

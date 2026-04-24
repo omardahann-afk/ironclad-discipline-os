@@ -36,7 +36,11 @@ export function parseRestSeconds(rest: string): number {
   return 60;
 }
 
-export function parseRepTarget(reps: string): { kind: "count" | "time" | "amrap"; value: number; raw: string } {
+export function parseRepTarget(reps: string): {
+  kind: "count" | "time" | "amrap";
+  value: number;
+  raw: string;
+} {
   if (!reps) return { kind: "count", value: 10, raw: "10" };
   const s = reps.toLowerCase().trim();
   if (s.includes("amrap") || s.includes("max")) return { kind: "amrap", value: 0, raw: reps };
@@ -52,15 +56,11 @@ export function parseRepTarget(reps: string): { kind: "count" | "time" | "amrap"
 
 // ---- CUE LIBRARY ----
 
-const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
 // Short, calm, controlled. 1 short line. No paragraphs. No fluff.
 export const cues = {
-  workoutStart: (_planTitle: string) => [
-    "Lock in.",
-    "Time to work.",
-    "Phones down.",
-  ],
+  workoutStart: (_planTitle: string) => ["Lock in.", "Time to work.", "Phones down."],
 
   exerciseIntro: (ex: Exercise) => [
     `${ex.name}. ${ex.sets} sets.`,
@@ -101,11 +101,7 @@ export const cues = {
   // END OF SET — fired when user taps LOG SET / NEXT.
   setEnd: () => ["Logged. Next.", "Set down.", "Done. Recover."],
 
-  restStart: (seconds: number) => [
-    `Rest ${seconds}.`,
-    `Down ${seconds}.`,
-    `${seconds} seconds.`,
-  ],
+  restStart: (seconds: number) => [`Rest ${seconds}.`, `Down ${seconds}.`, `${seconds} seconds.`],
 
   restMid: () => ["Stay loose.", "Breathe.", "Reset."],
 
@@ -113,11 +109,7 @@ export const cues = {
 
   restEnd: () => ["Back to work.", "Stand up.", "Go again."],
 
-  exerciseDone: (ex: Exercise) => [
-    `${ex.name}. Done.`,
-    `Move on.`,
-    `Closed. Next.`,
-  ],
+  exerciseDone: (ex: Exercise) => [`${ex.name}. Done.`, `Move on.`, `Closed. Next.`],
 
   workoutEnd: () => ["Session closed.", "Done. Log it.", "Out."],
 
