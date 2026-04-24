@@ -35,6 +35,7 @@ export function CameraView({
   onToggle,
   onVisionEvent,
   onError: onErrorProp,
+  floating = false,
 }: {
   active: boolean;
   setupHint?: string;
@@ -43,6 +44,8 @@ export function CameraView({
   onVisionEvent?: (e: VisionEvent) => void;
   /** Fired when camera fails — parent can auto-disable to keep session running. */
   onError?: (message: string) => void;
+  /** Render as a small floating box (top-right ~25%) instead of a full card. */
+  floating?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
