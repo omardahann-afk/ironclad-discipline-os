@@ -379,8 +379,13 @@ function PlanLiveCoachPage() {
   };
 
   const handleFinishSet = () => {
+    const reps = lastVisionRepsRef.current || liveReps || null;
     sayRef.current(pickCue("setEnd"), true);
-    reportRef.current.logSet(lastVisionRepsRef.current || undefined);
+    reportRef.current.logSet(reps ?? undefined);
+    if (reps != null) setLastSetRepsState(reps);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate?.(15); } catch { /* ignore */ }
+    }
     setTimeout(() => dispatch({ type: "FINISH_SET" }), 800);
   };
 
