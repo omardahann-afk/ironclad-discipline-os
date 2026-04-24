@@ -120,12 +120,9 @@ function FoodDiary() {
 
       <div className="mt-6">
         <div className="text-stencil text-[10px] tracking-[0.25em]" style={{ color: "var(--color-ember)" }}>
-          FOOD DIARY
+          FUEL
         </div>
-        <h1 className="text-display text-3xl mt-1.5 leading-tight">Today's Fuel</h1>
-        <p className="text-mono text-[12px] text-muted-foreground mt-2">
-          Log what you eat. Notes optional. Calories optional.
-        </p>
+        <h1 className="text-display text-3xl mt-1.5 leading-tight">Today</h1>
       </div>
 
       {/* Today total */}
@@ -261,7 +258,7 @@ function FoodDiary() {
               <button
                 onClick={() => removeEntry(e.id)}
                 aria-label="Delete"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground active:scale-95"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground active:scale-90 transition-transform duration-75"
                 style={{ background: "oklch(0.18 0.008 270)" }}
               >
                 <Trash2 size={14} />
