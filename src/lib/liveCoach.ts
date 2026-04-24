@@ -54,79 +54,78 @@ export function parseRepTarget(reps: string): { kind: "count" | "time" | "amrap"
 
 const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
+// Short, calm, controlled. 1 short line. No paragraphs. No fluff.
 export const cues = {
-  workoutStart: (planTitle: string) => [
-    `Live coach engaged. ${planTitle}. Lock in.`,
-    `IRONCLAD on the line. Phones down. Time to work.`,
-    `Session live. No excuses today. Let's move.`,
+  workoutStart: (_planTitle: string) => [
+    "Lock in.",
+    "Time to work.",
+    "Phones down.",
   ],
 
-  exerciseIntro: (ex: Exercise) => {
-    const target = `${ex.sets} sets of ${ex.reps}`;
-    return [
-      `Up next: ${ex.name}. ${target}.`,
-      `${ex.name}. ${ex.sets} sets. Don't waste reps.`,
-      `Setting up ${ex.name}. ${target}. Get tight.`,
-    ];
-  },
+  exerciseIntro: (ex: Exercise) => [
+    `${ex.name}. ${ex.sets} sets.`,
+    `Up next. ${ex.name}.`,
+    `${ex.name}. Get tight.`,
+  ],
 
   preset: (setNum: number, totalSets: number) => [
-    `Set ${setNum} of ${totalSets}. Ready.`,
-    `Set ${setNum}. Take your stance.`,
-    `Brace up. Set ${setNum} incoming.`,
+    `Set ${setNum} of ${totalSets}.`,
+    `Set ${setNum}. Brace.`,
+    `Stance ready.`,
   ],
 
   countdown: (seconds: number) => `${seconds}.`,
 
-  goCue: () => [
-    "Go. Start the set.",
-    "Begin. Control every rep.",
-    "Move. Stay tight.",
-    "Lift. Own the bar.",
-  ],
+  goCue: () => ["Go.", "Begin.", "Move.", "Lift."],
 
+  // DURING / MID-SET — cycled by the screen.
   midSet: () => [
-    "Control the rep.",
+    "Control it.",
+    "Lower slower.",
     "Stay tight.",
-    "Don't rush it.",
-    "Breathe through it.",
-    "Form first.",
-    "Drive through the floor.",
+    "Don't rush.",
+    "Keep going.",
+    "Breathe.",
+    "Drive.",
     "Squeeze.",
+    "Good. Again.",
   ],
 
   repsLeft: (n: number) => {
-    if (n === 1) return "Last one. Make it clean.";
-    if (n === 2) return "Two reps left. Don't break.";
-    if (n === 3) return "Three more. Finish strong.";
-    return `${n} reps left.`;
+    if (n === 1) return "One more.";
+    if (n === 2) return "Two left.";
+    if (n === 3) return "Three left.";
+    return `${n} left.`;
   },
 
-  setEnd: () => ["Rack it. Good work.", "Set down. Reset.", "Done. Recover."],
+  // END OF SET — fired when user taps LOG SET / NEXT.
+  setEnd: () => ["Logged. Next.", "Set down.", "Done. Recover."],
 
   restStart: (seconds: number) => [
-    `Rest. ${seconds} seconds. Breathe.`,
-    `Recover. ${seconds} on the clock.`,
-    `Down. ${seconds} seconds. Stay sharp.`,
+    `Rest ${seconds}.`,
+    `Down ${seconds}.`,
+    `${seconds} seconds.`,
   ],
 
-  restMid: () => ["Stay loose.", "Breathe deep.", "Eyes on the next set."],
+  restMid: () => ["Stay loose.", "Breathe.", "Reset."],
 
-  restWarn: (seconds: number) => `${seconds} seconds. Get ready.`,
+  restWarn: (seconds: number) => `${seconds} seconds.`,
 
-  restEnd: () => ["Rest over. Back to work.", "Time. Stand up.", "Reset. Go again."],
+  restEnd: () => ["Back to work.", "Stand up.", "Go again."],
 
   exerciseDone: (ex: Exercise) => [
-    `${ex.name}. Done. Move on.`,
-    `${ex.name} closed. No celebration.`,
-    `Exercise complete. Stay in it.`,
+    `${ex.name}. Done.`,
+    `Move on.`,
+    `Closed. Next.`,
   ],
 
-  workoutEnd: () => [
-    "Session complete. You showed up. That's the line.",
-    "Done. Log it. Eat. Sleep. Tomorrow we go again.",
-    "Workout closed. Discipline held. Out.",
-  ],
+  workoutEnd: () => ["Session closed.", "Done. Log it.", "Out."],
+
+  // BAD FORM — short, surgical.
+  badForm: () => ["Too fast.", "Fix depth.", "Tighten up.", "Slower."],
+
+  // AFTER LOG SET (no rest configured)
+  afterLog: () => ["Logged. Next.", "Logged.", "Banked. Move."],
 };
 
 export function pickCue(category: keyof typeof cues, ...args: unknown[]): string {
