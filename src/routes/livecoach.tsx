@@ -605,7 +605,7 @@ function PlanLiveCoachPage() {
           <button
             onClick={handleFinishSet}
             disabled={session.phase !== "active"}
-            className="w-full rounded-2xl py-5 text-center transition active:scale-[0.97] disabled:opacity-40"
+            className="w-full rounded-2xl py-5 text-center transition-transform duration-75 active:scale-[0.97] disabled:opacity-40"
             style={{
               background:
                 session.phase === "active"
