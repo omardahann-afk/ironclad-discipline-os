@@ -805,7 +805,7 @@ function ControlBtn({
     <button
       onClick={onClick}
       disabled={disabled}
-      className="flex flex-col items-center gap-1 py-3 rounded-xl transition active:scale-95 disabled:opacity-40"
+      className="flex flex-col items-center gap-1 py-3 rounded-xl transition-transform duration-75 active:scale-90 disabled:opacity-40"
       style={{
         background: accent ? "oklch(0.62 0.22 40 / 0.25)" : "oklch(0.17 0.008 270)",
         border: `1px solid ${accent ? "oklch(0.62 0.22 40 / 0.5)" : "oklch(0.28 0.01 270)"}`,
