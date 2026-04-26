@@ -427,7 +427,10 @@ function PlanLiveCoachPage() {
     sayRef.current(pickCue("setEnd"), true);
   };
 
-  const handleSkipRest = () => {
+  // Keep ref in sync so the timed-exercise auto-finish can call latest version.
+  useEffect(() => {
+    finishSetRef.current = handleFinishSet;
+  });
     dispatch({ type: "SKIP_REST" });
   };
 
