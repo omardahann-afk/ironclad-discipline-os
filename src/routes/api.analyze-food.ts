@@ -192,21 +192,40 @@ export const Route = createFileRoute("/api/analyze-food")({
             }
           } catch (e) {
             console.error("[analyze-food] gateway fetch failed", e);
+            // Try Groq fallback before giving up.
+            const groqResult = await tryGroqFood(body, !!imageDataUrl);
+            if (groqResult) {
+              return new Response(JSON.stringify({ result: groqResult, fallback: false, provider: "groq" }), {
+                status: 200,
+                headers: { "Content-Type": "application/json", ...CORS },
+              });
+            }
             return new Response(JSON.stringify({ result: FALLBACK, fallback: true }), {
               status: 200,
               headers: { "Content-Type": "application/json", ...CORS },
             });
           }
 
+          // If Lovable AI is rate-limited / out of credits / errored, try Groq.
+          if ((aiRes.status === 429 || aiRes.status === 402 || !aiRes.ok) && groqEnabled()) {
+            const groqResult = await tryGroqFood(body, !!imageDataUrl);
+            if (groqResult) {
+              return new Response(JSON.stringify({ result: groqResult, fallback: false, provider: "groq" }), {
+                status: 200,
+                headers: { "Content-Type": "application/json", ...CORS },
+              });
+            }
+          }
+
           if (aiRes.status === 429) {
             return new Response(
-              JSON.stringify({ error: "Rate limited. Wait and retry.", rateLimited: true }),
+              JSON.stringify({ error: "Coach offline. Try again later.", rateLimited: true }),
               { status: 429, headers: { "Content-Type": "application/json", ...CORS } }
             );
           }
           if (aiRes.status === 402) {
             return new Response(
-              JSON.stringify({ error: "AI credits exhausted.", paymentRequired: true }),
+              JSON.stringify({ error: "Coach offline. Try again later.", paymentRequired: true }),
               { status: 402, headers: { "Content-Type": "application/json", ...CORS } }
             );
           }
@@ -228,35 +247,8 @@ export const Route = createFileRoute("/api/analyze-food")({
             }>;
           } | null;
 
-          const choice = data?.choices?.[0]?.message;
-          const toolCall = choice?.tool_calls?.find(
-            (tc) => tc.function?.name === "emit_nutrition_estimate"
-          );
-
-          let result: typeof FALLBACK = FALLBACK;
-          let fallback = true;
-          if (toolCall?.function?.arguments) {
-            try {
-              const parsedResult = JSON.parse(toolCall.function.arguments);
-              // Sanitize confidence
-              if (!["high", "medium", "low"].includes(parsedResult.confidence)) {
-                parsedResult.confidence = "medium";
-              }
-              if (typeof parsedResult.clarifying_question !== "string") {
-                parsedResult.clarifying_question = "";
-              }
-              // Only show clarifying question if confidence is low
-              if (parsedResult.confidence !== "low") {
-                parsedResult.clarifying_question = "";
-              }
-              result = parsedResult;
-              fallback = false;
-            } catch (e) {
-              console.error("[analyze-food] parse error", e);
-            }
-          }
-
-          return new Response(JSON.stringify({ result, fallback }), {
+          const result = parseFoodToolResult(data);
+          return new Response(JSON.stringify({ result: result ?? FALLBACK, fallback: !result }), {
             status: 200,
             headers: { "Content-Type": "application/json", ...CORS },
           });
