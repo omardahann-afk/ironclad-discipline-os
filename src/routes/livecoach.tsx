@@ -230,6 +230,17 @@ function PlanLiveCoachPage() {
     lastVisionRepsRef.current = 0;
   }, [session.exerciseIndex, session.setIndex, session.phase]);
 
+  // For timed exercises (plank etc.) increment liveReps as elapsed seconds.
+  useEffect(() => {
+    if (session.phase !== "active" || paused || !currentExercise) return;
+    const target = parseRepTarget(currentExercise.reps);
+    if (target.kind !== "time") return;
+    const id = window.setInterval(() => {
+      setLiveReps((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [session.phase, paused, currentExercise]);
+
   // Track when a new exercise becomes active so the report builder can capture it.
   useEffect(() => {
     if (!currentExercise) return;
