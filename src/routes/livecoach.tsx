@@ -938,7 +938,9 @@ function ActiveSetCard({
       >
         {exercise.reps}
       </div>
-      <div className="text-mono text-[11px] text-muted-foreground mt-2">REPS TARGET</div>
+      <div className="text-mono text-[11px] text-muted-foreground mt-2">
+        {parseRepTarget(exercise.reps).kind === "time" ? "HOLD" : "REPS"}
+      </div>
     </button>
   );
 }
