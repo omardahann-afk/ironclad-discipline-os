@@ -230,13 +230,25 @@ function PlanLiveCoachPage() {
     lastVisionRepsRef.current = 0;
   }, [session.exerciseIndex, session.setIndex, session.phase]);
 
-  // For timed exercises (plank etc.) increment liveReps as elapsed seconds.
+  // For timed exercises (plank etc.) tick a live counter once per second.
+  // We store *elapsed* seconds in liveReps and render *remaining* in the UI.
+  // When elapsed >= target, auto-finish the set so the user never has to guess.
+  const finishSetRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (session.phase !== "active" || paused || !currentExercise) return;
     const target = parseRepTarget(currentExercise.reps);
     if (target.kind !== "time") return;
     const id = window.setInterval(() => {
-      setLiveReps((s) => s + 1);
+      setLiveReps((s) => {
+        const next = s + 1;
+        if (next >= target.value) {
+          window.clearInterval(id);
+          // Defer finish to after this render tick.
+          setTimeout(() => finishSetRef.current(), 0);
+          return target.value;
+        }
+        return next;
+      });
     }, 1000);
     return () => window.clearInterval(id);
   }, [session.phase, paused, currentExercise]);
@@ -414,6 +426,11 @@ function PlanLiveCoachPage() {
     // Voice cue fires after the state flip so it doesn't gate the UI.
     sayRef.current(pickCue("setEnd"), true);
   };
+
+  // Keep ref in sync so the timed-exercise auto-finish can call latest version.
+  useEffect(() => {
+    finishSetRef.current = handleFinishSet;
+  });
 
   const handleSkipRest = () => {
     dispatch({ type: "SKIP_REST" });
@@ -615,6 +632,53 @@ function PlanLiveCoachPage() {
               {session.presetSecondsRemaining}
             </div>
           )}
+          {/* Big live countdown for timed exercises (plank, wall sit, etc.) */}
+          {session.phase === "active" && repTarget?.kind === "time" && (
+            <div className="mt-4 flex flex-col items-center">
+              <div
+                className="text-display tabular-nums leading-none"
+                style={{
+                  fontSize: "clamp(64px, 18vw, 112px)",
+                  color:
+                    Math.max(0, repTarget.value - liveReps) <= 3
+                      ? "oklch(0.78 0.20 30)"
+                      : "var(--color-ember)",
+                }}
+              >
+                {formatTime(Math.max(0, repTarget.value - liveReps))}
+              </div>
+              <div className="text-stencil text-[10px] tracking-[0.25em] text-muted-foreground mt-1">
+                HOLD
+              </div>
+            </div>
+          )}
+          {/* Big live rep count for count exercises */}
+          {session.phase === "active" && repTarget?.kind === "count" && (
+            <div className="mt-4 flex flex-col items-center">
+              <div
+                className="text-display tabular-nums leading-none"
+                style={{
+                  fontSize: "clamp(64px, 18vw, 112px)",
+                  color:
+                    liveReps >= repTarget.value
+                      ? "oklch(0.74 0.16 150)"
+                      : "var(--color-foreground)",
+                }}
+              >
+                {liveReps}
+                <span
+                  className="text-mono"
+                  style={{ fontSize: "0.4em", color: "var(--color-muted-foreground)" }}
+                >
+                  {" / "}
+                  {repTarget.value}
+                </span>
+              </div>
+              <div className="text-stencil text-[10px] tracking-[0.25em] text-muted-foreground mt-1">
+                REPS
+              </div>
+            </div>
+          )}
           {session.phase === "done" && (
             <button
               onClick={handleEnd}
@@ -648,11 +712,11 @@ function PlanLiveCoachPage() {
             />
           ) : (
             <>
-              {/* Set summary line — reps/time aware */}
+              {/* Set summary line — reps/time aware. No "Target" word. */}
               <div className="text-mono text-[12px] text-muted-foreground text-center mb-2 tabular-nums">
                 Set {setNum}/{sets}
                 {repTarget?.kind === "time"
-                  ? ` • Time ${formatTime(liveReps)}/${formatTime(repTarget.value)}`
+                  ? ` • Time ${formatTime(Math.max(0, repTarget.value - liveReps))}`
                   : repTarget?.kind === "count"
                     ? ` • Reps ${liveReps}/${repTarget.value}`
                     : repTarget?.kind === "amrap"
@@ -874,7 +938,9 @@ function ActiveSetCard({
       >
         {exercise.reps}
       </div>
-      <div className="text-mono text-[11px] text-muted-foreground mt-2">REPS TARGET</div>
+      <div className="text-mono text-[11px] text-muted-foreground mt-2">
+        {parseRepTarget(exercise.reps).kind === "time" ? "HOLD" : "REPS"}
+      </div>
     </button>
   );
 }
