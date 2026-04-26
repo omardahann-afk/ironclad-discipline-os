@@ -415,27 +415,47 @@ export function ManualLiveCoach() {
               </div>
               <div className="text-display text-2xl leading-tight mt-1">{active.name}</div>
 
-              <div className="mt-3 flex items-center gap-4 flex-wrap">
-                {repsTargetNum != null && (
-                  <Stat
-                    label="REPS"
-                    value={
-                      cameraOn && visionExercise
-                        ? `${liveReps}/${repsTargetNum}`
-                        : String(repsTargetNum)
-                    }
-                  />
-                )}
-                {setsTargetNum != null && (
-                  <Stat label="SETS" value={`${completedSets}/${setsTargetNum}`} />
-                )}
-                {restNum != null && <Stat label="REST" value={`${restNum}s`} />}
-                {repsTargetNum == null && setsTargetNum == null && restNum == null && (
-                  <div className="text-mono text-[11px] text-muted-foreground">
-                    Open mode · no targets set
-                  </div>
-                )}
+              {/* Set X/Y • Reps R/T (or Time) */}
+              <div className="text-mono text-[12px] text-muted-foreground mt-2 tabular-nums">
+                Set {completedSets + 1}{setsTargetNum != null ? `/${setsTargetNum}` : ""}
+                {active.type === "plank"
+                  ? ` • Time ${formatMS(liveReps)}${repsTargetNum != null ? `/${formatMS(repsTargetNum)}` : ""}`
+                  : ` • Reps ${liveReps}${repsTargetNum != null ? `/${repsTargetNum}` : ""}`}
               </div>
+
+              {/* Manual ± rep adjust (hidden during plank/time) */}
+              {active.type !== "plank" && (
+                <div className="flex items-center justify-center gap-3 mt-3">
+                  <button
+                    onClick={() => adjustReps(-1)}
+                    className="w-11 h-11 rounded-full flex items-center justify-center transition-transform duration-75 active:scale-90"
+                    style={{
+                      background: "oklch(0.17 0.008 270)",
+                      border: "1px solid oklch(0.30 0.01 270)",
+                    }}
+                    aria-label="Subtract rep"
+                  >
+                    <Minus size={18} />
+                  </button>
+                  <div
+                    className="text-display tabular-nums leading-none"
+                    style={{ fontSize: "32px", minWidth: "3ch", textAlign: "center" }}
+                  >
+                    {liveReps}
+                  </div>
+                  <button
+                    onClick={() => adjustReps(1)}
+                    className="w-11 h-11 rounded-full flex items-center justify-center transition-transform duration-75 active:scale-90"
+                    style={{
+                      background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                      color: "oklch(0.13 0.005 270)",
+                    }}
+                    aria-label="Add rep"
+                  >
+                    <Plus size={18} />
+                  </button>
+                </div>
+              )}
 
               {cameraOn && visionExercise && (
                 <div className="text-mono text-[10px] mt-3" style={{ color: "var(--color-ember)" }}>
@@ -454,31 +474,40 @@ export function ManualLiveCoach() {
               onRest={setRestSec}
             />
 
-            {/* Action buttons */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={handleLogSet}
-                className="rounded-xl py-4 text-center active:scale-[0.99] transition"
-                style={{
-                  background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-                  color: "oklch(0.13 0.005 270)",
-                  boxShadow: "0 10px 24px -12px oklch(0.62 0.22 40 / 0.6)",
-                }}
-              >
-                <span className="text-stencil text-[11px] tracking-wider">LOG SET</span>
-              </button>
-              <button
-                onClick={() => setShowSwitch(true)}
-                className="rounded-xl py-4 text-center flex items-center justify-center gap-2 active:scale-[0.99] transition"
-                style={{
-                  background: "oklch(0.17 0.008 270)",
-                  border: "1px solid oklch(0.32 0.01 270)",
-                }}
-              >
-                <Repeat size={14} />
-                <span className="text-stencil text-[11px]">SWITCH</span>
-              </button>
-            </div>
+            {/* Rest panel OR Action buttons */}
+            {restRemaining > 0 ? (
+              <ManualRestPanel
+                seconds={restRemaining}
+                onSkip={handleSkipRest}
+                onAdd={handleAddRest}
+                onNext={handleNextSet}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={handleLogSet}
+                  className="rounded-xl py-4 text-center transition-transform duration-75 active:scale-[0.97]"
+                  style={{
+                    background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                    color: "oklch(0.13 0.005 270)",
+                    boxShadow: "0 10px 24px -12px oklch(0.62 0.22 40 / 0.6)",
+                  }}
+                >
+                  <span className="text-stencil text-[11px] tracking-wider">LOG SET</span>
+                </button>
+                <button
+                  onClick={() => setShowSwitch(true)}
+                  className="rounded-xl py-4 text-center flex items-center justify-center gap-2 transition-transform duration-75 active:scale-[0.97]"
+                  style={{
+                    background: "oklch(0.17 0.008 270)",
+                    border: "1px solid oklch(0.32 0.01 270)",
+                  }}
+                >
+                  <Repeat size={14} />
+                  <span className="text-stencil text-[11px]">SWITCH</span>
+                </button>
+              </div>
+            )}
           </>
         )}
 
