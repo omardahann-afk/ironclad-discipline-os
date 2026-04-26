@@ -276,9 +276,9 @@ function Chat() {
       if (data?.reply) {
         replyText = data.reply as string;
         plan = (data.plan as WorkoutPlan) || null;
-        if (data.rateLimited) warnMsg = "Rate limited — wait a moment, then retry.";
-        else if (data.paymentRequired) warnMsg = "AI credits exhausted — top up workspace usage.";
-        else if (data.fallback) warnMsg = "Working offline — limited reply.";
+        if (data.rateLimited) warnMsg = "Coach offline. Continue training.";
+        else if (data.paymentRequired) warnMsg = "Coach offline. Continue training.";
+        else if (data.fallback) warnMsg = "Coach offline. Continue training.";
       } else {
         replyText = "Signal dropped. Stay locked in — tap retry when ready.";
         warnMsg = "Network hiccup. Tap retry.";
