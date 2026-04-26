@@ -431,6 +431,8 @@ function PlanLiveCoachPage() {
   useEffect(() => {
     finishSetRef.current = handleFinishSet;
   });
+
+  const handleSkipRest = () => {
     dispatch({ type: "SKIP_REST" });
   };
 
