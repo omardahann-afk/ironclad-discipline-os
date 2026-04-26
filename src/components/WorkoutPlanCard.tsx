@@ -154,8 +154,8 @@ function ExerciseRow({ exercise }: { exercise: Exercise }) {
         body: JSON.stringify({ exercise: exercise.name }),
       });
       const data = await res.json().catch(() => null);
-      if (res.status === 429) setImgError("Rate limited. Try again.");
-      else if (res.status === 402) setImgError("AI credits exhausted.");
+      if (res.status === 429) setImgError("Coach offline.");
+      else if (res.status === 402) setImgError("Coach offline.");
       else if (!res.ok || !data?.image) setImgError("Image unavailable.");
       else setImgUrl(data.image);
     } catch {
