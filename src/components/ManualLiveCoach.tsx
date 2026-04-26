@@ -154,6 +154,32 @@ export function ManualLiveCoach() {
     return () => window.clearInterval(id);
   }, [active, paused, muted]);
 
+  // Rest timer countdown (1Hz). When it hits 0, voice "back to work".
+  useEffect(() => {
+    if (restRemaining <= 0 || paused) return;
+    const id = window.setInterval(() => {
+      setRestRemaining((s) => {
+        const next = s - 1;
+        if (next <= 0) {
+          sayRef.current("Back to work.", true);
+          return 0;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [restRemaining, paused]);
+
+  // Time-based exercises (plank): increment liveReps as elapsed seconds during active set.
+  useEffect(() => {
+    if (!active || paused || restRemaining > 0) return;
+    if (active.type !== "plank") return;
+    const id = window.setInterval(() => {
+      setLiveReps((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [active, paused, restRemaining]);
+
   // Vision-driven coaching
   const handleVisionEvent = (e: VisionEvent) => {
     if (e.qualityOk) reportRef.current.markVisionUsed();
