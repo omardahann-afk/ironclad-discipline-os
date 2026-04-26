@@ -147,11 +147,11 @@ export function FoodPhotoCapture({
         body: JSON.stringify({ imageDataUrl: dataUrl, context }),
       });
       if (res.status === 429) {
-        toast.error("AI is busy. Try again in a moment.");
+        toast.error("Coach offline. Continue training.");
         return;
       }
       if (res.status === 402) {
-        toast.error("AI credits exhausted. Add credits in Settings → Workspace.");
+        toast.error("Coach offline. Continue training.");
         return;
       }
       const json = (await res.json().catch(() => null)) as {
