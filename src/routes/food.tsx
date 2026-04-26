@@ -97,11 +97,11 @@ function FoodDiary() {
         body: JSON.stringify({ text: name.trim(), context }),
       });
       if (res.status === 429) {
-        toast.error("AI is busy. Try again soon.");
+        toast.error("Coach offline. Continue training.");
         return;
       }
       if (res.status === 402) {
-        toast.error("AI credits exhausted.");
+        toast.error("Coach offline. Continue training.");
         return;
       }
       const json = (await res.json().catch(() => null)) as {
