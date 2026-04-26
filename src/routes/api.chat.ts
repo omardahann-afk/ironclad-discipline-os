@@ -828,6 +828,17 @@ export const Route = createFileRoute("/api/chat")({
             }
           } catch (fetchErr) {
             console.error("AI gateway fetch failed", fetchErr);
+            // Try Groq fallback before giving up.
+            if (groqEnabled()) {
+              const groqData = await groqChat(body as Parameters<typeof groqChat>[0]);
+              const reply = groqData?.choices?.[0]?.message?.content?.trim();
+              if (reply) {
+                return new Response(JSON.stringify({ reply, provider: "groq" }), {
+                  status: 200,
+                  headers: { "Content-Type": "application/json", ...CORS },
+                });
+              }
+            }
             const fallbackPayload: Record<string, unknown> = {
               reply: FALLBACKS[tone],
               fallback: true,
