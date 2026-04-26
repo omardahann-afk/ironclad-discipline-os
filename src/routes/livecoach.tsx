@@ -230,13 +230,25 @@ function PlanLiveCoachPage() {
     lastVisionRepsRef.current = 0;
   }, [session.exerciseIndex, session.setIndex, session.phase]);
 
-  // For timed exercises (plank etc.) increment liveReps as elapsed seconds.
+  // For timed exercises (plank etc.) tick a live counter once per second.
+  // We store *elapsed* seconds in liveReps and render *remaining* in the UI.
+  // When elapsed >= target, auto-finish the set so the user never has to guess.
+  const finishSetRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (session.phase !== "active" || paused || !currentExercise) return;
     const target = parseRepTarget(currentExercise.reps);
     if (target.kind !== "time") return;
     const id = window.setInterval(() => {
-      setLiveReps((s) => s + 1);
+      setLiveReps((s) => {
+        const next = s + 1;
+        if (next >= target.value) {
+          window.clearInterval(id);
+          // Defer finish to after this render tick.
+          setTimeout(() => finishSetRef.current(), 0);
+          return target.value;
+        }
+        return next;
+      });
     }, 1000);
     return () => window.clearInterval(id);
   }, [session.phase, paused, currentExercise]);
