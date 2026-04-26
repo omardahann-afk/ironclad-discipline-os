@@ -619,7 +619,7 @@ function PlanLiveCoachPage() {
         </div>
       </main>
 
-      {/* BOTTOM: Set summary + LOG SET + small controls */}
+      {/* BOTTOM: rep counter + LOG SET (active) OR rest timer (rest) */}
       {session.phase !== "done" && (
         <footer
           className="px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3"
@@ -628,53 +628,98 @@ function PlanLiveCoachPage() {
             background: "oklch(0.12 0.005 270)",
           }}
         >
-          {/* "Set 2/4 • Target 10 • Last 9" */}
-          <div className="text-mono text-[11px] text-muted-foreground text-center mb-2 tabular-nums">
-            Set {setNum}/{sets}
-            {repTarget?.raw ? ` • Target ${repTarget.raw}` : ""}
-            {lastSetReps != null ? ` • Last ${lastSetReps}` : ""}
-            {cameraOn && visionExercise && session.phase === "active" ? ` • Live ${liveReps}` : ""}
-          </div>
-
-          {/* BIG LOG SET button */}
-          <button
-            onClick={handleFinishSet}
-            disabled={session.phase !== "active"}
-            className="w-full rounded-2xl py-5 text-center transition-transform duration-75 active:scale-[0.97] disabled:opacity-40"
-            style={{
-              background:
-                session.phase === "active"
-                  ? "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))"
-                  : "oklch(0.18 0.008 270)",
-              color:
-                session.phase === "active"
-                  ? "oklch(0.13 0.005 270)"
-                  : "var(--color-muted-foreground)",
-              boxShadow:
-                session.phase === "active"
-                  ? "0 12px 30px -14px oklch(0.62 0.22 40 / 0.65)"
-                  : "none",
-              border: session.phase === "active" ? "none" : "1px solid oklch(0.30 0.01 270)",
-            }}
-          >
-            <span className="text-stencil text-base tracking-[0.2em]">LOG SET</span>
-          </button>
-
-          {/* Small controls: Skip / Pause / End */}
-          <div className="grid grid-cols-3 gap-2 mt-2.5">
-            <ControlBtn
-              icon={SkipForward}
-              label={session.phase === "rest" ? "SKIP REST" : "SKIP"}
-              onClick={session.phase === "rest" ? handleSkipRest : handleFinishSet}
+          {session.phase === "rest" ? (
+            <RestPanel
+              seconds={session.restSecondsRemaining}
+              onSkip={handleSkipRest}
+              onAdd={handleAddRest}
+              onNext={handleNextSet}
             />
-            <ControlBtn
-              icon={paused ? Play : Pause}
-              label={paused ? "RESUME" : "PAUSE"}
-              onClick={togglePause}
-              accent={paused}
-            />
-            <ControlBtn icon={X} label="END" onClick={handleEnd} />
-          </div>
+          ) : (
+            <>
+              {/* Set summary line — reps/time aware */}
+              <div className="text-mono text-[12px] text-muted-foreground text-center mb-2 tabular-nums">
+                Set {setNum}/{sets}
+                {repTarget?.kind === "time"
+                  ? ` • Time ${formatTime(liveReps)}/${formatTime(repTarget.value)}`
+                  : repTarget?.kind === "count"
+                    ? ` • Reps ${liveReps}/${repTarget.value}`
+                    : repTarget?.kind === "amrap"
+                      ? ` • Reps ${liveReps} (AMRAP)`
+                      : ""}
+                {lastSetReps != null ? ` • Last ${lastSetReps}` : ""}
+              </div>
+
+              {/* Manual rep adjust — only shown for count-based active sets */}
+              {session.phase === "active" && repTarget?.kind !== "time" && (
+                <div className="flex items-center justify-center gap-3 mb-2.5">
+                  <button
+                    onClick={() => adjustReps(-1)}
+                    className="w-11 h-11 rounded-full flex items-center justify-center transition-transform duration-75 active:scale-90"
+                    style={{
+                      background: "oklch(0.17 0.008 270)",
+                      border: "1px solid oklch(0.30 0.01 270)",
+                    }}
+                    aria-label="Subtract rep"
+                  >
+                    <Minus size={18} />
+                  </button>
+                  <div
+                    className="text-display tabular-nums leading-none"
+                    style={{ fontSize: "32px", minWidth: "3ch", textAlign: "center" }}
+                  >
+                    {liveReps}
+                  </div>
+                  <button
+                    onClick={() => adjustReps(1)}
+                    className="w-11 h-11 rounded-full flex items-center justify-center transition-transform duration-75 active:scale-90"
+                    style={{
+                      background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                      color: "oklch(0.13 0.005 270)",
+                    }}
+                    aria-label="Add rep"
+                  >
+                    <Plus size={18} />
+                  </button>
+                </div>
+              )}
+
+              {/* BIG LOG SET button */}
+              <button
+                onClick={handleFinishSet}
+                disabled={session.phase !== "active"}
+                className="w-full rounded-2xl py-5 text-center transition-transform duration-75 active:scale-[0.97] disabled:opacity-40"
+                style={{
+                  background:
+                    session.phase === "active"
+                      ? "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))"
+                      : "oklch(0.18 0.008 270)",
+                  color:
+                    session.phase === "active"
+                      ? "oklch(0.13 0.005 270)"
+                      : "var(--color-muted-foreground)",
+                  boxShadow:
+                    session.phase === "active"
+                      ? "0 12px 30px -14px oklch(0.62 0.22 40 / 0.65)"
+                      : "none",
+                  border: session.phase === "active" ? "none" : "1px solid oklch(0.30 0.01 270)",
+                }}
+              >
+                <span className="text-stencil text-base tracking-[0.2em]">LOG SET</span>
+              </button>
+
+              {/* Pause / End */}
+              <div className="grid grid-cols-2 gap-2 mt-2.5">
+                <ControlBtn
+                  icon={paused ? Play : Pause}
+                  label={paused ? "RESUME" : "PAUSE"}
+                  onClick={togglePause}
+                  accent={paused}
+                />
+                <ControlBtn icon={X} label="END" onClick={handleEnd} />
+              </div>
+            </>
+          )}
         </footer>
       )}
     </div>
