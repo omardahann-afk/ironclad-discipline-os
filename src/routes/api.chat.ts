@@ -839,22 +839,44 @@ export const Route = createFileRoute("/api/chat")({
             });
           }
 
-          if (aiRes.status === 429) {
-            return new Response(
-              JSON.stringify({
-                reply: "Coach offline. Continue training.",
-                fallback: true,
-                rateLimited: true,
-              }),
-              { status: 200, headers: { "Content-Type": "application/json", ...CORS } }
-            );
+          // If Lovable AI is rate-limited or out of credits, try Groq fallback.
+          const shouldTryGroq =
+            (aiRes.status === 429 || aiRes.status === 402 || !aiRes.ok) && groqEnabled();
+          if (shouldTryGroq) {
+            const groqData = await groqChat(body as Parameters<typeof groqChat>[0]);
+            if (groqData?.choices?.[0]?.message) {
+              // Re-use the same downstream parser by swapping `data` below.
+              // Build a synthetic `aiRes` is overkill — just jump to data handling.
+              const data = groqData;
+              const choice = data.choices?.[0]?.message;
+              let plan: unknown = null;
+              const toolCall = choice?.tool_calls?.find(
+                (tc) => tc.function?.name === "emit_workout_plan"
+              );
+              if (toolCall?.function?.arguments) {
+                try {
+                  plan = JSON.parse(toolCall.function.arguments);
+                } catch {
+                  /* ignore */
+                }
+              }
+              const reply = choice?.content?.trim() || FALLBACKS[tone];
+              const payload: Record<string, unknown> = { reply, provider: "groq" };
+              if (plan) payload.plan = plan;
+              return new Response(JSON.stringify(payload), {
+                status: 200,
+                headers: { "Content-Type": "application/json", ...CORS },
+              });
+            }
           }
-          if (aiRes.status === 402) {
+
+          if (aiRes.status === 429 || aiRes.status === 402) {
             return new Response(
               JSON.stringify({
-                reply: "Coach offline. Continue training.",
+                reply: "Coach offline. Try again later.",
                 fallback: true,
-                paymentRequired: true,
+                rateLimited: aiRes.status === 429,
+                paymentRequired: aiRes.status === 402,
               }),
               { status: 200, headers: { "Content-Type": "application/json", ...CORS } }
             );
