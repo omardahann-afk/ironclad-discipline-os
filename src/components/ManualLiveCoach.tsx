@@ -299,12 +299,15 @@ export function ManualLiveCoach() {
   const handleLogSet = () => {
     if (!active) return;
     const setNum = completedSets + 1;
-    const reps = lastVisionRepsRef.current || undefined;
+    const reps = lastVisionRepsRef.current || liveReps || undefined;
     setCompletedSets((c) => c + 1);
     reportRef.current.logSet(reps);
     setLiveReps(0);
     lastVisionRepsRef.current = 0;
     sayRef.current(pickCue("setEnd"), true);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate?.(12); } catch { /* ignore */ }
+    }
     recordAction({
       type: "logged_set",
       label: `Logged set ${setNum} · ${active.name}${reps ? ` · ${reps} reps` : ""}`,
@@ -318,10 +321,33 @@ export function ManualLiveCoach() {
       softenEscalation(45);
       toast.success(rewardForCategory("training"), { duration: 2200 });
     }
-    if (restNum) {
-      setTimeout(() => {
-        sayRef.current(`Rest. ${restNum} seconds. Breathe.`);
-      }, 1200);
+    // Auto-start rest timer (default 60s if user didn't set one).
+    const rest = restNum ?? 60;
+    setRestRemaining(rest);
+  };
+
+  const handleSkipRest = () => {
+    setRestRemaining(0);
+    sayRef.current("Skipped. Go.", true);
+  };
+
+  const handleAddRest = () => {
+    setRestRemaining((s) => Math.min(600, (s || 0) + 30));
+  };
+
+  const handleNextSet = () => {
+    setRestRemaining(0);
+    sayRef.current("Next set. Brace.", true);
+  };
+
+  const adjustReps = (delta: number) => {
+    setLiveReps((r) => {
+      const next = Math.max(0, Math.min(999, r + delta));
+      lastVisionRepsRef.current = next;
+      return next;
+    });
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate?.(6); } catch { /* ignore */ }
     }
   };
 
