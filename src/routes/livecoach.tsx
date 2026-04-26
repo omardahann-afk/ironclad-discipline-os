@@ -442,6 +442,8 @@ function PlanLiveCoachPage() {
   });
 
   const handleSkipRest = () => {
+    // Ends the rest countdown but stays in rest phase.
+    // User must still tap NEXT SET to begin the next set — no rushed jumps.
     dispatch({ type: "SKIP_REST" });
   };
 
@@ -450,7 +452,8 @@ function PlanLiveCoachPage() {
   };
 
   const handleNextSet = () => {
-    // Skip rest entirely and jump to preset for the next set.
+    // User-confirmed advance: end rest and start the next set's preset.
+    stopSpeaking();
     dispatch({ type: "SKIP_REST" });
     dispatch({ type: "START_PRESET" });
   };
