@@ -398,13 +398,35 @@ function PlanLiveCoachPage() {
         /* ignore */
       }
     }
-    dispatch({ type: "FINISH_SET" });
+    const restSec = currentExercise ? parseRestSeconds(currentExercise.rest) : 60;
+    dispatch({ type: "FINISH_SET", restSeconds: restSec });
     // Voice cue fires after the state flip so it doesn't gate the UI.
     sayRef.current(pickCue("setEnd"), true);
   };
 
   const handleSkipRest = () => {
     dispatch({ type: "SKIP_REST" });
+  };
+
+  const handleAddRest = () => {
+    dispatch({ type: "ADD_REST", seconds: 30 });
+  };
+
+  const handleNextSet = () => {
+    // Skip rest entirely and jump to preset for the next set.
+    dispatch({ type: "SKIP_REST" });
+    dispatch({ type: "START_PRESET" });
+  };
+
+  const adjustReps = (delta: number) => {
+    setLiveReps((r) => {
+      const next = Math.max(0, Math.min(999, r + delta));
+      lastVisionRepsRef.current = next;
+      return next;
+    });
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate?.(6); } catch { /* ignore */ }
+    }
   };
 
   const togglePause = () => {
