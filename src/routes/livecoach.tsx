@@ -62,10 +62,11 @@ type Action =
   | { type: "TICK" }
   | { type: "START_PRESET" }
   | { type: "START_SET" }
-  | { type: "FINISH_SET" }
+  | { type: "FINISH_SET"; restSeconds: number }
   | { type: "NEXT_EXERCISE" }
   | { type: "FINISH_WORKOUT" }
   | { type: "SKIP_REST" }
+  | { type: "ADD_REST"; seconds: number }
   | { type: "RESET_FOR_DAY"; day: WorkoutDay };
 
 const PRESET_COUNTDOWN = 4; // 3-2-1-Go
@@ -91,10 +92,20 @@ function reducer(state: SessionState, action: Action): SessionState {
       if (isLast) {
         return { ...state, phase: "transition" };
       }
-      return { ...state, phase: "rest", setIndex: state.setIndex + 1 };
+      return {
+        ...state,
+        phase: "rest",
+        setIndex: state.setIndex + 1,
+        restSecondsRemaining: action.restSeconds,
+      };
     }
     case "SKIP_REST":
       return { ...state, restSecondsRemaining: 0 };
+    case "ADD_REST":
+      return {
+        ...state,
+        restSecondsRemaining: Math.min(600, state.restSecondsRemaining + action.seconds),
+      };
     case "NEXT_EXERCISE":
       return {
         ...state,
