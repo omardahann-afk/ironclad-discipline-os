@@ -93,11 +93,14 @@ function reducer(state: SessionState, action: Action): SessionState {
       if (isLast) {
         return { ...state, phase: "transition" };
       }
+      // Enforce a short minimum rest buffer so the flow never feels rushed.
+      const MIN_REST = 3;
+      const rest = Math.max(MIN_REST, action.restSeconds || 0);
       return {
         ...state,
         phase: "rest",
         setIndex: state.setIndex + 1,
-        restSecondsRemaining: action.restSeconds,
+        restSecondsRemaining: rest,
       };
     }
     case "SKIP_REST":
@@ -350,15 +353,20 @@ function PlanLiveCoachPage() {
     }
   }, [session.phase, session.presetSecondsRemaining]);
 
-  // Rest countdown cues + auto-advance
+  // Rest countdown cues — DO NOT auto-advance. User must tap Next Set.
+  const restEndAnnouncedRef = useRef(false);
   useEffect(() => {
-    if (session.phase !== "rest") return;
+    if (session.phase !== "rest") {
+      restEndAnnouncedRef.current = false;
+      return;
+    }
     const sec = session.restSecondsRemaining;
     if (sec === 10) sayRef.current(pickCue("restWarn", 10));
     if (sec === 3 || sec === 2 || sec === 1) sayRef.current(`${sec}.`);
-    if (sec === 0) {
+    if (sec === 0 && !restEndAnnouncedRef.current) {
+      restEndAnnouncedRef.current = true;
       sayRef.current(pickCue("restEnd"), true);
-      setTimeout(() => dispatch({ type: "START_PRESET" }), 1200);
+      // No auto-dispatch. Wait for the user to tap NEXT SET.
     }
   }, [session.phase, session.restSecondsRemaining]);
 
@@ -434,6 +442,8 @@ function PlanLiveCoachPage() {
   });
 
   const handleSkipRest = () => {
+    // Ends the rest countdown but stays in rest phase.
+    // User must still tap NEXT SET to begin the next set — no rushed jumps.
     dispatch({ type: "SKIP_REST" });
   };
 
@@ -442,7 +452,8 @@ function PlanLiveCoachPage() {
   };
 
   const handleNextSet = () => {
-    // Skip rest entirely and jump to preset for the next set.
+    // User-confirmed advance: end rest and start the next set's preset.
+    stopSpeaking();
     dispatch({ type: "SKIP_REST" });
     dispatch({ type: "START_PRESET" });
   };
@@ -638,23 +649,50 @@ function PlanLiveCoachPage() {
 
         {/* Centered voice feedback line — single line, fades on change */}
         <div className="h-full flex flex-col items-center justify-center px-6 text-center">
-          <div
-            key={voiceLine || phaseLabel}
-            className="text-display leading-tight transition-opacity duration-200 animate-in fade-in"
-            style={{
-              fontSize: "clamp(28px, 7vw, 44px)",
-              maxWidth: "32ch",
-              minHeight: "1.2em",
-            }}
-          >
-            {voiceLine || (session.phase === "active" ? "Go." : phaseLabel)}
-          </div>
-          {session.phase === "rest" && session.restSecondsRemaining > 0 && (
+          {session.phase === "rest" ? (
+            <>
+              <div
+                className="text-stencil text-[11px] tracking-[0.3em] mb-2"
+                style={{ color: "var(--color-ember)" }}
+              >
+                REST PHASE
+              </div>
+              <div
+                className="text-display tabular-nums leading-none"
+                style={{
+                  fontSize: "clamp(72px, 22vw, 128px)",
+                  color:
+                    session.restSecondsRemaining === 0
+                      ? "oklch(0.74 0.16 150)"
+                      : "var(--color-ember)",
+                }}
+              >
+                {session.restSecondsRemaining > 0
+                  ? formatTime(session.restSecondsRemaining)
+                  : "READY"}
+              </div>
+              <div className="text-mono text-[12px] text-muted-foreground mt-3 max-w-[28ch]">
+                {session.restSecondsRemaining > 0
+                  ? "Breathe. Reset. Tap NEXT SET when ready."
+                  : "Recovery complete. Tap NEXT SET to continue."}
+              </div>
+              {nextExercise && session.setIndex + 1 >= effectiveTotalSets && (
+                <div className="text-stencil text-[10px] text-muted-foreground mt-4 tracking-[0.2em]">
+                  UP NEXT · {nextExercise.name}
+                </div>
+              )}
+            </>
+          ) : (
             <div
-              className="text-display tabular-nums mt-4 opacity-90"
-              style={{ fontSize: "clamp(48px, 14vw, 72px)", color: "var(--color-ember)" }}
+              key={voiceLine || phaseLabel}
+              className="text-display leading-tight transition-opacity duration-200 animate-in fade-in"
+              style={{
+                fontSize: "clamp(28px, 7vw, 44px)",
+                maxWidth: "32ch",
+                minHeight: "1.2em",
+              }}
             >
-              {formatTime(session.restSecondsRemaining)}
+              {voiceLine || (session.phase === "active" ? "Go." : phaseLabel)}
             </div>
           )}
           {session.phase === "preset" && session.presetSecondsRemaining > 0 && (
@@ -1026,27 +1064,37 @@ function RestPanel({
   onAdd: () => void;
   onNext: () => void;
 }) {
+  const ready = seconds <= 0;
   return (
     <div>
-      <div className="text-stencil text-[10px] text-center text-muted-foreground mb-1">
-        REST
-      </div>
       <div
-        className="text-display tabular-nums leading-none text-center mb-3"
-        style={{ fontSize: "clamp(48px, 14vw, 64px)", color: "var(--color-ember)" }}
+        className="text-stencil text-[10px] text-center mb-2 tracking-[0.25em]"
+        style={{ color: ready ? "oklch(0.74 0.16 150)" : "var(--color-ember)" }}
       >
-        {formatTime(seconds)}
+        {ready ? "READY · TAP NEXT SET" : `RESTING · ${formatTime(seconds)}`}
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <button
+        onClick={onNext}
+        className="w-full rounded-2xl py-5 text-center transition-transform duration-75 active:scale-[0.97]"
+        style={{
+          background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+          color: "oklch(0.13 0.005 270)",
+          boxShadow: "0 12px 30px -14px oklch(0.62 0.22 40 / 0.65)",
+        }}
+      >
+        <span className="text-stencil text-base tracking-[0.2em]">NEXT SET</span>
+      </button>
+      <div className="grid grid-cols-2 gap-2 mt-2.5">
         <button
           onClick={onSkip}
-          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          disabled={ready}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95 disabled:opacity-40"
           style={{
             background: "oklch(0.17 0.008 270)",
             border: "1px solid oklch(0.30 0.01 270)",
           }}
         >
-          <span className="text-stencil text-[11px]">SKIP</span>
+          <span className="text-stencil text-[11px]">SKIP REST</span>
         </button>
         <button
           onClick={onAdd}
@@ -1057,16 +1105,6 @@ function RestPanel({
           }}
         >
           <span className="text-stencil text-[11px]">+30s</span>
-        </button>
-        <button
-          onClick={onNext}
-          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
-          style={{
-            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-            color: "oklch(0.13 0.005 270)",
-          }}
-        >
-          <span className="text-stencil text-[11px]">NEXT</span>
         </button>
       </div>
     </div>
