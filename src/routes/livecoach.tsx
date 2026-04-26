@@ -816,8 +816,9 @@ function PlanLiveCoachPage() {
                 <span className="text-stencil text-base tracking-[0.2em]">LOG SET</span>
               </button>
 
-              {/* Pause / End */}
-              <div className="grid grid-cols-2 gap-2 mt-2.5">
+              {/* Skip / Pause / End — always visible, evenly spaced. */}
+              <div className="grid grid-cols-3 gap-2 mt-2.5">
+                <ControlBtn icon={SkipForward} label="SKIP" onClick={handleSkip} />
                 <ControlBtn
                   icon={paused ? Play : Pause}
                   label={paused ? "RESUME" : "PAUSE"}
