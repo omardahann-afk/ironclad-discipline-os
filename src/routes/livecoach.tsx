@@ -615,6 +615,53 @@ function PlanLiveCoachPage() {
               {session.presetSecondsRemaining}
             </div>
           )}
+          {/* Big live countdown for timed exercises (plank, wall sit, etc.) */}
+          {session.phase === "active" && repTarget?.kind === "time" && (
+            <div className="mt-4 flex flex-col items-center">
+              <div
+                className="text-display tabular-nums leading-none"
+                style={{
+                  fontSize: "clamp(64px, 18vw, 112px)",
+                  color:
+                    Math.max(0, repTarget.value - liveReps) <= 3
+                      ? "oklch(0.78 0.20 30)"
+                      : "var(--color-ember)",
+                }}
+              >
+                {formatTime(Math.max(0, repTarget.value - liveReps))}
+              </div>
+              <div className="text-stencil text-[10px] tracking-[0.25em] text-muted-foreground mt-1">
+                HOLD
+              </div>
+            </div>
+          )}
+          {/* Big live rep count for count exercises */}
+          {session.phase === "active" && repTarget?.kind === "count" && (
+            <div className="mt-4 flex flex-col items-center">
+              <div
+                className="text-display tabular-nums leading-none"
+                style={{
+                  fontSize: "clamp(64px, 18vw, 112px)",
+                  color:
+                    liveReps >= repTarget.value
+                      ? "oklch(0.74 0.16 150)"
+                      : "var(--color-foreground)",
+                }}
+              >
+                {liveReps}
+                <span
+                  className="text-mono"
+                  style={{ fontSize: "0.4em", color: "var(--color-muted-foreground)" }}
+                >
+                  {" / "}
+                  {repTarget.value}
+                </span>
+              </div>
+              <div className="text-stencil text-[10px] tracking-[0.25em] text-muted-foreground mt-1">
+                REPS
+              </div>
+            </div>
+          )}
           {session.phase === "done" && (
             <button
               onClick={handleEnd}
