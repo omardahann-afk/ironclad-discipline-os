@@ -649,23 +649,50 @@ function PlanLiveCoachPage() {
 
         {/* Centered voice feedback line — single line, fades on change */}
         <div className="h-full flex flex-col items-center justify-center px-6 text-center">
-          <div
-            key={voiceLine || phaseLabel}
-            className="text-display leading-tight transition-opacity duration-200 animate-in fade-in"
-            style={{
-              fontSize: "clamp(28px, 7vw, 44px)",
-              maxWidth: "32ch",
-              minHeight: "1.2em",
-            }}
-          >
-            {voiceLine || (session.phase === "active" ? "Go." : phaseLabel)}
-          </div>
-          {session.phase === "rest" && session.restSecondsRemaining > 0 && (
+          {session.phase === "rest" ? (
+            <>
+              <div
+                className="text-stencil text-[11px] tracking-[0.3em] mb-2"
+                style={{ color: "var(--color-ember)" }}
+              >
+                REST PHASE
+              </div>
+              <div
+                className="text-display tabular-nums leading-none"
+                style={{
+                  fontSize: "clamp(72px, 22vw, 128px)",
+                  color:
+                    session.restSecondsRemaining === 0
+                      ? "oklch(0.74 0.16 150)"
+                      : "var(--color-ember)",
+                }}
+              >
+                {session.restSecondsRemaining > 0
+                  ? formatTime(session.restSecondsRemaining)
+                  : "READY"}
+              </div>
+              <div className="text-mono text-[12px] text-muted-foreground mt-3 max-w-[28ch]">
+                {session.restSecondsRemaining > 0
+                  ? "Breathe. Reset. Tap NEXT SET when ready."
+                  : "Recovery complete. Tap NEXT SET to continue."}
+              </div>
+              {nextExercise && session.setIndex + 1 >= effectiveTotalSets && (
+                <div className="text-stencil text-[10px] text-muted-foreground mt-4 tracking-[0.2em]">
+                  UP NEXT · {nextExercise.name}
+                </div>
+              )}
+            </>
+          ) : (
             <div
-              className="text-display tabular-nums mt-4 opacity-90"
-              style={{ fontSize: "clamp(48px, 14vw, 72px)", color: "var(--color-ember)" }}
+              key={voiceLine || phaseLabel}
+              className="text-display leading-tight transition-opacity duration-200 animate-in fade-in"
+              style={{
+                fontSize: "clamp(28px, 7vw, 44px)",
+                maxWidth: "32ch",
+                minHeight: "1.2em",
+              }}
             >
-              {formatTime(session.restSecondsRemaining)}
+              {voiceLine || (session.phase === "active" ? "Go." : phaseLabel)}
             </div>
           )}
           {session.phase === "preset" && session.presetSecondsRemaining > 0 && (
