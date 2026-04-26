@@ -337,7 +337,10 @@ export function ManualLiveCoach() {
     setRestRemaining(rest);
   };
 
-  const handleSkipRest = () => {
+  // Keep ref in sync so the plank auto-finish can call latest version.
+  useEffect(() => {
+    logSetRef.current = handleLogSet;
+  });
     setRestRemaining(0);
     sayRef.current("Skipped. Go.", true);
   };
