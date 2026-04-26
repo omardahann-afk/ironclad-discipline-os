@@ -695,11 +695,11 @@ function PlanLiveCoachPage() {
             />
           ) : (
             <>
-              {/* Set summary line — reps/time aware */}
+              {/* Set summary line — reps/time aware. No "Target" word. */}
               <div className="text-mono text-[12px] text-muted-foreground text-center mb-2 tabular-nums">
                 Set {setNum}/{sets}
                 {repTarget?.kind === "time"
-                  ? ` • Time ${formatTime(liveReps)}/${formatTime(repTarget.value)}`
+                  ? ` • Time ${formatTime(Math.max(0, repTarget.value - liveReps))}`
                   : repTarget?.kind === "count"
                     ? ` • Reps ${liveReps}/${repTarget.value}`
                     : repTarget?.kind === "amrap"
