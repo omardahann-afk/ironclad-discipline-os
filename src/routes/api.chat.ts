@@ -841,7 +841,7 @@ export const Route = createFileRoute("/api/chat")({
           if (aiRes.status === 429) {
             return new Response(
               JSON.stringify({
-                reply: "Too many incoming. Stand down 30 seconds, then report in.",
+                reply: "Coach offline. Continue training.",
                 fallback: true,
                 rateLimited: true,
               }),
@@ -851,7 +851,7 @@ export const Route = createFileRoute("/api/chat")({
           if (aiRes.status === 402) {
             return new Response(
               JSON.stringify({
-                reply: "AI credits exhausted. Top up the workspace to resume comms.",
+                reply: "Coach offline. Continue training.",
                 fallback: true,
                 paymentRequired: true,
               }),

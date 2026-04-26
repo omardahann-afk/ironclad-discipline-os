@@ -15,6 +15,8 @@ import {
   Mic,
   Repeat,
   Dumbbell,
+  Minus,
+  Plus,
 } from "lucide-react";
 import {
   ensureVoices,
@@ -112,6 +114,8 @@ export function ManualLiveCoach() {
 
   const [cameraOn, setCameraOn] = useState(false);
   const [liveReps, setLiveReps] = useState(0);
+  // Rest timer (seconds remaining). 0 = not resting.
+  const [restRemaining, setRestRemaining] = useState(0);
 
   // Report builder lives across the entire manual session.
   const reportRef = useRef<ReportBuilder>(createReportBuilder());
@@ -149,6 +153,32 @@ export function ManualLiveCoach() {
     }, 14000);
     return () => window.clearInterval(id);
   }, [active, paused, muted]);
+
+  // Rest timer countdown (1Hz). When it hits 0, voice "back to work".
+  useEffect(() => {
+    if (restRemaining <= 0 || paused) return;
+    const id = window.setInterval(() => {
+      setRestRemaining((s) => {
+        const next = s - 1;
+        if (next <= 0) {
+          sayRef.current("Back to work.", true);
+          return 0;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [restRemaining, paused]);
+
+  // Time-based exercises (plank): increment liveReps as elapsed seconds during active set.
+  useEffect(() => {
+    if (!active || paused || restRemaining > 0) return;
+    if (active.type !== "plank") return;
+    const id = window.setInterval(() => {
+      setLiveReps((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [active, paused, restRemaining]);
 
   // Vision-driven coaching
   const handleVisionEvent = (e: VisionEvent) => {
@@ -269,12 +299,15 @@ export function ManualLiveCoach() {
   const handleLogSet = () => {
     if (!active) return;
     const setNum = completedSets + 1;
-    const reps = lastVisionRepsRef.current || undefined;
+    const reps = lastVisionRepsRef.current || liveReps || undefined;
     setCompletedSets((c) => c + 1);
     reportRef.current.logSet(reps);
     setLiveReps(0);
     lastVisionRepsRef.current = 0;
     sayRef.current(pickCue("setEnd"), true);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate?.(12); } catch { /* ignore */ }
+    }
     recordAction({
       type: "logged_set",
       label: `Logged set ${setNum} · ${active.name}${reps ? ` · ${reps} reps` : ""}`,
@@ -288,10 +321,33 @@ export function ManualLiveCoach() {
       softenEscalation(45);
       toast.success(rewardForCategory("training"), { duration: 2200 });
     }
-    if (restNum) {
-      setTimeout(() => {
-        sayRef.current(`Rest. ${restNum} seconds. Breathe.`);
-      }, 1200);
+    // Auto-start rest timer (default 60s if user didn't set one).
+    const rest = restNum ?? 60;
+    setRestRemaining(rest);
+  };
+
+  const handleSkipRest = () => {
+    setRestRemaining(0);
+    sayRef.current("Skipped. Go.", true);
+  };
+
+  const handleAddRest = () => {
+    setRestRemaining((s) => Math.min(600, (s || 0) + 30));
+  };
+
+  const handleNextSet = () => {
+    setRestRemaining(0);
+    sayRef.current("Next set. Brace.", true);
+  };
+
+  const adjustReps = (delta: number) => {
+    setLiveReps((r) => {
+      const next = Math.max(0, Math.min(999, r + delta));
+      lastVisionRepsRef.current = next;
+      return next;
+    });
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate?.(6); } catch { /* ignore */ }
     }
   };
 
@@ -359,27 +415,47 @@ export function ManualLiveCoach() {
               </div>
               <div className="text-display text-2xl leading-tight mt-1">{active.name}</div>
 
-              <div className="mt-3 flex items-center gap-4 flex-wrap">
-                {repsTargetNum != null && (
-                  <Stat
-                    label="REPS"
-                    value={
-                      cameraOn && visionExercise
-                        ? `${liveReps}/${repsTargetNum}`
-                        : String(repsTargetNum)
-                    }
-                  />
-                )}
-                {setsTargetNum != null && (
-                  <Stat label="SETS" value={`${completedSets}/${setsTargetNum}`} />
-                )}
-                {restNum != null && <Stat label="REST" value={`${restNum}s`} />}
-                {repsTargetNum == null && setsTargetNum == null && restNum == null && (
-                  <div className="text-mono text-[11px] text-muted-foreground">
-                    Open mode · no targets set
-                  </div>
-                )}
+              {/* Set X/Y • Reps R/T (or Time) */}
+              <div className="text-mono text-[12px] text-muted-foreground mt-2 tabular-nums">
+                Set {completedSets + 1}{setsTargetNum != null ? `/${setsTargetNum}` : ""}
+                {active.type === "plank"
+                  ? ` • Time ${formatMS(liveReps)}${repsTargetNum != null ? `/${formatMS(repsTargetNum)}` : ""}`
+                  : ` • Reps ${liveReps}${repsTargetNum != null ? `/${repsTargetNum}` : ""}`}
               </div>
+
+              {/* Manual ± rep adjust (hidden during plank/time) */}
+              {active.type !== "plank" && (
+                <div className="flex items-center justify-center gap-3 mt-3">
+                  <button
+                    onClick={() => adjustReps(-1)}
+                    className="w-11 h-11 rounded-full flex items-center justify-center transition-transform duration-75 active:scale-90"
+                    style={{
+                      background: "oklch(0.17 0.008 270)",
+                      border: "1px solid oklch(0.30 0.01 270)",
+                    }}
+                    aria-label="Subtract rep"
+                  >
+                    <Minus size={18} />
+                  </button>
+                  <div
+                    className="text-display tabular-nums leading-none"
+                    style={{ fontSize: "32px", minWidth: "3ch", textAlign: "center" }}
+                  >
+                    {liveReps}
+                  </div>
+                  <button
+                    onClick={() => adjustReps(1)}
+                    className="w-11 h-11 rounded-full flex items-center justify-center transition-transform duration-75 active:scale-90"
+                    style={{
+                      background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                      color: "oklch(0.13 0.005 270)",
+                    }}
+                    aria-label="Add rep"
+                  >
+                    <Plus size={18} />
+                  </button>
+                </div>
+              )}
 
               {cameraOn && visionExercise && (
                 <div className="text-mono text-[10px] mt-3" style={{ color: "var(--color-ember)" }}>
@@ -398,31 +474,40 @@ export function ManualLiveCoach() {
               onRest={setRestSec}
             />
 
-            {/* Action buttons */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={handleLogSet}
-                className="rounded-xl py-4 text-center active:scale-[0.99] transition"
-                style={{
-                  background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-                  color: "oklch(0.13 0.005 270)",
-                  boxShadow: "0 10px 24px -12px oklch(0.62 0.22 40 / 0.6)",
-                }}
-              >
-                <span className="text-stencil text-[11px] tracking-wider">LOG SET</span>
-              </button>
-              <button
-                onClick={() => setShowSwitch(true)}
-                className="rounded-xl py-4 text-center flex items-center justify-center gap-2 active:scale-[0.99] transition"
-                style={{
-                  background: "oklch(0.17 0.008 270)",
-                  border: "1px solid oklch(0.32 0.01 270)",
-                }}
-              >
-                <Repeat size={14} />
-                <span className="text-stencil text-[11px]">SWITCH</span>
-              </button>
-            </div>
+            {/* Rest panel OR Action buttons */}
+            {restRemaining > 0 ? (
+              <ManualRestPanel
+                seconds={restRemaining}
+                onSkip={handleSkipRest}
+                onAdd={handleAddRest}
+                onNext={handleNextSet}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={handleLogSet}
+                  className="rounded-xl py-4 text-center transition-transform duration-75 active:scale-[0.97]"
+                  style={{
+                    background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                    color: "oklch(0.13 0.005 270)",
+                    boxShadow: "0 10px 24px -12px oklch(0.62 0.22 40 / 0.6)",
+                  }}
+                >
+                  <span className="text-stencil text-[11px] tracking-wider">LOG SET</span>
+                </button>
+                <button
+                  onClick={() => setShowSwitch(true)}
+                  className="rounded-xl py-4 text-center flex items-center justify-center gap-2 transition-transform duration-75 active:scale-[0.97]"
+                  style={{
+                    background: "oklch(0.17 0.008 270)",
+                    border: "1px solid oklch(0.32 0.01 270)",
+                  }}
+                >
+                  <Repeat size={14} />
+                  <span className="text-stencil text-[11px]">SWITCH</span>
+                </button>
+              </div>
+            )}
           </>
         )}
 
@@ -827,6 +912,76 @@ function SwitchSheet({
         </div>
 
         <div className="h-[max(env(safe-area-inset-bottom),8px)]" />
+      </div>
+    </div>
+  );
+}
+
+function formatMS(s: number): string {
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${r.toString().padStart(2, "0")}`;
+}
+
+function ManualRestPanel({
+  seconds,
+  onSkip,
+  onAdd,
+  onNext,
+}: {
+  seconds: number;
+  onSkip: () => void;
+  onAdd: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div
+      className="rounded-2xl p-4"
+      style={{
+        background: "oklch(0.14 0.006 270)",
+        border: "1px solid oklch(0.30 0.01 270)",
+      }}
+    >
+      <div className="text-stencil text-[10px] text-center text-muted-foreground mb-1">
+        REST
+      </div>
+      <div
+        className="text-display tabular-nums leading-none text-center mb-3"
+        style={{ fontSize: "clamp(48px, 14vw, 64px)", color: "var(--color-ember)" }}
+      >
+        {formatMS(seconds)}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          onClick={onSkip}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "oklch(0.17 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">SKIP</span>
+        </button>
+        <button
+          onClick={onAdd}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "oklch(0.17 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">+30s</span>
+        </button>
+        <button
+          onClick={onNext}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+            color: "oklch(0.13 0.005 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">NEXT</span>
+        </button>
       </div>
     </div>
   );

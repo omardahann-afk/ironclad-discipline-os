@@ -7,10 +7,12 @@ import {
   Play,
   X,
   ChevronLeft,
-  SkipForward,
+  
   Mic,
   Camera as CameraIcon,
   CameraOff,
+  Minus,
+  Plus,
 } from "lucide-react";
 import {
   ensureVoices,
@@ -60,10 +62,11 @@ type Action =
   | { type: "TICK" }
   | { type: "START_PRESET" }
   | { type: "START_SET" }
-  | { type: "FINISH_SET" }
+  | { type: "FINISH_SET"; restSeconds: number }
   | { type: "NEXT_EXERCISE" }
   | { type: "FINISH_WORKOUT" }
   | { type: "SKIP_REST" }
+  | { type: "ADD_REST"; seconds: number }
   | { type: "RESET_FOR_DAY"; day: WorkoutDay };
 
 const PRESET_COUNTDOWN = 4; // 3-2-1-Go
@@ -89,10 +92,20 @@ function reducer(state: SessionState, action: Action): SessionState {
       if (isLast) {
         return { ...state, phase: "transition" };
       }
-      return { ...state, phase: "rest", setIndex: state.setIndex + 1 };
+      return {
+        ...state,
+        phase: "rest",
+        setIndex: state.setIndex + 1,
+        restSecondsRemaining: action.restSeconds,
+      };
     }
     case "SKIP_REST":
       return { ...state, restSecondsRemaining: 0 };
+    case "ADD_REST":
+      return {
+        ...state,
+        restSecondsRemaining: Math.min(600, state.restSecondsRemaining + action.seconds),
+      };
     case "NEXT_EXERCISE":
       return {
         ...state,
@@ -216,6 +229,17 @@ function PlanLiveCoachPage() {
     setLiveReps(0);
     lastVisionRepsRef.current = 0;
   }, [session.exerciseIndex, session.setIndex, session.phase]);
+
+  // For timed exercises (plank etc.) increment liveReps as elapsed seconds.
+  useEffect(() => {
+    if (session.phase !== "active" || paused || !currentExercise) return;
+    const target = parseRepTarget(currentExercise.reps);
+    if (target.kind !== "time") return;
+    const id = window.setInterval(() => {
+      setLiveReps((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [session.phase, paused, currentExercise]);
 
   // Track when a new exercise becomes active so the report builder can capture it.
   useEffect(() => {
@@ -385,13 +409,35 @@ function PlanLiveCoachPage() {
         /* ignore */
       }
     }
-    dispatch({ type: "FINISH_SET" });
+    const restSec = currentExercise ? parseRestSeconds(currentExercise.rest) : 60;
+    dispatch({ type: "FINISH_SET", restSeconds: restSec });
     // Voice cue fires after the state flip so it doesn't gate the UI.
     sayRef.current(pickCue("setEnd"), true);
   };
 
   const handleSkipRest = () => {
     dispatch({ type: "SKIP_REST" });
+  };
+
+  const handleAddRest = () => {
+    dispatch({ type: "ADD_REST", seconds: 30 });
+  };
+
+  const handleNextSet = () => {
+    // Skip rest entirely and jump to preset for the next set.
+    dispatch({ type: "SKIP_REST" });
+    dispatch({ type: "START_PRESET" });
+  };
+
+  const adjustReps = (delta: number) => {
+    setLiveReps((r) => {
+      const next = Math.max(0, Math.min(999, r + delta));
+      lastVisionRepsRef.current = next;
+      return next;
+    });
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate?.(6); } catch { /* ignore */ }
+    }
   };
 
   const togglePause = () => {
@@ -584,7 +630,7 @@ function PlanLiveCoachPage() {
         </div>
       </main>
 
-      {/* BOTTOM: Set summary + LOG SET + small controls */}
+      {/* BOTTOM: rep counter + LOG SET (active) OR rest timer (rest) */}
       {session.phase !== "done" && (
         <footer
           className="px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3"
@@ -593,53 +639,98 @@ function PlanLiveCoachPage() {
             background: "oklch(0.12 0.005 270)",
           }}
         >
-          {/* "Set 2/4 • Target 10 • Last 9" */}
-          <div className="text-mono text-[11px] text-muted-foreground text-center mb-2 tabular-nums">
-            Set {setNum}/{sets}
-            {repTarget?.raw ? ` • Target ${repTarget.raw}` : ""}
-            {lastSetReps != null ? ` • Last ${lastSetReps}` : ""}
-            {cameraOn && visionExercise && session.phase === "active" ? ` • Live ${liveReps}` : ""}
-          </div>
-
-          {/* BIG LOG SET button */}
-          <button
-            onClick={handleFinishSet}
-            disabled={session.phase !== "active"}
-            className="w-full rounded-2xl py-5 text-center transition-transform duration-75 active:scale-[0.97] disabled:opacity-40"
-            style={{
-              background:
-                session.phase === "active"
-                  ? "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))"
-                  : "oklch(0.18 0.008 270)",
-              color:
-                session.phase === "active"
-                  ? "oklch(0.13 0.005 270)"
-                  : "var(--color-muted-foreground)",
-              boxShadow:
-                session.phase === "active"
-                  ? "0 12px 30px -14px oklch(0.62 0.22 40 / 0.65)"
-                  : "none",
-              border: session.phase === "active" ? "none" : "1px solid oklch(0.30 0.01 270)",
-            }}
-          >
-            <span className="text-stencil text-base tracking-[0.2em]">LOG SET</span>
-          </button>
-
-          {/* Small controls: Skip / Pause / End */}
-          <div className="grid grid-cols-3 gap-2 mt-2.5">
-            <ControlBtn
-              icon={SkipForward}
-              label={session.phase === "rest" ? "SKIP REST" : "SKIP"}
-              onClick={session.phase === "rest" ? handleSkipRest : handleFinishSet}
+          {session.phase === "rest" ? (
+            <RestPanel
+              seconds={session.restSecondsRemaining}
+              onSkip={handleSkipRest}
+              onAdd={handleAddRest}
+              onNext={handleNextSet}
             />
-            <ControlBtn
-              icon={paused ? Play : Pause}
-              label={paused ? "RESUME" : "PAUSE"}
-              onClick={togglePause}
-              accent={paused}
-            />
-            <ControlBtn icon={X} label="END" onClick={handleEnd} />
-          </div>
+          ) : (
+            <>
+              {/* Set summary line — reps/time aware */}
+              <div className="text-mono text-[12px] text-muted-foreground text-center mb-2 tabular-nums">
+                Set {setNum}/{sets}
+                {repTarget?.kind === "time"
+                  ? ` • Time ${formatTime(liveReps)}/${formatTime(repTarget.value)}`
+                  : repTarget?.kind === "count"
+                    ? ` • Reps ${liveReps}/${repTarget.value}`
+                    : repTarget?.kind === "amrap"
+                      ? ` • Reps ${liveReps} (AMRAP)`
+                      : ""}
+                {lastSetReps != null ? ` • Last ${lastSetReps}` : ""}
+              </div>
+
+              {/* Manual rep adjust — only shown for count-based active sets */}
+              {session.phase === "active" && repTarget?.kind !== "time" && (
+                <div className="flex items-center justify-center gap-3 mb-2.5">
+                  <button
+                    onClick={() => adjustReps(-1)}
+                    className="w-11 h-11 rounded-full flex items-center justify-center transition-transform duration-75 active:scale-90"
+                    style={{
+                      background: "oklch(0.17 0.008 270)",
+                      border: "1px solid oklch(0.30 0.01 270)",
+                    }}
+                    aria-label="Subtract rep"
+                  >
+                    <Minus size={18} />
+                  </button>
+                  <div
+                    className="text-display tabular-nums leading-none"
+                    style={{ fontSize: "32px", minWidth: "3ch", textAlign: "center" }}
+                  >
+                    {liveReps}
+                  </div>
+                  <button
+                    onClick={() => adjustReps(1)}
+                    className="w-11 h-11 rounded-full flex items-center justify-center transition-transform duration-75 active:scale-90"
+                    style={{
+                      background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+                      color: "oklch(0.13 0.005 270)",
+                    }}
+                    aria-label="Add rep"
+                  >
+                    <Plus size={18} />
+                  </button>
+                </div>
+              )}
+
+              {/* BIG LOG SET button */}
+              <button
+                onClick={handleFinishSet}
+                disabled={session.phase !== "active"}
+                className="w-full rounded-2xl py-5 text-center transition-transform duration-75 active:scale-[0.97] disabled:opacity-40"
+                style={{
+                  background:
+                    session.phase === "active"
+                      ? "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))"
+                      : "oklch(0.18 0.008 270)",
+                  color:
+                    session.phase === "active"
+                      ? "oklch(0.13 0.005 270)"
+                      : "var(--color-muted-foreground)",
+                  boxShadow:
+                    session.phase === "active"
+                      ? "0 12px 30px -14px oklch(0.62 0.22 40 / 0.65)"
+                      : "none",
+                  border: session.phase === "active" ? "none" : "1px solid oklch(0.30 0.01 270)",
+                }}
+              >
+                <span className="text-stencil text-base tracking-[0.2em]">LOG SET</span>
+              </button>
+
+              {/* Pause / End */}
+              <div className="grid grid-cols-2 gap-2 mt-2.5">
+                <ControlBtn
+                  icon={paused ? Play : Pause}
+                  label={paused ? "RESUME" : "PAUSE"}
+                  onClick={togglePause}
+                  accent={paused}
+                />
+                <ControlBtn icon={X} label="END" onClick={handleEnd} />
+              </div>
+            </>
+          )}
         </footer>
       )}
     </div>
@@ -822,4 +913,62 @@ function formatTime(s: number): string {
   const m = Math.floor(s / 60);
   const r = s % 60;
   return `${m}:${r.toString().padStart(2, "0")}`;
+}
+
+function RestPanel({
+  seconds,
+  onSkip,
+  onAdd,
+  onNext,
+}: {
+  seconds: number;
+  onSkip: () => void;
+  onAdd: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div>
+      <div className="text-stencil text-[10px] text-center text-muted-foreground mb-1">
+        REST
+      </div>
+      <div
+        className="text-display tabular-nums leading-none text-center mb-3"
+        style={{ fontSize: "clamp(48px, 14vw, 64px)", color: "var(--color-ember)" }}
+      >
+        {formatTime(seconds)}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          onClick={onSkip}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "oklch(0.17 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">SKIP</span>
+        </button>
+        <button
+          onClick={onAdd}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "oklch(0.17 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">+30s</span>
+        </button>
+        <button
+          onClick={onNext}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+            color: "oklch(0.13 0.005 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">NEXT</span>
+        </button>
+      </div>
+    </div>
+  );
 }

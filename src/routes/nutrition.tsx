@@ -49,12 +49,12 @@ function Nutrition() {
         body: JSON.stringify({ imageDataUrl: dataUrl }),
       });
       if (res.status === 429) {
-        toast.error("Rate limited. Wait a moment and retry.");
+        toast.error("Coach offline. Continue training.");
         setAnalyzing(false);
         return;
       }
       if (res.status === 402) {
-        toast.error("AI credits exhausted. Top up to keep scanning.");
+        toast.error("Coach offline. Continue training.");
         setAnalyzing(false);
         return;
       }
