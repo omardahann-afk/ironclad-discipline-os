@@ -263,3 +263,82 @@ export const Route = createFileRoute("/api/analyze-food")({
     },
   },
 });
+
+// ---- Helpers ----
+
+type FoodResult = {
+  name: string;
+  calories: number;
+  protein_g: number;
+  carbs_g: number;
+  fats_g: number;
+  items: Array<{ name: string; portion: string; calories: number }>;
+  confidence: "high" | "medium" | "low";
+  clarifying_question: string;
+  notes: string;
+};
+
+function parseFoodToolResult(
+  data: {
+    choices?: Array<{
+      message?: {
+        tool_calls?: Array<{ function?: { name?: string; arguments?: string } }>;
+        content?: string;
+      };
+    }>;
+  } | null
+): FoodResult | null {
+  const choice = data?.choices?.[0]?.message;
+  const toolCall = choice?.tool_calls?.find(
+    (tc) => tc.function?.name === "emit_nutrition_estimate"
+  );
+  if (toolCall?.function?.arguments) {
+    try {
+      const parsedResult = JSON.parse(toolCall.function.arguments);
+      if (!["high", "medium", "low"].includes(parsedResult.confidence)) {
+        parsedResult.confidence = "medium";
+      }
+      if (typeof parsedResult.clarifying_question !== "string") {
+        parsedResult.clarifying_question = "";
+      }
+      if (parsedResult.confidence !== "low") {
+        parsedResult.clarifying_question = "";
+      }
+      return parsedResult as FoodResult;
+    } catch (e) {
+      console.error("[analyze-food] parse error", e);
+    }
+  }
+  // Sometimes a model returns plain JSON in content instead of a tool call.
+  if (choice?.content) {
+    try {
+      const m = choice.content.match(/\{[\s\S]*\}/);
+      if (m) {
+        const parsed = JSON.parse(m[0]);
+        if (!["high", "medium", "low"].includes(parsed.confidence)) parsed.confidence = "medium";
+        if (typeof parsed.clarifying_question !== "string") parsed.clarifying_question = "";
+        if (parsed.confidence !== "low") parsed.clarifying_question = "";
+        return parsed as FoodResult;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return null;
+}
+
+async function tryGroqFood(
+  body: Record<string, unknown>,
+  isImageOnly: boolean
+): Promise<FoodResult | null> {
+  if (!groqEnabled()) return null;
+  // Groq llama models support tool calling, so we re-use the same tool spec.
+  const groqData = await groqChat(body as Parameters<typeof groqChat>[0]);
+  const result = parseFoodToolResult(groqData);
+  if (!result) return null;
+  // Photo-only requests through Groq lose the image — force lower confidence.
+  if (isImageOnly && result.confidence === "high") {
+    result.confidence = "medium";
+  }
+  return result;
+}
