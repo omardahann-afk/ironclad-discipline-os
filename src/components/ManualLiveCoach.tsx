@@ -15,6 +15,8 @@ import {
   Mic,
   Repeat,
   Dumbbell,
+  Minus,
+  Plus,
 } from "lucide-react";
 import {
   ensureVoices,
