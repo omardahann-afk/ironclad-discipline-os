@@ -13,6 +13,7 @@ import {
   CameraOff,
   Minus,
   Plus,
+  SkipForward,
 } from "lucide-react";
 import {
   ensureVoices,
@@ -446,6 +447,38 @@ function PlanLiveCoachPage() {
     dispatch({ type: "START_PRESET" });
   };
 
+  // SKIP — instantly advance. No confirmation.
+  // - In rest: skip rest and jump to next set's preset.
+  // - On final set: jump to next exercise (or finish if last).
+  // - Mid-set: drop the current set without logging and move on.
+  const handleSkip = () => {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try { navigator.vibrate?.(8); } catch { /* ignore */ }
+    }
+    stopSpeaking();
+    if (session.phase === "rest") {
+      dispatch({ type: "SKIP_REST" });
+      dispatch({ type: "START_PRESET" });
+      return;
+    }
+    if (!day) return;
+    const isLastSet = session.setIndex + 1 >= (currentExercise?.sets ?? session.totalSets);
+    const isLastExercise = session.exerciseIndex + 1 >= day.exercises.length;
+    if (isLastSet) {
+      if (isLastExercise) {
+        dispatch({ type: "FINISH_WORKOUT" });
+        sayRef.current(pickCue("workoutEnd"), true);
+      } else {
+        dispatch({ type: "NEXT_EXERCISE" });
+      }
+      return;
+    }
+    // Mid-exercise: skip this set, no rest, straight to next preset.
+    dispatch({ type: "FINISH_SET", restSeconds: 0 });
+    dispatch({ type: "SKIP_REST" });
+    dispatch({ type: "START_PRESET" });
+  };
+
   const adjustReps = (delta: number) => {
     setLiveReps((r) => {
       const next = Math.max(0, Math.min(999, r + delta));
@@ -783,8 +816,9 @@ function PlanLiveCoachPage() {
                 <span className="text-stencil text-base tracking-[0.2em]">LOG SET</span>
               </button>
 
-              {/* Pause / End */}
-              <div className="grid grid-cols-2 gap-2 mt-2.5">
+              {/* Skip / Pause / End — always visible, evenly spaced. */}
+              <div className="grid grid-cols-3 gap-2 mt-2.5">
+                <ControlBtn icon={SkipForward} label="SKIP" onClick={handleSkip} />
                 <ControlBtn
                   icon={paused ? Play : Pause}
                   label={paused ? "RESUME" : "PAUSE"}
