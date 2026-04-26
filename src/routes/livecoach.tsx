@@ -353,15 +353,20 @@ function PlanLiveCoachPage() {
     }
   }, [session.phase, session.presetSecondsRemaining]);
 
-  // Rest countdown cues + auto-advance
+  // Rest countdown cues — DO NOT auto-advance. User must tap Next Set.
+  const restEndAnnouncedRef = useRef(false);
   useEffect(() => {
-    if (session.phase !== "rest") return;
+    if (session.phase !== "rest") {
+      restEndAnnouncedRef.current = false;
+      return;
+    }
     const sec = session.restSecondsRemaining;
     if (sec === 10) sayRef.current(pickCue("restWarn", 10));
     if (sec === 3 || sec === 2 || sec === 1) sayRef.current(`${sec}.`);
-    if (sec === 0) {
+    if (sec === 0 && !restEndAnnouncedRef.current) {
+      restEndAnnouncedRef.current = true;
       sayRef.current(pickCue("restEnd"), true);
-      setTimeout(() => dispatch({ type: "START_PRESET" }), 1200);
+      // No auto-dispatch. Wait for the user to tap NEXT SET.
     }
   }, [session.phase, session.restSecondsRemaining]);
 
