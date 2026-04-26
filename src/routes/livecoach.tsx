@@ -11,6 +11,8 @@ import {
   Mic,
   Camera as CameraIcon,
   CameraOff,
+  Minus,
+  Plus,
 } from "lucide-react";
 import {
   ensureVoices,
