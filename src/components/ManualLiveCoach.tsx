@@ -114,6 +114,8 @@ export function ManualLiveCoach() {
 
   const [cameraOn, setCameraOn] = useState(false);
   const [liveReps, setLiveReps] = useState(0);
+  // Rest timer (seconds remaining). 0 = not resting.
+  const [restRemaining, setRestRemaining] = useState(0);
 
   // Report builder lives across the entire manual session.
   const reportRef = useRef<ReportBuilder>(createReportBuilder());
