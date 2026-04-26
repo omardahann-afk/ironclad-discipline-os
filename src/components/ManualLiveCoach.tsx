@@ -431,13 +431,38 @@ export function ManualLiveCoach() {
               </div>
               <div className="text-display text-2xl leading-tight mt-1">{active.name}</div>
 
-              {/* Set X/Y • Reps R/T (or Time) */}
+              {/* Set X/Y • Reps R/T (or Time remaining for plank) */}
               <div className="text-mono text-[12px] text-muted-foreground mt-2 tabular-nums">
                 Set {completedSets + 1}{setsTargetNum != null ? `/${setsTargetNum}` : ""}
                 {active.type === "plank"
-                  ? ` • Time ${formatMS(liveReps)}${repsTargetNum != null ? `/${formatMS(repsTargetNum)}` : ""}`
+                  ? repsTargetNum != null
+                    ? ` • Time ${formatMS(Math.max(0, repsTargetNum - liveReps))}`
+                    : ` • Time ${formatMS(liveReps)}`
                   : ` • Reps ${liveReps}${repsTargetNum != null ? `/${repsTargetNum}` : ""}`}
               </div>
+
+              {/* Big visible counter — countdown timer for plank, rep count otherwise */}
+              {restRemaining === 0 && active.type === "plank" && (
+                <div className="flex flex-col items-center mt-4">
+                  <div
+                    className="text-display tabular-nums leading-none"
+                    style={{
+                      fontSize: "clamp(56px, 16vw, 96px)",
+                      color:
+                        repsTargetNum != null && Math.max(0, repsTargetNum - liveReps) <= 3
+                          ? "oklch(0.78 0.20 30)"
+                          : "var(--color-ember)",
+                    }}
+                  >
+                    {repsTargetNum != null
+                      ? formatMS(Math.max(0, repsTargetNum - liveReps))
+                      : formatMS(liveReps)}
+                  </div>
+                  <div className="text-stencil text-[10px] tracking-[0.25em] text-muted-foreground mt-1">
+                    HOLD
+                  </div>
+                </div>
+              )}
 
               {/* Manual ± rep adjust (hidden during plank/time) */}
               {active.type !== "plank" && (
@@ -455,9 +480,18 @@ export function ManualLiveCoach() {
                   </button>
                   <div
                     className="text-display tabular-nums leading-none"
-                    style={{ fontSize: "32px", minWidth: "3ch", textAlign: "center" }}
+                    style={{ fontSize: "48px", minWidth: "3ch", textAlign: "center" }}
                   >
                     {liveReps}
+                    {repsTargetNum != null && (
+                      <span
+                        className="text-mono"
+                        style={{ fontSize: "0.4em", color: "var(--color-muted-foreground)" }}
+                      >
+                        {" / "}
+                        {repsTargetNum}
+                      </span>
+                    )}
                   </div>
                   <button
                     onClick={() => adjustReps(1)}
