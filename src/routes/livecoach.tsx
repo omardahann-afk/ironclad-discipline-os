@@ -1064,27 +1064,37 @@ function RestPanel({
   onAdd: () => void;
   onNext: () => void;
 }) {
+  const ready = seconds <= 0;
   return (
     <div>
-      <div className="text-stencil text-[10px] text-center text-muted-foreground mb-1">
-        REST
-      </div>
       <div
-        className="text-display tabular-nums leading-none text-center mb-3"
-        style={{ fontSize: "clamp(48px, 14vw, 64px)", color: "var(--color-ember)" }}
+        className="text-stencil text-[10px] text-center mb-2 tracking-[0.25em]"
+        style={{ color: ready ? "oklch(0.74 0.16 150)" : "var(--color-ember)" }}
       >
-        {formatTime(seconds)}
+        {ready ? "READY · TAP NEXT SET" : `RESTING · ${formatTime(seconds)}`}
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <button
+        onClick={onNext}
+        className="w-full rounded-2xl py-5 text-center transition-transform duration-75 active:scale-[0.97]"
+        style={{
+          background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+          color: "oklch(0.13 0.005 270)",
+          boxShadow: "0 12px 30px -14px oklch(0.62 0.22 40 / 0.65)",
+        }}
+      >
+        <span className="text-stencil text-base tracking-[0.2em]">NEXT SET</span>
+      </button>
+      <div className="grid grid-cols-2 gap-2 mt-2.5">
         <button
           onClick={onSkip}
-          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          disabled={ready}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95 disabled:opacity-40"
           style={{
             background: "oklch(0.17 0.008 270)",
             border: "1px solid oklch(0.30 0.01 270)",
           }}
         >
-          <span className="text-stencil text-[11px]">SKIP</span>
+          <span className="text-stencil text-[11px]">SKIP REST</span>
         </button>
         <button
           onClick={onAdd}
@@ -1095,16 +1105,6 @@ function RestPanel({
           }}
         >
           <span className="text-stencil text-[11px]">+30s</span>
-        </button>
-        <button
-          onClick={onNext}
-          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
-          style={{
-            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
-            color: "oklch(0.13 0.005 270)",
-          }}
-        >
-          <span className="text-stencil text-[11px]">NEXT</span>
         </button>
       </div>
     </div>
