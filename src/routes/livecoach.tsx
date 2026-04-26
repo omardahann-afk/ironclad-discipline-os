@@ -903,3 +903,61 @@ function formatTime(s: number): string {
   const r = s % 60;
   return `${m}:${r.toString().padStart(2, "0")}`;
 }
+
+function RestPanel({
+  seconds,
+  onSkip,
+  onAdd,
+  onNext,
+}: {
+  seconds: number;
+  onSkip: () => void;
+  onAdd: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div>
+      <div className="text-stencil text-[10px] text-center text-muted-foreground mb-1">
+        REST
+      </div>
+      <div
+        className="text-display tabular-nums leading-none text-center mb-3"
+        style={{ fontSize: "clamp(48px, 14vw, 64px)", color: "var(--color-ember)" }}
+      >
+        {formatTime(seconds)}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          onClick={onSkip}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "oklch(0.17 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">SKIP</span>
+        </button>
+        <button
+          onClick={onAdd}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "oklch(0.17 0.008 270)",
+            border: "1px solid oklch(0.30 0.01 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">+30s</span>
+        </button>
+        <button
+          onClick={onNext}
+          className="rounded-xl py-3.5 transition-transform duration-75 active:scale-95"
+          style={{
+            background: "linear-gradient(180deg, oklch(0.78 0.18 55), oklch(0.62 0.22 40))",
+            color: "oklch(0.13 0.005 270)",
+          }}
+        >
+          <span className="text-stencil text-[11px]">NEXT</span>
+        </button>
+      </div>
+    </div>
+  );
+}
