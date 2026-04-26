@@ -93,11 +93,14 @@ function reducer(state: SessionState, action: Action): SessionState {
       if (isLast) {
         return { ...state, phase: "transition" };
       }
+      // Enforce a short minimum rest buffer so the flow never feels rushed.
+      const MIN_REST = 3;
+      const rest = Math.max(MIN_REST, action.restSeconds || 0);
       return {
         ...state,
         phase: "rest",
         setIndex: state.setIndex + 1,
-        restSecondsRemaining: action.restSeconds,
+        restSecondsRemaining: rest,
       };
     }
     case "SKIP_REST":
