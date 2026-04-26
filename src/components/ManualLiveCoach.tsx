@@ -170,15 +170,26 @@ export function ManualLiveCoach() {
     return () => window.clearInterval(id);
   }, [restRemaining, paused]);
 
-  // Time-based exercises (plank): increment liveReps as elapsed seconds during active set.
+  // Time-based exercises (plank): tick elapsed seconds while active.
+  // When elapsed >= target, auto-finish so the user never has to guess.
+  const logSetRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (!active || paused || restRemaining > 0) return;
     if (active.type !== "plank") return;
+    const target = clampInt(targetReps, 1, 3600); // target hold in seconds
     const id = window.setInterval(() => {
-      setLiveReps((s) => s + 1);
+      setLiveReps((s) => {
+        const next = s + 1;
+        if (target != null && next >= target) {
+          window.clearInterval(id);
+          setTimeout(() => logSetRef.current(), 0);
+          return target;
+        }
+        return next;
+      });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [active, paused, restRemaining]);
+  }, [active, paused, restRemaining, targetReps]);
 
   // Vision-driven coaching
   const handleVisionEvent = (e: VisionEvent) => {
