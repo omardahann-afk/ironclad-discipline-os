@@ -341,6 +341,8 @@ export function ManualLiveCoach() {
   useEffect(() => {
     logSetRef.current = handleLogSet;
   });
+
+  const handleSkipRest = () => {
     setRestRemaining(0);
     sayRef.current("Skipped. Go.", true);
   };
