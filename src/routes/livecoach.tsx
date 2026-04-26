@@ -7,7 +7,7 @@ import {
   Play,
   X,
   ChevronLeft,
-  SkipForward,
+  
   Mic,
   Camera as CameraIcon,
   CameraOff,
