@@ -13,6 +13,7 @@ import {
   CameraOff,
   Minus,
   Plus,
+  SkipForward,
 } from "lucide-react";
 import {
   ensureVoices,
