@@ -478,6 +478,8 @@ function PlanLiveCoachPage() {
     dispatch({ type: "SKIP_REST" });
     dispatch({ type: "START_PRESET" });
   };
+
+  const adjustReps = (delta: number) => {
     setLiveReps((r) => {
       const next = Math.max(0, Math.min(999, r + delta));
       lastVisionRepsRef.current = next;
