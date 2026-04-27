@@ -190,9 +190,10 @@ export function LiveModeChooser() {
         >
           <div className="flex items-center justify-between">
             <div
-              className="text-stencil text-[9px] tracking-[0.2em] text-muted-foreground"
+              className="text-stencil text-[9px] tracking-[0.2em]"
+              style={{ color: "var(--color-ember)" }}
             >
-              FREE FLOW
+              NO CAMERA
             </div>
             <Hand size={11} className="text-muted-foreground" />
           </div>
@@ -210,12 +211,24 @@ export function LiveModeChooser() {
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-display text-[20px] leading-[1.1]">
-                Manual Live Mode
+                Manual AI Train
+              </div>
+              <div
+                className="text-stencil text-[10px] tracking-[0.18em] mt-1"
+                style={{ color: "oklch(0.78 0.05 60)" }}
+              >
+                LOG + AI GUIDANCE
               </div>
               <div className="text-mono text-[11px] text-muted-foreground mt-1.5 leading-relaxed">
-                You call the exercises. IRONCLAD coaches each movement and logs the session.
+                You log each set. AI tracks reps, runs the rest timer, and coaches you between sets.
               </div>
             </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <SecondaryPill label="REP COUNTER" />
+            <SecondaryPill label="REST TIMER" />
+            <SecondaryPill label="AI CUES" />
           </div>
 
           <div
@@ -226,7 +239,7 @@ export function LiveModeChooser() {
             }}
           >
             <span className="text-stencil text-[12px] tracking-[0.18em]">
-              OPEN MANUAL
+              START MANUAL AI TRAIN
             </span>
             <ArrowRight size={14} />
           </div>
