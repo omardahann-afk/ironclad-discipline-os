@@ -16,7 +16,6 @@ export function LiveModeChooser() {
   const [reportCount, setReportCount] = useState(0);
 
   const trainLiveTip = useFeatureTip("trainLive");
-  const manualTip = useFeatureTip("manualMode");
   const historyTip = useFeatureTip("pastSessions");
 
   useEffect(() => {
@@ -38,7 +37,7 @@ export function LiveModeChooser() {
   };
 
   const launchAuto = () => trainLiveTip.guard(doAuto);
-  const launchManual = () => manualTip.guard(doManual);
+  const launchManual = doManual;
   const openHistory = () => historyTip.guard(() => navigate({ to: "/livecoach/reports" }));
 
   return (
@@ -196,12 +195,6 @@ export function LiveModeChooser() {
         featureKey="trainLive"
         onClose={trainLiveTip.closeTip}
         onConfirm={trainLiveTip.confirmTip}
-      />
-      <FeatureIntroSheet
-        open={manualTip.tipOpen}
-        featureKey="manualMode"
-        onClose={manualTip.closeTip}
-        onConfirm={manualTip.confirmTip}
       />
       <FeatureIntroSheet
         open={historyTip.tipOpen}
