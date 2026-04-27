@@ -84,7 +84,7 @@ export function LiveModeChooser() {
             <span style={{ color: "var(--color-ember)" }}>training mode.</span>
           </h1>
           <p className="text-mono text-[11px] text-muted-foreground mt-2 max-w-[320px]">
-            Both modes end with a coaching report. Pick how you want to be guided today.
+            Auto Train uses camera + voice. Manual AI Train logs by hand with AI guidance. Both end with a coaching report.
           </p>
         </div>
 
