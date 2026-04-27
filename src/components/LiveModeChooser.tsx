@@ -239,7 +239,7 @@ export function LiveModeChooser() {
             }}
           >
             <span className="text-stencil text-[12px] tracking-[0.18em]">
-              START MANUAL AI TRAIN
+              BUILD YOUR WORKOUT
             </span>
             <ArrowRight size={14} />
           </div>
