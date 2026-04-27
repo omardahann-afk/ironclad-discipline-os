@@ -116,6 +116,9 @@ export function ManualLiveCoach() {
   const [liveReps, setLiveReps] = useState(0);
   // Rest timer (seconds remaining). 0 = not resting.
   const [restRemaining, setRestRemaining] = useState(0);
+  // Two-tap confirm for End — clears after a few seconds.
+  const [endArmed, setEndArmed] = useState(false);
+  const endTimerRef = useRef<number | null>(null);
 
   // Report builder lives across the entire manual session.
   const reportRef = useRef<ReportBuilder>(createReportBuilder());
@@ -385,12 +388,33 @@ export function ManualLiveCoach() {
           </div>
         </div>
         <button
-          onClick={handleEnd}
-          className="w-9 h-9 rounded-full flex items-center justify-center"
-          style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.30 0.01 270)" }}
-          aria-label="End session"
+          onClick={() => {
+            // If session never started, just leave.
+            if (!active) {
+              handleEnd();
+              return;
+            }
+            if (endArmed) {
+              if (endTimerRef.current) window.clearTimeout(endTimerRef.current);
+              handleEnd();
+              return;
+            }
+            setEndArmed(true);
+            if (endTimerRef.current) window.clearTimeout(endTimerRef.current);
+            endTimerRef.current = window.setTimeout(() => setEndArmed(false), 3000);
+          }}
+          className="h-9 px-3 rounded-full flex items-center gap-1.5 transition"
+          style={{
+            background: endArmed ? "oklch(0.45 0.20 30)" : "oklch(0.18 0.008 270)",
+            border: `1px solid ${endArmed ? "oklch(0.65 0.22 30)" : "oklch(0.30 0.01 270)"}`,
+            color: endArmed ? "oklch(0.98 0 0)" : "inherit",
+          }}
+          aria-label={endArmed ? "Tap again to end workout" : "End workout"}
         >
-          <X size={16} />
+          <X size={14} />
+          <span className="text-stencil text-[10px] tracking-wider">
+            {endArmed ? "TAP AGAIN" : "END"}
+          </span>
         </button>
       </header>
 
@@ -986,20 +1010,31 @@ function ManualRestPanel({
 }) {
   return (
     <div
-      className="rounded-2xl p-4"
+      className="rounded-2xl p-5"
       style={{
-        background: "oklch(0.14 0.006 270)",
-        border: "1px solid oklch(0.30 0.01 270)",
+        background:
+          "linear-gradient(180deg, oklch(0.22 0.06 220), oklch(0.14 0.02 230))",
+        border: "1px solid oklch(0.55 0.14 220 / 0.55)",
+        boxShadow: "0 18px 40px -22px oklch(0.55 0.18 220 / 0.55)",
       }}
     >
-      <div className="text-stencil text-[10px] text-center text-muted-foreground mb-1">
-        REST
+      <div
+        className="text-stencil text-[10px] tracking-[0.3em] text-center mb-1"
+        style={{ color: "oklch(0.78 0.12 220)" }}
+      >
+        ● REST
       </div>
       <div
-        className="text-display tabular-nums leading-none text-center mb-3"
-        style={{ fontSize: "clamp(48px, 14vw, 64px)", color: "var(--color-ember)" }}
+        className="text-display tabular-nums leading-none text-center mb-1"
+        style={{
+          fontSize: "clamp(64px, 18vw, 96px)",
+          color: "oklch(0.92 0.10 220)",
+        }}
       >
         {formatMS(seconds)}
+      </div>
+      <div className="text-mono text-[10px] text-center text-muted-foreground mb-3">
+        Breathe. Reset.
       </div>
       <div className="grid grid-cols-3 gap-2">
         <button
@@ -1030,7 +1065,7 @@ function ManualRestPanel({
             color: "oklch(0.13 0.005 270)",
           }}
         >
-          <span className="text-stencil text-[11px]">NEXT</span>
+          <span className="text-stencil text-[11px]">NEXT SET</span>
         </button>
       </div>
     </div>
