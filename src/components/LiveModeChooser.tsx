@@ -312,3 +312,17 @@ function FeaturePill({ label }: { label: string }) {
     </div>
   );
 }
+
+function SecondaryPill({ label }: { label: string }) {
+  return (
+    <div
+      className="rounded-lg py-1.5 text-center text-stencil text-[9px] tracking-[0.15em] text-muted-foreground"
+      style={{
+        background: "oklch(0.13 0.005 270 / 0.55)",
+        border: "1px solid oklch(0.28 0.01 270)",
+      }}
+    >
+      {label}
+    </div>
+  );
+}
