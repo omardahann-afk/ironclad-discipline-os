@@ -524,7 +524,7 @@ function PlanLiveCoachPage() {
   // ---- RENDER ----
 
   if (!stored || !day) {
-    return <LiveModeChooser />;
+    return <LiveModeChooser onManual={() => setMode("builder")} />;
   }
 
   const sets = effectiveTotalSets;
