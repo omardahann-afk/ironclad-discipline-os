@@ -10,7 +10,7 @@ import { listReports } from "../lib/workoutReport";
 import { useFeatureTip } from "../hooks/useTutorial";
 import { FeatureIntroSheet } from "./tutorial/FeatureIntroSheet";
 
-export function LiveModeChooser() {
+export function LiveModeChooser({ onManual }: { onManual?: () => void }) {
   const navigate = useNavigate();
   const { state } = useApp();
   const [reportCount, setReportCount] = useState(0);
@@ -33,7 +33,7 @@ export function LiveModeChooser() {
 
   const doManual = () => {
     startManualLiveCoach();
-    if (typeof window !== "undefined") window.location.reload();
+    onManual?.();
   };
 
   const launchAuto = () => trainLiveTip.guard(doAuto);
