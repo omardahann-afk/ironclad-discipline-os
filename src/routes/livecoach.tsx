@@ -148,10 +148,10 @@ function LiveCoachPage() {
       />
     );
   }
-  return <PlanLiveCoachPage />;
+  return <PlanLiveCoachPage onShowBuilder={() => setMode("builder")} />;
 }
 
-function PlanLiveCoachPage() {
+function PlanLiveCoachPage({ onShowBuilder }: { onShowBuilder: () => void }) {
   const navigate = useNavigate();
   const [stored, setStored] = useState<StoredSession | null>(null);
   const [muted, setMuted] = useState(false);
@@ -524,7 +524,7 @@ function PlanLiveCoachPage() {
   // ---- RENDER ----
 
   if (!stored || !day) {
-    return <LiveModeChooser onManual={() => setMode("builder")} />;
+    return <LiveModeChooser onManual={onShowBuilder} />;
   }
 
   const sets = effectiveTotalSets;
