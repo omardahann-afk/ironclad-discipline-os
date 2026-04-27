@@ -36,8 +36,8 @@ import { cameraSetupFor, detectExerciseType, pickFormCue } from "../lib/exercise
 import { CameraView, type VisionEvent } from "../components/CameraView";
 import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 import { isSupportedForVision } from "../lib/formAnalysis";
-import { isManualSessionPending } from "../lib/liveCoachLaunch";
-import { ManualLiveCoach } from "../components/ManualLiveCoach";
+import { isManualBuilderPending, clearManualBuilder } from "../lib/liveCoachLaunch";
+import { ManualWorkoutBuilder } from "../components/ManualWorkoutBuilder";
 import { LiveModeChooser } from "../components/LiveModeChooser";
 import { createReportBuilder, saveReport, type ReportBuilder } from "../lib/workoutReport";
 import { detectExerciseType as detectType2 } from "../lib/exerciseAwareness";
