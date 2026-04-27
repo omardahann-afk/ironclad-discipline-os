@@ -144,10 +144,16 @@ export function LiveModeChooser() {
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-display text-[22px] leading-[1.1]">
-                Train Live with IRONCLAD
+                Auto Train
+              </div>
+              <div
+                className="text-stencil text-[10px] tracking-[0.18em] mt-1"
+                style={{ color: "oklch(0.85 0.08 60)" }}
+              >
+                CAMERA + VOICE
               </div>
               <div className="text-mono text-[11px] text-muted-foreground mt-1.5 leading-relaxed">
-                A full session built around your goals, score and time. Voice-led, hands-free.
+                Hands-free. AI watches form, calls reps, and runs the full session for you.
               </div>
             </div>
           </div>
