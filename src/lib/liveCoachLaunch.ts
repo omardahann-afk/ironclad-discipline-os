@@ -43,6 +43,12 @@ export function clearManualBuilder() {
   sessionStorage.removeItem(MANUAL_BUILDER_KEY);
 }
 
+export function clearLiveCoachLaunchState() {
+  if (typeof window === "undefined") return;
+  sessionStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem(MANUAL_BUILDER_KEY);
+}
+
 // Legacy compatibility — older callers expected isManualSessionPending(); we
 // keep these exported so any straggler import still type-checks. They map to
 // the new builder flow.
