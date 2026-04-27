@@ -116,6 +116,9 @@ export function ManualLiveCoach() {
   const [liveReps, setLiveReps] = useState(0);
   // Rest timer (seconds remaining). 0 = not resting.
   const [restRemaining, setRestRemaining] = useState(0);
+  // Two-tap confirm for End — clears after a few seconds.
+  const [endArmed, setEndArmed] = useState(false);
+  const endTimerRef = useRef<number | null>(null);
 
   // Report builder lives across the entire manual session.
   const reportRef = useRef<ReportBuilder>(createReportBuilder());
