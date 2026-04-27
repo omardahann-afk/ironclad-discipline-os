@@ -1,10 +1,10 @@
 // 5-tab bottom navigation (IRONCLAD core loop):
 // Home  ·  Train  ·  Fuel  ·  Progress  ·  Coach
-// Train launches Live Coach immediately. Profile lives in the Home header.
+// Train opens the mode chooser first. Profile lives in the Home header.
 
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Home as HomeIcon, LineChart, MessageSquare, Mic, UtensilsCrossed } from "lucide-react";
-import { clearManualBuilder } from "../lib/liveCoachLaunch";
+import { clearLiveCoachLaunchState } from "../lib/liveCoachLaunch";
 
 type SideItem = {
   to: "/home" | "/food" | "/progress" | "/chat";
@@ -25,11 +25,9 @@ const right: SideItem[] = [
 export function BottomNav() {
   const loc = useLocation();
   const navigate = useNavigate();
-  const { state } = useApp();
 
-  const launchLive = () => {
-    const plan = buildDefaultSession(state.training);
-    startLiveCoach(plan, 0);
+  const openTrain = () => {
+    clearLiveCoachLaunchState();
     navigate({ to: "/livecoach" });
   };
 
@@ -60,10 +58,10 @@ export function BottomNav() {
             );
           })}
 
-          {/* Center: Train → Live Coach quick-launch */}
+          {/* Center: Train → mode chooser */}
           <button
-            onClick={launchLive}
-            aria-label="Start Live Training"
+            onClick={openTrain}
+            aria-label="Open Train"
             data-tour="live"
             data-tutorial="nav-train"
             className="flex-1 flex flex-col items-center justify-center -mt-6 active:scale-90 transition-transform duration-75"
