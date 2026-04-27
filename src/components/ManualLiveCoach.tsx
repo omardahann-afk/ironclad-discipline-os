@@ -388,12 +388,33 @@ export function ManualLiveCoach() {
           </div>
         </div>
         <button
-          onClick={handleEnd}
-          className="w-9 h-9 rounded-full flex items-center justify-center"
-          style={{ background: "oklch(0.18 0.008 270)", border: "1px solid oklch(0.30 0.01 270)" }}
-          aria-label="End session"
+          onClick={() => {
+            // If session never started, just leave.
+            if (!active) {
+              handleEnd();
+              return;
+            }
+            if (endArmed) {
+              if (endTimerRef.current) window.clearTimeout(endTimerRef.current);
+              handleEnd();
+              return;
+            }
+            setEndArmed(true);
+            if (endTimerRef.current) window.clearTimeout(endTimerRef.current);
+            endTimerRef.current = window.setTimeout(() => setEndArmed(false), 3000);
+          }}
+          className="h-9 px-3 rounded-full flex items-center gap-1.5 transition"
+          style={{
+            background: endArmed ? "oklch(0.45 0.20 30)" : "oklch(0.18 0.008 270)",
+            border: `1px solid ${endArmed ? "oklch(0.65 0.22 30)" : "oklch(0.30 0.01 270)"}`,
+            color: endArmed ? "oklch(0.98 0 0)" : "inherit",
+          }}
+          aria-label={endArmed ? "Tap again to end workout" : "End workout"}
         >
-          <X size={16} />
+          <X size={14} />
+          <span className="text-stencil text-[10px] tracking-wider">
+            {endArmed ? "TAP AGAIN" : "END"}
+          </span>
         </button>
       </header>
 
