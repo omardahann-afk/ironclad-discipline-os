@@ -4,8 +4,7 @@
 
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Home as HomeIcon, LineChart, MessageSquare, Mic, UtensilsCrossed } from "lucide-react";
-import { useApp } from "../lib/store";
-import { buildDefaultSession, startLiveCoach } from "../lib/liveCoachLaunch";
+import { clearManualBuilder } from "../lib/liveCoachLaunch";
 
 type SideItem = {
   to: "/home" | "/food" | "/progress" | "/chat";
