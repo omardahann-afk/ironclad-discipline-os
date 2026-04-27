@@ -986,20 +986,31 @@ function ManualRestPanel({
 }) {
   return (
     <div
-      className="rounded-2xl p-4"
+      className="rounded-2xl p-5"
       style={{
-        background: "oklch(0.14 0.006 270)",
-        border: "1px solid oklch(0.30 0.01 270)",
+        background:
+          "linear-gradient(180deg, oklch(0.22 0.06 220), oklch(0.14 0.02 230))",
+        border: "1px solid oklch(0.55 0.14 220 / 0.55)",
+        boxShadow: "0 18px 40px -22px oklch(0.55 0.18 220 / 0.55)",
       }}
     >
-      <div className="text-stencil text-[10px] text-center text-muted-foreground mb-1">
-        REST
+      <div
+        className="text-stencil text-[10px] tracking-[0.3em] text-center mb-1"
+        style={{ color: "oklch(0.78 0.12 220)" }}
+      >
+        ● REST
       </div>
       <div
-        className="text-display tabular-nums leading-none text-center mb-3"
-        style={{ fontSize: "clamp(48px, 14vw, 64px)", color: "var(--color-ember)" }}
+        className="text-display tabular-nums leading-none text-center mb-1"
+        style={{
+          fontSize: "clamp(64px, 18vw, 96px)",
+          color: "oklch(0.92 0.10 220)",
+        }}
       >
         {formatMS(seconds)}
+      </div>
+      <div className="text-mono text-[10px] text-center text-muted-foreground mb-3">
+        Breathe. Reset.
       </div>
       <div className="grid grid-cols-3 gap-2">
         <button
@@ -1030,7 +1041,7 @@ function ManualRestPanel({
             color: "oklch(0.13 0.005 270)",
           }}
         >
-          <span className="text-stencil text-[11px]">NEXT</span>
+          <span className="text-stencil text-[11px]">NEXT SET</span>
         </button>
       </div>
     </div>
