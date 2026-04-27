@@ -20,7 +20,7 @@ import {
   workoutLoggedToday,
 } from "../lib/dailyScore";
 import { getRecentActions, recordAction } from "../lib/actionLog";
-import { buildDefaultSession, startLiveCoach } from "../lib/liveCoachLaunch";
+import { clearLiveCoachLaunchState } from "../lib/liveCoachLaunch";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -91,8 +91,7 @@ function Home() {
   // ---- Next Move handler — routes by real state, returns to Home after ----
   const onNextMove = () => {
     if (nextMove.route === "/livecoach") {
-      const plan = buildDefaultSession(state.training);
-      startLiveCoach(plan, 0);
+      clearLiveCoachLaunchState();
       recordAction({
         type: "next_move_taken",
         label: nextMove.label,
@@ -114,8 +113,7 @@ function Home() {
   const onAddMeal = () => nav({ to: "/food" });
   const onCoach = () => nav({ to: "/chat" });
   const onTrain = () => {
-    const plan = buildDefaultSession(state.training);
-    startLiveCoach(plan, 0);
+    clearLiveCoachLaunchState();
     nav({ to: "/livecoach" });
   };
 
