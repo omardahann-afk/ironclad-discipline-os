@@ -1,43 +1,54 @@
 // Helpers for launching the Live Coach from anywhere in the app.
 // Two distinct entry modes:
-//   1) startLiveCoach(plan)        — explicit plan-based session (chat-built plans)
+//   1) startLiveCoach(plan)        — explicit plan-based session (chat-built plans, manual builder, etc.)
 //   2) startAutoLiveCoach(ctx)     — IRONCLAD generates a tailored session
-//   3) startManualLiveCoach()      — free-flow, user-driven session
+//   3) openManualBuilder()         — surface the "build your workout" screen; once the
+//                                    user completes it, the builder calls startLiveCoach(plan)
+//                                    so the SAME engine drives the session.
 
 import type { WorkoutPlan, WorkoutDay } from "./workoutPlan";
 import type { TrainingPrefs } from "./store";
 import { buildAutoWorkout } from "./autoWorkoutBuilder";
 
 const STORAGE_KEY = "ironclad:livecoach:session";
-const MANUAL_KEY = "ironclad:livecoach:manual";
+const MANUAL_BUILDER_KEY = "ironclad:livecoach:manual-builder";
 const FIRST_RUN_KEY = "ironclad:livecoach:seen-hint";
 
 export function startLiveCoach(plan: WorkoutPlan, dayIndex = 0) {
   if (typeof window === "undefined") return;
-  sessionStorage.removeItem(MANUAL_KEY);
+  sessionStorage.removeItem(MANUAL_BUILDER_KEY);
   sessionStorage.setItem(
     STORAGE_KEY,
     JSON.stringify({ plan, dayIndex }),
   );
 }
 
-// Mark the next /livecoach visit as a free-form manual session
-// (no plan, no rigid set tracking).
-export function startManualLiveCoach() {
+// Mark the next /livecoach visit as "show the manual workout builder first".
+// The builder is what the user fills in to define their custom workout.
+// Once submitted, the builder calls startLiveCoach() with their custom plan,
+// which routes the session through the SAME engine as Auto Train.
+export function openManualBuilder() {
   if (typeof window === "undefined") return;
   sessionStorage.removeItem(STORAGE_KEY);
-  sessionStorage.setItem(MANUAL_KEY, "1");
+  sessionStorage.setItem(MANUAL_BUILDER_KEY, "1");
 }
 
-export function isManualSessionPending(): boolean {
+export function isManualBuilderPending(): boolean {
   if (typeof window === "undefined") return false;
-  return sessionStorage.getItem(MANUAL_KEY) === "1";
+  return sessionStorage.getItem(MANUAL_BUILDER_KEY) === "1";
 }
 
-export function clearManualSession() {
+export function clearManualBuilder() {
   if (typeof window === "undefined") return;
-  sessionStorage.removeItem(MANUAL_KEY);
+  sessionStorage.removeItem(MANUAL_BUILDER_KEY);
 }
+
+// Legacy compatibility — older callers expected isManualSessionPending(); we
+// keep these exported so any straggler import still type-checks. They map to
+// the new builder flow.
+export const isManualSessionPending = isManualBuilderPending;
+export const startManualLiveCoach = openManualBuilder;
+export const clearManualSession = clearManualBuilder;
 
 export function markHintSeen() {
   if (typeof window === "undefined") return;

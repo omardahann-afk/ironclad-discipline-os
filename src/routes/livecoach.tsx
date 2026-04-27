@@ -36,8 +36,8 @@ import { cameraSetupFor, detectExerciseType, pickFormCue } from "../lib/exercise
 import { CameraView, type VisionEvent } from "../components/CameraView";
 import type { WorkoutDay, WorkoutPlan } from "../lib/workoutPlan";
 import { isSupportedForVision } from "../lib/formAnalysis";
-import { isManualSessionPending } from "../lib/liveCoachLaunch";
-import { ManualLiveCoach } from "../components/ManualLiveCoach";
+import { isManualBuilderPending, clearManualBuilder } from "../lib/liveCoachLaunch";
+import { ManualWorkoutBuilder } from "../components/ManualWorkoutBuilder";
 import { LiveModeChooser } from "../components/LiveModeChooser";
 import { createReportBuilder, saveReport, type ReportBuilder } from "../lib/workoutReport";
 import { detectExerciseType as detectType2 } from "../lib/exerciseAwareness";
@@ -129,15 +129,25 @@ function LiveCoachPage() {
   // When a child route is matched (e.g. /livecoach/reports), render only the
   // child outlet — this route file lives at /livecoach but acts as a layout.
   const { pathname } = useLocation();
-  // Decide rendering mode once on mount: manual (free-flow) vs plan-based.
-  const [mode, setMode] = useState<"loading" | "manual" | "plan">("loading");
+  // Decide rendering mode once on mount: manual builder (user defines workout)
+  // vs plan-based (Auto-built or chat-built plan already in storage).
+  const [mode, setMode] = useState<"loading" | "builder" | "plan">("loading");
   useEffect(() => {
-    setMode(isManualSessionPending() ? "manual" : "plan");
+    setMode(isManualBuilderPending() ? "builder" : "plan");
   }, []);
 
   if (pathname !== "/livecoach") return <Outlet />;
   if (mode === "loading") return null;
-  if (mode === "manual") return <ManualLiveCoach />;
+  if (mode === "builder") {
+    return (
+      <ManualWorkoutBuilder
+        onClose={() => {
+          clearManualBuilder();
+          setMode("plan");
+        }}
+      />
+    );
+  }
   return <PlanLiveCoachPage />;
 }
 
