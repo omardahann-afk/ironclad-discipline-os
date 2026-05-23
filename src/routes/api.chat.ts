@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { groqChat, groqEnabled } from "../lib/groqFallback.server";
+import { chainChat } from "../lib/aiFallbacks.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -828,16 +829,14 @@ export const Route = createFileRoute("/api/chat")({
             }
           } catch (fetchErr) {
             console.error("AI gateway fetch failed", fetchErr);
-            // Try Groq fallback before giving up.
-            if (groqEnabled()) {
-              const groqData = await groqChat(body as Parameters<typeof groqChat>[0]);
-              const reply = groqData?.choices?.[0]?.message?.content?.trim();
-              if (reply) {
-                return new Response(JSON.stringify({ reply, provider: "groq" }), {
-                  status: 200,
-                  headers: { "Content-Type": "application/json", ...CORS },
-                });
-              }
+            // Escalate through Groq → Ollama → Claude.
+            const chained = await chainChat(body as Parameters<typeof groqChat>[0]);
+            const reply = chained?.data?.choices?.[0]?.message?.content?.trim();
+            if (reply) {
+              return new Response(JSON.stringify({ reply, provider: chained!.provider }), {
+                status: 200,
+                headers: { "Content-Type": "application/json", ...CORS },
+              });
             }
             const fallbackPayload: Record<string, unknown> = {
               reply: FALLBACKS[tone],
@@ -850,15 +849,13 @@ export const Route = createFileRoute("/api/chat")({
             });
           }
 
-          // If Lovable AI is rate-limited or out of credits, try Groq fallback.
-          const shouldTryGroq =
-            (aiRes.status === 429 || aiRes.status === 402 || !aiRes.ok) && groqEnabled();
-          if (shouldTryGroq) {
-            const groqData = await groqChat(body as Parameters<typeof groqChat>[0]);
-            if (groqData?.choices?.[0]?.message) {
-              // Re-use the same downstream parser by swapping `data` below.
-              // Build a synthetic `aiRes` is overkill — just jump to data handling.
-              const data = groqData;
+          // If Lovable AI is rate-limited or out of credits, escalate the chain.
+          const shouldEscalate =
+            aiRes.status === 429 || aiRes.status === 402 || !aiRes.ok;
+          if (shouldEscalate) {
+            const chained = await chainChat(body as Parameters<typeof groqChat>[0]);
+            if (chained?.data?.choices?.[0]?.message) {
+              const data = chained.data;
               const choice = data.choices?.[0]?.message;
               let plan: unknown = null;
               const toolCall = choice?.tool_calls?.find(
@@ -872,7 +869,7 @@ export const Route = createFileRoute("/api/chat")({
                 }
               }
               const reply = choice?.content?.trim() || FALLBACKS[tone];
-              const payload: Record<string, unknown> = { reply, provider: "groq" };
+              const payload: Record<string, unknown> = { reply, provider: chained.provider };
               if (plan) payload.plan = plan;
               return new Response(JSON.stringify(payload), {
                 status: 200,

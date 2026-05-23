@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { groqChat, groqEnabled } from "../lib/groqFallback.server";
+import { chainChat, ollamaEnabled, claudeEnabled } from "../lib/aiFallbacks.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -206,11 +207,11 @@ export const Route = createFileRoute("/api/analyze-food")({
             });
           }
 
-          // If Lovable AI is rate-limited / out of credits / errored, try Groq.
-          if ((aiRes.status === 429 || aiRes.status === 402 || !aiRes.ok) && groqEnabled()) {
-            const groqResult = await tryGroqFood(body, !!imageDataUrl);
-            if (groqResult) {
-              return new Response(JSON.stringify({ result: groqResult, fallback: false, provider: "groq" }), {
+          // If Lovable AI is rate-limited / out of credits / errored, escalate the chain.
+          if (aiRes.status === 429 || aiRes.status === 402 || !aiRes.ok) {
+            const chained = await tryChainFood(body, !!imageDataUrl);
+            if (chained) {
+              return new Response(JSON.stringify({ result: chained.result, fallback: false, provider: chained.provider }), {
                 status: 200,
                 headers: { "Content-Type": "application/json", ...CORS },
               });
@@ -332,13 +333,28 @@ async function tryGroqFood(
   isImageOnly: boolean
 ): Promise<FoodResult | null> {
   if (!groqEnabled()) return null;
-  // Groq llama models support tool calling, so we re-use the same tool spec.
   const groqData = await groqChat(body as Parameters<typeof groqChat>[0]);
   const result = parseFoodToolResult(groqData);
   if (!result) return null;
-  // Photo-only requests through Groq lose the image — force lower confidence.
   if (isImageOnly && result.confidence === "high") {
     result.confidence = "medium";
   }
   return result;
+}
+
+// Escalate Groq → Ollama → Claude for food analysis.
+async function tryChainFood(
+  body: Record<string, unknown>,
+  isImageOnly: boolean
+): Promise<{ result: FoodResult; provider: "groq" | "ollama" | "claude" } | null> {
+  void ollamaEnabled;
+  void claudeEnabled;
+  const chained = await chainChat(body as Parameters<typeof groqChat>[0]);
+  if (!chained) return null;
+  const result = parseFoodToolResult(chained.data);
+  if (!result) return null;
+  if (isImageOnly && result.confidence === "high") {
+    result.confidence = "medium";
+  }
+  return { result, provider: chained.provider };
 }
