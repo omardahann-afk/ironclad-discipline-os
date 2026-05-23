@@ -207,11 +207,11 @@ export const Route = createFileRoute("/api/analyze-food")({
             });
           }
 
-          // If Lovable AI is rate-limited / out of credits / errored, try Groq.
-          if ((aiRes.status === 429 || aiRes.status === 402 || !aiRes.ok) && groqEnabled()) {
-            const groqResult = await tryGroqFood(body, !!imageDataUrl);
-            if (groqResult) {
-              return new Response(JSON.stringify({ result: groqResult, fallback: false, provider: "groq" }), {
+          // If Lovable AI is rate-limited / out of credits / errored, escalate the chain.
+          if (aiRes.status === 429 || aiRes.status === 402 || !aiRes.ok) {
+            const chained = await tryChainFood(body, !!imageDataUrl);
+            if (chained) {
+              return new Response(JSON.stringify({ result: chained.result, fallback: false, provider: chained.provider }), {
                 status: 200,
                 headers: { "Content-Type": "application/json", ...CORS },
               });
