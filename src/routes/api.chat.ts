@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { groqChat, groqEnabled } from "../lib/groqFallback.server";
+import { chainChat } from "../lib/aiFallbacks.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
