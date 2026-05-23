@@ -333,13 +333,28 @@ async function tryGroqFood(
   isImageOnly: boolean
 ): Promise<FoodResult | null> {
   if (!groqEnabled()) return null;
-  // Groq llama models support tool calling, so we re-use the same tool spec.
   const groqData = await groqChat(body as Parameters<typeof groqChat>[0]);
   const result = parseFoodToolResult(groqData);
   if (!result) return null;
-  // Photo-only requests through Groq lose the image — force lower confidence.
   if (isImageOnly && result.confidence === "high") {
     result.confidence = "medium";
   }
   return result;
+}
+
+// Escalate Groq → Ollama → Claude for food analysis.
+async function tryChainFood(
+  body: Record<string, unknown>,
+  isImageOnly: boolean
+): Promise<{ result: FoodResult; provider: "groq" | "ollama" | "claude" } | null> {
+  void ollamaEnabled;
+  void claudeEnabled;
+  const chained = await chainChat(body as Parameters<typeof groqChat>[0]);
+  if (!chained) return null;
+  const result = parseFoodToolResult(chained.data);
+  if (!result) return null;
+  if (isImageOnly && result.confidence === "high") {
+    result.confidence = "medium";
+  }
+  return { result, provider: chained.provider };
 }
